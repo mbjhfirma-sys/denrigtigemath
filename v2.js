@@ -12,10 +12,17 @@ const activeLesson = () => ui.data?.curriculum.chapters.flatMap(c => c.lessons).
 const overall = () => ui.data?.progress.completed.length || 0;
 
 async function api(url, body) {
-  const res = await fetch(url, { method: body === undefined ? 'GET' : 'POST', headers: { 'x-demo-id': demoId, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Noget gik galt');
-  return data;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(url, { method: body === undefined ? 'GET' : 'POST', headers: { 'x-demo-id': demoId, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: controller.signal });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Noget gik galt');
+    return data;
+  } catch (error) {
+    if (error.name === 'AbortError') throw new Error('Serveren svarer ikke. Prøv igen om lidt.');
+    throw error;
+  } finally { clearTimeout(timeout); }
 }
 async function refresh() {
   const [route,id] = location.hash.slice(1).split('/');
@@ -38,7 +45,19 @@ async function mutate(endpoint, body = {}) {
   let openLesson = false;
   let succeeded = false;
   try { const result = await api(endpoint, {lessonId:ui.lesson,...body}); succeeded = true; if (endpoint === '/api/hint') { ui.hint = result.hint; ui.data.progress.activeHint = result.hint; ui.data.progress.hintCount = result.hintCount; } else { ui.data = result; ui.answer = ''; ui.selection = []; ui.hint = ''; ui.calcOpen = false; ui.calcExpression = ''; ui.replacementReady = replacingWrong; openLesson = endpoint === '/api/advance' && ui.route === 'section'; } }
-  catch (error) { ui.error = error.message; }
+  catch (error) {
+    ui.error = error.message;
+    if (endpoint === '/api/next') {
+      try {
+        const latest = await api('/api/bootstrap?lessonId=' + encodeURIComponent(ui.lesson));
+        if (latest.progress.index !== ui.data.progress.index || latest.exercise?.id !== ui.data.exercise?.id || !latest.progress.feedback) {
+          ui.data = latest; ui.error = ''; ui.answer = ''; ui.selection = []; ui.hint = '';
+          ui.replacementReady = replacingWrong;
+          succeeded = true;
+        }
+      } catch { /* Keep the retry button available if the server is still unreachable. */ }
+    }
+  }
   ui.busy = false;
   if (openLesson) navigate('lesson'); else render();
   if (succeeded && endpoint === '/api/next') root.querySelector('.mh-exercise')?.scrollIntoView({block:'start',behavior:'instant'});
