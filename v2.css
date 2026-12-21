@@ -45,3 +45,6 @@
 .mh-feedback-answer strong{font-size:17px;font-weight:650;overflow-wrap:anywhere;min-width:0}
 .mh-feedback-solution{margin-top:11px;padding-top:11px;border-top:1px solid currentColor}
 .mh-feedback-solution p{margin:4px 0 0;color:inherit}
+.mh-replacement-ready{margin:0 31px 4px;padding:11px 15px;border-radius:9px;background:#e5f8ef;color:#187f63;font-size:13px;font-weight:700}
+.mh-exercise-error{margin:0 31px 17px}
+.mh-exercise{scroll-margin-top:16px}
