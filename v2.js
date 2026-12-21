@@ -1,0 +1,269 @@
+const root = document.querySelector('#app');
+const demoId = localStorage.getItem('mathhub-demo-id') || crypto.randomUUID();
+localStorage.setItem('mathhub-demo-id', demoId);
+const ui = { data: null, detail: null, route: location.hash.slice(1).split('/')[0] || 'dashboard', chapter: 'HF-MAT-C-02', lesson: 'HF-MAT-C-02-01', answer: '', selection: [], hint: '', busy: false, error: '', search: '', menu: false, calcOpen: false, calcExpression: '' };
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const phaseLabels = { video:'Video', example:'Løst eksempel', practice:'Udforsk og løs', understanding:'Forstå hvorfor', independent:'Vis hvad du kan', done:'Færdig' };
+const initialLessonId = 'HF-MAT-C-02-01';
+const alwaysReadyLessonIds = [initialLessonId, 'HF-MAT-C-02-02'];
+const section = () => ui.data?.curriculum.chapters.find(c => c.id === ui.chapter);
+const activeLesson = () => ui.data?.curriculum.chapters.flatMap(c => c.lessons).find(l => l.id === ui.lesson);
+const overall = () => ui.data?.progress.completed.length || 0;
+
+async function api(url, body) {
+  const res = await fetch(url, { method: body === undefined ? 'GET' : 'POST', headers: { 'x-demo-id': demoId, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Noget gik galt');
+  return data;
+}
+async function refresh() {
+  const [route,id] = location.hash.slice(1).split('/');
+  const requested = (route==='section'||route==='lesson') && id ? id : null;
+  const recent = localStorage.getItem('mathhub-last-lesson');
+  const initial = [requested,recent].find(candidate=>alwaysReadyLessonIds.includes(candidate)) || initialLessonId;
+  ui.data = await api('/api/bootstrap?lessonId='+encodeURIComponent(initial));
+  const lessons = ui.data.curriculum.chapters.flatMap(chapter=>chapter.lessons);
+  const selected = [requested,recent].find(candidate=>lessons.find(lesson=>lesson.id===candidate)?.ready) || initial;
+  if (selected !== initial) ui.data = await api('/api/bootstrap?lessonId='+encodeURIComponent(selected));
+  ui.lesson = selected;
+  await syncHash();
+}
+async function mutate(endpoint, body = {}) {
+  if (ui.busy) return;
+  ui.busy = true; ui.error = '';
+  let openLesson = false;
+  try { const result = await api(endpoint, {lessonId:ui.lesson,...body}); if (endpoint === '/api/hint') { ui.hint = result.hint; ui.data.progress.activeHint = result.hint; ui.data.progress.hintCount = result.hintCount; } else { ui.data = result; ui.answer = ''; ui.selection = []; ui.hint = ''; ui.calcOpen = false; ui.calcExpression = ''; openLesson = endpoint === '/api/advance' && ui.route === 'section'; } }
+  catch (error) { ui.error = error.message; }
+  ui.busy = false;
+  if (openLesson) navigate('lesson'); else render();
+  if (endpoint==='/api/advance' || endpoint==='/api/next') window.scrollTo({top:0,behavior:'instant'});
+}
+function navigate(route) { if (route==='dashboard' && ui.data?.lesson.id) ui.lesson=ui.data.lesson.id; ui.route = route; ui.menu = false; ui.calcOpen = false; if ((route==='section'||route==='lesson') && ui.data?.lesson.id!==ui.lesson) ui.data=null; location.hash = route === 'chapter' ? `chapter/${ui.chapter}` : route === 'section' || route === 'lesson' ? `${route}/${ui.lesson}` : route; ui.error = ''; render(); window.scrollTo({top:0,behavior:'instant'}); }
+async function syncHash() {
+  const [route, id] = (location.hash.slice(1) || 'dashboard').split('/');
+  ui.route = route;
+  if (!ui.data) ui.data=await api('/api/bootstrap?lessonId='+encodeURIComponent(initialLessonId));
+  if (route === 'dashboard') ui.lesson = ui.data.lesson.id;
+  const selectedReady=ui.data.curriculum.chapters.flatMap(c=>c.lessons).find(l=>l.id===id)?.ready;
+  if ((route==='section'||route==='lesson') && selectedReady && ui.data.lesson.id!==id) {
+    ui.data=await api('/api/bootstrap?lessonId='+encodeURIComponent(id));
+  }
+  if (route === 'chapter' && id) ui.chapter = id;
+  if ((route === 'section' || route === 'lesson') && id) {
+    ui.lesson = id;
+    if (selectedReady) localStorage.setItem('mathhub-last-lesson',id);
+    const owner = ui.data.curriculum.chapters.find(c => c.lessons.some(l => l.id === id));
+    if (owner) ui.chapter = owner.id;
+    if (!activeLesson()?.ready && ui.detail?.id !== id) {
+      ui.detail = null; render();
+      try { ui.detail = await api('/api/lesson?id=' + encodeURIComponent(id)); }
+      catch (error) { ui.error = error.message; }
+    }
+  }
+  render();
+}
+
+function brand() { return `<span class="brand-mark" aria-hidden="true">∑</span><span class="brand-text"><strong>Mathhub</strong><small>Matematik, der giver mening</small></span>`; }
+function calculatorResult() {
+  if (!ui.calcExpression.trim()) return { valid:false, html:'Skriv et regneudtryk, fx 1/2 + 1/4' };
+  try {
+    const result = MathhubMath.evaluate(ui.calcExpression);
+    return { valid:true, value:result.fraction, html:`<strong>${mathText(result.fraction)}</strong>${result.denominator==='1'?'':`<span>${result.exactDecimal?'=':'≈'} ${esc(result.decimal)}</span>`}` };
+  } catch (error) { return { valid:false, html:esc(error.message) }; }
+}
+function calculatorAnswerActive() {
+  return ui.route==='lesson' && ['number','fraction'].includes(ui.data?.exercise?.input) && !ui.data?.progress?.feedback;
+}
+function syncCalculatorAnswer() {
+  if (!calculatorAnswerActive()) return;
+  ui.answer=ui.calcExpression;
+  const field=root.querySelector('#mh-answer');
+  if (field) field.value=ui.answer;
+  updateAnswerPreview();
+}
+function calculateIntoAnswer() {
+  const result=calculatorResult();
+  if (!result.valid || ui.data?.exercise?.answerRule==='exactFraction') return;
+  ui.calcExpression=ui.data?.exercise?.input==='fraction' && !result.value.includes('/') ? `${result.value}/1` : result.value;
+  syncCalculatorAnswer();
+}
+function calculator() {
+  if (ui.route !== 'lesson') return '';
+  const showLauncher=['video','example'].includes(ui.data?.progress?.phase);
+  const result = calculatorResult();
+  const note=calculatorAnswerActive() ? ui.data.exercise.answerRule==='exactFraction' ? 'Det du skriver, overføres direkte. = ændrer ikke den krævede brøkform.' : 'Det du skriver, står også i opgavens svarfelt.' : 'Brug +, −, ×, ÷, parenteser og brøker.';
+  const keys = ['C','(',')','⌫','7','8','9','÷','4','5','6','×','1','2','3','−','0',',','/','+','^','='];
+  return `${ui.calcOpen||!showLauncher?'':`<button class="mh-calc-launch" data-calc-toggle aria-expanded="false" aria-controls="mh-calculator"><span aria-hidden="true">▦</span>Lommeregner</button>`}${ui.calcOpen?`<section class="mh-calc-panel" id="mh-calculator" role="dialog" aria-modal="false" aria-label="Lommeregner"><div class="mh-calc-head"><strong>Lommeregner</strong><button data-calc-close aria-label="Luk lommeregner">×</button></div><label for="mh-calc-input">Regneudtryk</label><input id="mh-calc-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="${esc(ui.calcExpression)}" placeholder="1/2 + 1/4" /><div class="mh-calc-result" aria-live="polite">${result.html}</div><div class="mh-calc-keys">${keys.map(key=>`<button class="${key==='='?'equals':''} ${'÷×−+^/'.includes(key)?'operator':''}" data-calc-key="${key}" aria-label="${key==='⌫'?'Slet sidste tegn':key==='C'?'Ryd':key==='='?'Beregn':key}">${key}</button>`).join('')}</div><small>${note}</small></section>`:''}`;
+}
+function shell(content) {
+  const nav = [['dashboard','Min side','⌂'],['curriculum','Pensum','▦']];
+  const activeRoute = ui.route==='dashboard' ? 'dashboard' : 'curriculum';
+  const crumbs = ui.route==='dashboard' ? ['Min side'] : ui.route==='curriculum' ? ['Pensum'] : ui.route==='chapter' ? ['Pensum',section()?.title||'Kapitel'] : ['Pensum',section()?.title||'Kapitel',activeLesson()?.title||'Lektion'];
+  const breadcrumb = crumbs.map(esc).join('<span>›</span>');
+  return `<div class="mh-shell"><aside class="mh-sidebar"><button class="mh-brand" data-route="dashboard">${brand()}</button><div class="mh-navlabel">DIN LÆRING</div>${nav.map(([route,label,icon])=>`<button class="mh-navitem ${route===activeRoute?'active':''}" data-route="${route}"><span class="mh-navicon">${icon}</span>${label}</button>`).join('')}<div class="mh-sidebottom"><span class="mh-statusdot"></span> HF Matematik C <small>Manuskriptdata indlæst</small></div></aside><div class="mh-content"><header class="mh-topbar"><button class="mh-menu" data-menu aria-label="Åbn menu">☰</button><div class="mh-breadcrumb">HF Matematik C <span>›</span> ${breadcrumb}</div><div class="mh-topright"><span class="mh-data-pill">287 lektioner</span><span class="mh-avatar">M</span></div></header>${ui.menu?`<div class="mh-mobile-nav">${nav.map(([route,label])=>`<button data-route="${route}">${label}</button>`).join('')}</div>`:''}<main class="mh-main">${ui.error?`<div class="mh-alert" role="alert">${esc(ui.error)}</div>`:''}${content}</main>${calculator()}</div></div>`;
+}
+function eyebrow(text) { return `<span class="mh-eyebrow">${esc(text)}</span>`; }
+function progressBar(done,total) { return `<div class="mh-progress" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${total}"><span style="width:${total?Math.round(done/total*100):0}%"></span></div>`; }
+function dashboard() {
+  const p=ui.data.progress; const chapter=ui.data.curriculum.chapters.find(c=>c.id==='HF-MAT-C-02');
+  return `<div class="mh-pagehead">${eyebrow('DIN LÆRING')}<h1>Godt at se dig igen.</h1><p>Fortsæt med brøker eller find det emne, du vil arbejde med i dag.</p></div><div class="mh-grid mh-grid-dashboard"><div class="mh-card mh-feature"><div>${eyebrow('FORTSÆT HVOR DU SLAP')}<h2>${esc(ui.data.lesson.title)}</h2><p>Kapitel 02 · Brøkregning · ${esc(phaseLabels[p.phase])}</p><div class="mh-feature-progress"><span>${overall()} af 12 opgaver</span>${progressBar(overall(),12)}</div><button class="btn btn-primary" data-route="section">Åbn læringsstien →</button></div><div class="mh-feature-art">${svg({kind:'fractionCircle',parts:8,filled:3})}</div></div><div class="mh-card"><span class="mh-icon teal">▦</span><h3>Pensum</h3><p>${ui.data.curriculum.chapters.length} hovedemner og 287 lektioner fra dine manuskripter.</p><button class="mh-textbutton" data-route="curriculum">Se hele pensum →</button></div><div class="mh-card"><span class="mh-icon amber">✦</span><h3>Din fremgang</h3><p>${p.attempts} svar gemt · ${p.wrong} svar til repetition · ${p.hintCount} ${p.hintCount===1?'hint':'hints'} brugt.</p><button class="mh-textbutton" data-route="section">Se afsnittet →</button></div></div><section class="mh-lower"><div class="mh-section-heading"><h2>Start med dit emne</h2><button class="mh-textbutton" data-route="curriculum">Alle kapitler →</button></div><button class="mh-course-row" data-chapter="${chapter.id}"><span class="mh-row-number">02</span><span><strong>Brøkregning</strong><small>7 lektioner · undervisning fra originalmanuskripterne</small></span><span class="mh-row-arrow">→</span></button></section>`;
+}
+function curriculumPage() {
+  const chapters=ui.data.curriculum.chapters.filter(c=>`${c.title} ${c.lessons.map(l=>l.title).join(' ')}`.toLowerCase().includes(ui.search.toLowerCase()));
+  return `<div class="mh-pagehead">${eyebrow('HF MATEMATIK C')}<h1>Dit pensum, i overskuelige trin.</h1><p>Vælg et kapitel. Hver lektion har sit eget manuskript og læringsmål.</p></div><label class="mh-search"><span>⌕</span><input id="chapter-search" type="search" placeholder="Søg i 24 hovedemner og 287 lektioner" value="${esc(ui.search)}" /></label><div class="mh-chapter-grid">${chapters.map(c=>`<button class="mh-chapter-card" data-chapter="${esc(c.id)}"><span class="mh-chapter-number">KAPITEL ${String(c.number).padStart(2,'0')}</span><span class="mh-chapter-art">${c.number%3===0?'◯':c.number%3===1?'✳':'▧'}</span><strong>${esc(c.title)}</strong><span class="mh-chapter-meta">${c.lessons.length} lektioner <span>→</span></span></button>`).join('')}</div>`;
+}
+function chapterPage() {
+  const c=section(); if(!c) return curriculumPage();
+  const progressOf = id => ui.data.lessonProgress?.[id] || {phase:'video',completed:0};
+  const ready = c.lessons.filter(l=>l.ready);
+  const completed = c.lessons.filter(l=>progressOf(l.id).phase==='done').length;
+  const next = ready.find(l=>progressOf(l.id).phase!=='done');
+  const started = next && progressOf(next.id).phase!=='video';
+  const steps = c.lessons.map((l,i)=>{
+    const progress = progressOf(l.id);
+    const done = progress.phase==='done';
+    const current = l.id===next?.id;
+    const state = done?'passed':current?'current':'upcoming';
+    const status = done?'Gennemført':!l.ready?'Under udvikling':progress.phase!=='video'?'I gang':current?'Klar til start':'Klar når du er';
+    const action = l.ready ? `<button class="btn ${current?'btn-primary':'mh-chapter-revisit'}" data-lesson="${esc(l.id)}">${done?'Se lektionen':progress.phase!=='video'?'Fortsæt lektionen':'Start lektionen'} →</button>` : '';
+    return `<div class="mh-path-step mh-chapter-step ${state}"><div class="mh-path-rail"><span class="mh-path-node">${done?'✓':i+1}</span></div><div class="mh-path-card"><div class="mh-path-card-top"><span>LEKTION ${i+1} AF ${c.lessons.length}</span><span class="mh-path-state">${status}</span></div><div class="mh-path-card-main"><div class="mh-path-card-copy"><h3>${esc(l.title)}</h3><p>${l.ready?'Lær begrebet, løs opgaver og vis hvad du kan.':'Denne lektion får en interaktiv læringssti senere.'}</p>${progress.completed?`<span class="mh-chapter-mini-progress">${progress.completed} af 12 opgaver gennemført</span>`:''}${action}</div><span class="mh-path-glyph" aria-hidden="true">${done?'✓':i+1}</span></div></div></div>`;
+  }).join('');
+  const start = next ? `<button class="btn btn-primary" data-lesson="${esc(next.id)}">${started?'Fortsæt':'Start'} læringsstien →</button>` : '';
+  return `<button class="mh-back" data-route="curriculum">← Tilbage til pensum</button><div class="mh-path-hero mh-chapter-hero"><div class="mh-path-hero-copy">${eyebrow(`HF MATEMATIK C · KAPITEL ${String(c.number).padStart(2,'0')}`)}<h1>${esc(c.title)}</h1><p>Følg kapitlets lektioner i rækkefølge. Du kan fortsætte fra det trin, hvor du slap.</p><div class="mh-path-progress-label"><strong>${completed} af ${c.lessons.length} lektioner gennemført</strong><span>${next?'Næste: '+esc(next.title):'Flere lektioner er under udvikling'}</span></div>${progressBar(completed,c.lessons.length)}${start}</div><div class="mh-path-hero-art" aria-hidden="true">${c.id==='HF-MAT-C-02'?circle(8,3):'<span class="mh-chapter-symbol">∑</span>'}</div></div><div class="mh-chapter-path"><div class="mh-path-heading"><div>${eyebrow('DIN RUTE')}<h2>Læringssti</h2></div><span>${c.lessons.length} lektioner · ét trin ad gangen</span></div><div class="mh-path-steps">${steps}</div></div>`;
+}
+function sectionPage() {
+  const l = activeLesson();
+  if (!l) return chapterPage();
+  if (!l.ready) return `<button class="mh-back" data-route="chapter">← Tilbage til kapitel</button><div class="mh-pagehead">${eyebrow(l.id)}<h1>${esc(l.title)}</h1><p>${esc(l.objectives)}</p></div><div class="mh-card mh-manuscript-preview"><h2>Manuskript</h2><p>Opgaver og video er endnu ikke udgivet for denne lektion.</p><div class="mh-manuscript-text">${ui.detail?.id===l.id?esc(ui.detail.manuscript):'Indlæser manuskript…'}</div></div>`;
+
+  const second = l.id==='HF-MAT-C-02-02';
+  const third = l.id==='HF-MAT-C-02-03';
+  const p = ui.data.progress;
+  const completed = p.completed.length;
+  const steps = [
+    { phase:'video', title:'Mød begrebet', detail:third?'Kort introduktion til at lægge brøker sammen':second?'Kort introduktion til ækvivalente brøker':'Kort introduktion til brøker', icon:'▶', total:0 },
+    { phase:'example', title:'Se et løst eksempel', detail:third?'1/2 + 1/3 med fællesnævneren 6':second?'2/4 og 1/2 fylder det samme areal':'3 ud af 8 lige store pizzastykker', icon:third?'⅚':second?'½':'⅜', total:0 },
+    { phase:'practice', title:'Udforsk og løs', detail:third?'Find fællesnævneren og læg tællerne sammen':second?'Forkort, forlæng og find manglende tal':'Arbejd med figurer, tallinje og en historie', icon:'✎', total:8 },
+    { phase:'understanding', title:'Forstå hvorfor', detail:third?'Forklar hvad fællesnævneren betyder':second?'Forklar hvorfor brøkens værdi bevares':'Forklar lige store dele og nævneren nul', icon:'?', total:2 },
+    { phase:'independent', title:'Vis hvad du kan', detail:'To friske opgaver uden hints', icon:'★', total:2 }
+  ];
+  const path = steps.map((step,i) => {
+    const current = p.phase === step.phase;
+    const passed = i > 0 && phasesIndex(p.phase) > i;
+    const unavailable = step.phase === 'video';
+    const count = step.phase === 'practice' ? p.completed.filter(n=>n<8).length : step.phase === 'understanding' ? p.completed.filter(n=>n>=8&&n<10).length : step.phase === 'independent' ? p.completed.filter(n=>n>=10).length : 0;
+    const state = unavailable ? 'unavailable' : passed ? 'passed' : current ? 'current' : 'upcoming';
+    const label = unavailable ? 'Video under produktion' : passed ? 'Gennemført' : current ? 'Her er du' : 'Senere i stien';
+    const action = !current ? '' : unavailable ? `<button class="btn btn-primary" data-advance>Start med eksemplet →</button>` : `<button class="btn btn-primary" data-route="lesson">${step.phase==='example'?'Se eksemplet':`Fortsæt ${count+1} af ${step.total} opgaver`} →</button>`;
+    const dots = step.total ? `<div class="mh-path-dots" aria-label="${count} af ${step.total} opgaver gennemført">${Array.from({length:step.total},(_,n)=>`<span class="${n<count?'filled':''} ${current&&n===count?'next':''}"></span>`).join('')}</div>` : '';
+    return `<div class="mh-path-step ${state} ${current?'is-current':''}"><div class="mh-path-rail"><span class="mh-path-node">${passed?'✓':i+1}</span></div><div class="mh-path-card"><div class="mh-path-card-top"><span>TRIN ${i+1} AF 5</span><span class="mh-path-state">${label}</span></div><div class="mh-path-card-main"><div class="mh-path-card-copy"><h3>${step.title}</h3><p>${mathText(step.detail)}</p>${dots}${action}</div><span class="mh-path-glyph" aria-hidden="true">${step.icon}</span></div></div></div>`;
+  }).join('');
+  const goals=third?['Læg brøker med ens nævnere sammen','Find en fællesnævner','Omskriv brøker med forskellige nævnere','Vurdér om et svar giver mening']:second?['Forkort ved at dividere begge tal med samme faktor','Forlæng ved at gange begge tal med samme faktor','Find en brøk, der er forkortet helt','Forklar hvorfor værdien er uændret']:['Hvad tæller og nævner fortæller','Hvordan en brøk viser en del af en helhed','At en brøk kan være større end én','Hvorfor nævneren ikke må være nul'];
+  const heroArt=third?svg({kind:'addBars',partsA:2,filledA:1,partsB:3,filledB:1,theme:'chocolate'}):second?svg({kind:'compareBars',partsA:4,filledA:2,partsB:2,filledB:1}):circle(8,3);
+  return `<button class="mh-back" data-route="chapter">← Brøkregning</button><div class="mh-path-hero ${second?'mh-lesson-two-hero':''}"><div class="mh-path-hero-copy">${eyebrow('HF MATEMATIK C · KAPITEL 02')}<h1>${esc(l.title)}</h1><p>Følg en kort sti fra det første eksempel til dine egne løsninger. Du kan holde pause og fortsætte præcis, hvor du slap.</p><div class="mh-path-progress-label"><strong>${completed} af 12 opgaver</strong><span>${p.phase==='done'?'Læringsstien er gennemført':p.phase==='video'?'Start med eksemplet':`Nu: ${phaseLabels[p.phase]}`}</span></div>${progressBar(completed,12)}</div><div class="mh-path-hero-art" aria-hidden="true">${heroArt}</div></div><div class="mh-path-layout"><div><div class="mh-path-heading"><div>${eyebrow('DIN RUTE')}<h2>Læringsstien</h2></div><span>5 trin · én opgave ad gangen</span></div><div class="mh-path-steps">${path}</div>${p.phase==='done'?`<div class="mh-path-finish"><strong>Godt arbejde — du er igennem stien.</strong><span>${p.independentSuccess} af 2 afsluttende opgaver løst i første forsøg.</span><button class="mh-textbutton" data-route="lesson">Se din afslutning →</button></div>`:''}</div><aside class="mh-path-aside"><span class="mh-path-aside-icon">∑</span><h3>Det lærer du</h3><ul>${goals.map(goal=>`<li>${esc(goal)}</li>`).join('')}</ul><div class="mh-path-aside-note">Videoen er endnu ikke klar. Du kan starte med eksemplet, og videoen registreres ikke som set.</div></aside></div>`;
+}
+
+function circle(parts,filled,interactive=false) {
+  const cx=110, cy=110, r=78;
+  const paths=Array.from({length:parts},(_,i)=>{const a=-Math.PI/2+i*2*Math.PI/parts,b=-Math.PI/2+(i+1)*2*Math.PI/parts; const x1=cx+r*Math.cos(a),y1=cy+r*Math.sin(a),x2=cx+r*Math.cos(b),y2=cy+r*Math.sin(b);const selected=interactive?ui.selection.includes(i):i<filled;return `<path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${b-a>Math.PI?1:0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${selected?'#ffd965':'#fff'}" stroke="#90bacb" stroke-width="2" ${interactive?`data-sector="${i}" tabindex="0" role="button" aria-label="Del ${i+1} af ${parts}" aria-pressed="${selected}"`:''}/>`;}).join('');
+  return `<svg viewBox="0 0 220 220" role="${interactive?'group':'img'}" aria-label="${interactive?`Vælg dele af en cirkel med ${parts} dele`:`${filled} af ${parts} lige store dele er farvet`}">${paths}</svg>`;
+}
+function bar(parts,filled) {
+  const count=Math.ceil(filled/parts); const rows=Math.max(1,count); const width=260/parts;
+  return `<svg viewBox="0 0 300 ${rows*68+32}" role="img" aria-label="${filled} af ${parts} lige store dele er farvet">${Array.from({length:rows},(_,row)=>Array.from({length:parts},(_,i)=>`<rect x="${20+i*width}" y="${20+row*68}" width="${width}" height="48" rx="${i===0||i===parts-1?3:0}" fill="${row*parts+i<filled?'#ffd965':'#fff'}" stroke="#90bacb" stroke-width="2"/>`).join('')).join('')}</svg>`;
+}
+function numberLine(parts,point) {
+  const x=22+point*(256/(parts*2));
+  return `<svg viewBox="0 0 300 150" role="img" aria-label="Tallinje fra nul til to med en markering"><line x1="22" y1="82" x2="278" y2="82" stroke="#145c83" stroke-width="3"/>${Array.from({length:parts*2+1},(_,i)=>`<line x1="${22+i*256/(parts*2)}" y1="74" x2="${22+i*256/(parts*2)}" y2="90" stroke="#145c83" stroke-width="2"/>`).join('')}<circle cx="${x}" cy="82" r="11" fill="#ffce48" stroke="#145c83" stroke-width="3"/><text x="22" y="116" text-anchor="middle">0</text><text x="150" y="116" text-anchor="middle">1</text><text x="278" y="116" text-anchor="middle">2</text></svg>`;
+}
+function iconGrid(parts,filled,icon) {
+  const context={music:['♫','FESTIVALPLAN'],study:['✎','ØVEPLAN'],fitness:['●','TRÆNINGSPLAN'],travel:['◆','REJSEPLAN']}[icon]||['●','PLAN'];
+  const height=Math.max(230,42+Math.ceil(parts/4)*82);
+  return `<svg class="mh-context-svg" viewBox="0 0 320 ${height}" role="img" aria-label="${filled} af ${parts} planlagte aktiviteter er gennemført"><rect x="4" y="4" width="312" height="${height-8}" rx="18" fill="#e8f6f7"/><text class="mh-context-title" x="18" y="28">${context[1]}</text>${Array.from({length:parts},(_,i)=>{const col=i%4,row=Math.floor(i/4),x=16+col*76,y=42+row*82,done=i<filled;return `<g><rect x="${x}" y="${y}" width="66" height="69" rx="11" fill="${done?'#d5f3e9':'#fff'}" stroke="${done?'#20a99a':'#b4d2dd'}" stroke-width="2"/><text class="mh-context-icon" x="${x+33}" y="${y+45}" text-anchor="middle" fill="${done?'#178b83':'#a3c4d0'}">${context[0]}</text><circle cx="${x+54}" cy="${y+11}" r="3" fill="${done?'#1bae9b':'#d7e8ee'}"/></g>`;}).join('')}</svg>`;
+}
+function svg(v) {
+  if(!v) return '';
+  if(v.kind==='fractionCircle') return circle(v.parts,v.filled);
+  if(v.kind==='fractionCircleInteractive') return circle(v.parts,0,true);
+  if(v.kind==='fractionBar'||v.kind==='fractionBars') return bar(v.parts,v.filled);
+  if(v.kind==='compareBars') return `<div class="mh-compare-bars" role="group" aria-label="Sammenlign to lige store helheder"><div><strong>A</strong>${bar(v.partsA,v.filledA)}</div><div><strong>B</strong>${bar(v.partsB,v.filledB)}</div></div>`;
+  if(v.kind==='addBars') return `<div class="mh-add-bars theme-${esc(v.theme||'plain')}" role="group" aria-label="${v.filledA} af ${v.partsA} dele plus ${v.filledB} af ${v.partsB} dele"><div class="mh-add-bars-slab"><strong>${v.theme==='journey'?'FØRSTE ETAPE':v.theme==='chocolate'?'FØRSTE PLADE':'FØRSTE DEL'}</strong>${bar(v.partsA,v.filledA)}</div><span class="mh-add-bars-plus" aria-hidden="true">+</span><div class="mh-add-bars-slab"><strong>${v.theme==='journey'?'ANDEN ETAPE':v.theme==='chocolate'?'ANDEN PLADE':'ANDEN DEL'}</strong>${bar(v.partsB,v.filledB)}</div></div>`;
+  if(v.kind==='iconGrid') return iconGrid(v.parts,v.filled,v.icon);
+  if(v.kind==='numberLine') return numberLine(v.parts,v.point);
+  if(v.kind==='fractionSymbol') return `<div class="mh-symbol" role="img" aria-label="Brøken ${v.numerator} over ${v.denominator}">${mathFrac(v.numerator,v.denominator)}</div>`;
+  return '';
+}
+function mathFrac(n,d) { return `<math xmlns="http://www.w3.org/1998/Math/MathML" class="mh-inline-fraction" aria-label="${esc(n)} over ${esc(d)}"><mfrac><mn>${esc(n)}</mn><mn>${esc(d)}</mn></mfrac></math>`; }
+function mathText(value) { return esc(value).replace(/(?<![\w])(-?\d+)\s*\/\s*(\d+)(?![\w])/g,(_,n,d)=>mathFrac(n,d)); }
+function answerPreview(value) {
+  const expression=String(value||'').trim();
+  if (!expression || !/[\/÷×+−*^]/.test(expression)) return '';
+  try { MathhubMath.evaluate(expression); }
+  catch { return ''; }
+  return `<div class="mh-answer-preview"><span>DIT UDTRYK</span><strong>${mathText(expression)}</strong></div>`;
+}
+function updateAnswerPreview() {
+  const slot=root.querySelector('.mh-answer-preview-slot');
+  if (slot) slot.innerHTML=answerPreview(ui.answer);
+}
+function phaseIntro(p) {
+  if (ui.lesson==='HF-MAT-C-02-03') {
+    if(p.phase==='video') return `<div class="mh-study-card"><div class="mh-video-unavailable"><span>▶</span><strong>Video under produktion</strong><p>Undervisningsvideoen til denne lektion er ikke uploadet endnu.</p></div><div class="mh-study-copy">${eyebrow('FASE 1 AF 5')}<h2>Hvordan lægger man brøker sammen?</h2><p>Manuskriptet begynder med to lige store chokoladeplader. Stykkerne skal have samme størrelse, før vi kan lægge dem sammen. Du kan gå videre til det løste eksempel nu. Videoen registreres ikke som set.</p><button class="btn btn-primary" data-advance>Gå til løst eksempel →</button></div></div>`;
+    if(p.phase==='example') return `<div class="mh-study-card"><div class="mh-example-art">${svg({kind:'addBars',partsA:2,filledA:1,partsB:3,filledB:1,theme:'chocolate'})}</div><div class="mh-study-copy">${eyebrow('FASE 2 AF 5')}<h2>${mathText('1/2 + 1/3')}</h2><p>En halv og en tredjedel er stykker af forskellig størrelse. Vi deler begge helheder i sjettedele, så stykkerne kan lægges sammen.</p><ol class="mh-steps"><li><strong>Find fællesnævneren:</strong> Både 2 og 3 går op i 6.</li><li><strong>Omskriv:</strong> ${mathFrac(1,2)} = ${mathFrac(3,6)} og ${mathFrac(1,3)} = ${mathFrac(2,6)}.</li><li><strong>Læg tællerne sammen:</strong> ${mathFrac(3,6)} + ${mathFrac(2,6)} = ${mathFrac(5,6)}.</li></ol><p>Nævneren bliver 6, fordi alle stykker nu er sjettedele. Vi lægger ikke nævnerne sammen.</p><button class="btn btn-primary" data-advance>Prøv opgaverne →</button></div></div>`;
+  }
+  if (ui.lesson==='HF-MAT-C-02-02') {
+    if(p.phase==='video') return `<div class="mh-study-card"><div class="mh-video-unavailable"><span>▶</span><strong>Video under produktion</strong><p>Undervisningsvideoen til denne lektion er ikke uploadet endnu.</p></div><div class="mh-study-copy">${eyebrow('FASE 1 AF 5')}<h2>Den samme brøkdel på flere måder</h2><p>Manuskriptet begynder med to farvede felter ud af fire. Når felterne samles, fylder farven stadig halvdelen. Du kan gå videre til det løste eksempel nu. Videoen registreres ikke som set.</p><button class="btn btn-primary" data-advance>Gå til løst eksempel →</button></div></div>`;
+    if(p.phase==='example') return `<div class="mh-study-card"><div class="mh-example-art">${svg({kind:'compareBars',partsA:4,filledA:2,partsB:2,filledB:1})}</div><div class="mh-study-copy">${eyebrow('FASE 2 AF 5')}<h2>${mathFrac(2,4)} = ${mathFrac(1,2)}</h2><p>Begge modeller viser præcis samme farvede areal. I den nederste model er de små felter samlet til større dele.</p><ol class="mh-steps"><li><strong>Forkort:</strong> Divider både tæller og nævner med 2: ${mathFrac(2,4)} = ${mathFrac(1,2)}.</li><li><strong>Forlæng:</strong> Gå den anden vej, og gang begge tal med 3: ${mathFrac(1,2)} = ${mathFrac(3,6)}.</li><li><strong>Hvorfor?</strong> Vi ændrer antallet og størrelsen af delene med samme faktor. Det samlede farvede område er uændret.</li></ol><p>Hvis du kun ændrer tælleren eller kun nævneren, ændrer du brøkens værdi. Faktoren må ikke være nul.</p><button class="btn btn-primary" data-advance>Prøv opgaverne →</button></div></div>`;
+  }
+  if(p.phase==='video') return `<div class="mh-study-card"><div class="mh-video-unavailable"><span>▶</span><strong>Video under produktion</strong><p>Den færdige undervisningsvideo er ikke uploadet endnu.</p></div><div class="mh-study-copy">${eyebrow('FASE 1 AF 5')}<h2>Hvad er en brøk?</h2><p>Manuskriptets første model bruger tre ud af otte lige store pizzastykker. Du kan fortsætte til det gennemarbejdede eksempel nu. Videoen registreres ikke som set.</p><button class="btn btn-primary" data-advance>Gå til løst eksempel →</button></div></div>`;
+  if(p.phase==='example') return `<div class="mh-study-card"><div class="mh-example-art">${circle(8,3)}</div><div class="mh-study-copy">${eyebrow('FASE 2 AF 5')}<h2>3 af 8 lige store dele</h2><p>Forestil dig en pizza delt i otte lige store stykker. Vi tager tre stykker.</p><ol class="mh-steps"><li><strong>Nævneren er 8.</strong> Den viser, hvor mange lige store dele der er i hele pizzaen.</li><li><strong>Tælleren er 3.</strong> Den viser, hvor mange stykker vi tager.</li><li><strong>Brøken er ${mathFrac(3,8)}.</strong> Brøkstregen betyder division: 3 divideret med 8.</li></ol><p>Alle otte stykker er ${mathFrac(8,8)} = 1 hel. Fire stykker er ${mathFrac(4,8)} = ${mathFrac(1,2)}.</p><button class="btn btn-primary" data-advance>Prøv opgaverne →</button></div></div>`;
+  return '';
+}
+function feedbackCard(feedback) {
+  if (!feedback) return '';
+  const submitted = typeof feedback.answer === 'string'
+    ? `<div class="mh-feedback-answer"><span>Dit svar</span><strong>${mathText(feedback.answer)}</strong></div>`
+    : '';
+  const solution = feedback.correct && feedback.solution
+    ? `<div class="mh-feedback-solution"><span>Sådan hænger det sammen</span><p>${mathText(feedback.solution)}</p></div>`
+    : '';
+  return `<div class="mh-feedback ${feedback.correct?'correct':'incorrect'}"><strong>${feedback.correct?'Det er rigtigt':'Prøv en ny variant'}</strong>${submitted}<p>${mathText(feedback.text)}</p>${solution}</div>`;
+}
+function exerciseCard() {
+  const p=ui.data.progress, e=ui.data.exercise, start=p.phase==='practice'?0:p.phase==='understanding'?8:10, total=p.phase==='practice'?8:2, position=p.index-start+1;
+  const visibleHint = ui.hint || p.activeHint;
+  const answerHelp=e.answerRule==='exactFraction'?'Skriv brøken med præcis den nævner, opgaven beder om.':e.answerRule==='simplified'?'Skriv svaret som en brøk, der er forkortet helt.':'Du kan skrive brøker og regneudtryk med +, −, ×, ÷ og parenteser.';
+  const options=e.input==='choice'?`<div class="mh-answers">${e.options.map(o=>`<button class="mh-answer ${ui.answer===o?'selected':''}" data-choice="${esc(o)}" ${p.feedback?'disabled':''}>${mathText(o)}</button>`).join('')}</div>`:e.input==='interactive'?`<div class="mh-selection-count" aria-live="polite">${ui.selection.length} af ${e.visual.parts} dele markeret</div>`:`<div class="mh-answer-entry"><input id="mh-answer" class="mh-answer-input" type="text" inputmode="text" maxlength="120" spellcheck="false" placeholder="${e.answerRule?'Fx 2/3':e.input==='fraction'?'Fx 1/2 + 1/4':'Fx 2 + 3'}" value="${esc(ui.answer)}" ${p.feedback?'disabled':''} autocomplete="off" /><button class="mh-input-calculator" type="button" data-calc-toggle aria-label="Åbn lommeregner" ${p.feedback?'disabled':''}>▦</button></div><div class="mh-answer-preview-slot">${answerPreview(ui.answer)}</div><div class="mh-answer-help">${answerHelp}</div>`;
+  return `<div class="mh-exercise"><div class="mh-exercise-top"><span>OPGAVE ${position} AF ${total}</span><span>${esc(phaseLabels[p.phase])}</span></div>${progressBar(position-1,total)}<div class="mh-exercise-grid"><div class="mh-question"><span class="mh-tag">${p.phase==='independent'?'Uden hints':'Tænk og prøv'}</span><h2>${mathText(e.title)}</h2><p>${mathText(e.prompt)}</p><label class="mh-input-label" ${e.input==='choice'||e.input==='interactive'?'':'for="mh-answer"'}>${e.input==='choice'?'Vælg dit svar':e.input==='interactive'?'Tryk på cirklens dele':'Skriv dit svar'}</label>${options}${p.phase!=='independent'&&!p.feedback&&!visibleHint?`<button class="mh-hint" data-hint>💡 Se et hint</button>`:''}${visibleHint?`<div class="mh-hinttext">${mathText(visibleHint)}</div>`:''}</div><div class="mh-visual"><span class="mh-visual-caption">${e.input==='interactive'?'MARKÉR DELE':'SE PÅ MODELLEN'}</span>${svg(e.visual)}</div></div>${feedbackCard(p.feedback)}<div class="mh-exercise-footer"><span>${p.phase==='independent'?'Dit svar viser selvstændig forståelse.':'Brug modellen til at kontrollere din tanke.'}</span><button class="btn btn-primary" ${ui.busy?'disabled':''} ${p.feedback?'data-next':'data-check'}>${p.feedback?(p.feedback.correct?'Næste opgave':'Ny opgave, samme mål'):'Tjek svar'} →</button></div></div>`;
+}
+function lessonPage() {
+  if (!activeLesson()?.ready) return sectionPage();
+  const p=ui.data.progress;
+  return `<button class="mh-back" data-route="section">← Til lektionsstien</button><div class="mh-lesson-head"><div>${eyebrow(`${ui.lesson} · BRØKREGNING`)}<h1>${esc(activeLesson().title)}</h1><p>${p.phase==='done'?'Læringsstien er gennemført.':`${esc(phaseLabels[p.phase])} · ${overall()} af 12 opgaver gennemført`}</p></div><span class="mh-phase-pill">${esc(phaseLabels[p.phase])}</span></div><div class="mh-lesson-layout"><aside class="mh-phase-list">${['video','example','practice','understanding','independent'].map((phase,i)=>`<div class="mh-phase ${phase===p.phase?'active':''} ${i>0&&phasesIndex(p.phase)>i?'past':''}"><span>${i>0&&phasesIndex(p.phase)>i?'✓':i+1}</span><div><strong>${phaseLabels[phase]}</strong><small>${['Under produktion','Følg metoden','8 opgaver','2 begrundelser','2 selvstændige'][i]}</small></div></div>`).join('')}</aside><div>${p.phase==='done'?`<div class="mh-done"><span>✓</span><h2>Du har gennemført stien</h2><p>Du løste otte træningsopgaver og to spørgsmål om forståelse. I de afsluttende opgaver løste du ${p.independentSuccess} af 2 i første forsøg. Dine forsøg er gemt.</p><button class="btn btn-primary" data-route="section">Se lektionsstien →</button></div>`:phaseIntro(p)||exerciseCard()}</div></div>`;
+}
+function phasesIndex(phase) { return ['video','example','practice','understanding','independent','done'].indexOf(phase); }
+function render() {
+  if(!ui.data){root.innerHTML='<div class="mh-loading">Mathhub indlæses…</div>';return;}
+  const page=ui.route==='curriculum'?curriculumPage():ui.route==='chapter'?chapterPage():ui.route==='section'?sectionPage():ui.route==='lesson'?lessonPage():dashboard();
+  root.innerHTML=shell(page);
+  root.querySelectorAll('[data-route]').forEach(x=>x.addEventListener('click',()=>navigate(x.dataset.route)));
+  root.querySelectorAll('[data-chapter]').forEach(x=>x.addEventListener('click',()=>{ui.chapter=x.dataset.chapter;navigate('chapter');}));
+  root.querySelectorAll('[data-lesson]').forEach(x=>x.addEventListener('click',()=>{ui.lesson=x.dataset.lesson;ui.detail=null;navigate('section');}));
+  root.querySelector('[data-menu]')?.addEventListener('click',()=>{ui.menu=!ui.menu;render();});
+  root.querySelectorAll('[data-calc-toggle]').forEach(x=>x.addEventListener('click',()=>{ui.calcOpen=!ui.calcOpen;if(ui.calcOpen&&calculatorAnswerActive())ui.calcExpression=ui.answer;render();if(ui.calcOpen)root.querySelector('#mh-calc-input')?.focus();}));
+  root.querySelector('[data-calc-close]')?.addEventListener('click',()=>{ui.calcOpen=false;render();});
+  root.querySelectorAll('[data-calc-key]').forEach(x=>x.addEventListener('click',()=>{const key=x.dataset.calcKey;if(key==='C')ui.calcExpression='';else if(key==='⌫')ui.calcExpression=ui.calcExpression.slice(0,-1);else if(key==='=')calculateIntoAnswer();else ui.calcExpression+=key;syncCalculatorAnswer();render();root.querySelector('#mh-calc-input')?.focus();}));
+  root.querySelector('#mh-calc-input')?.addEventListener('input',ev=>{ui.calcExpression=ev.target.value;syncCalculatorAnswer();root.querySelector('.mh-calc-result').innerHTML=calculatorResult().html;});
+  root.querySelector('#mh-calc-input')?.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();calculateIntoAnswer();render();root.querySelector('#mh-calc-input')?.focus();}if(ev.key==='Escape'){ui.calcOpen=false;render();}});
+  root.querySelector('#chapter-search')?.addEventListener('input',ev=>{ui.search=ev.target.value;const cursor=ev.target.selectionStart;render();const field=root.querySelector('#chapter-search');field.focus();field.setSelectionRange(cursor,cursor);});
+  root.querySelector('[data-advance]')?.addEventListener('click',()=>mutate('/api/advance'));
+  root.querySelector('[data-hint]')?.addEventListener('click',()=>mutate('/api/hint'));
+  root.querySelector('[data-check]')?.addEventListener('click',()=>{const answer=root.querySelector('#mh-answer')?.value ?? ui.answer;mutate('/api/check',{exerciseId:ui.data.exercise.id,answer});});
+  root.querySelector('[data-next]')?.addEventListener('click',()=>mutate('/api/next'));
+  root.querySelectorAll('[data-choice]').forEach(x=>x.addEventListener('click',()=>{ui.answer=x.dataset.choice;render();}));
+  root.querySelectorAll('[data-sector]').forEach(x=>{const toggle=()=>{if(ui.data.progress.feedback)return;const i=Number(x.dataset.sector);ui.selection=ui.selection.includes(i)?ui.selection.filter(n=>n!==i):[...ui.selection,i];ui.answer=`${ui.selection.length}/${ui.data.exercise.visual.parts}`;render();root.querySelector(`[data-sector="${i}"]`)?.focus();};x.addEventListener('click',toggle);x.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();toggle();}});});
+  root.querySelector('#mh-answer')?.addEventListener('input',ev=>{ui.answer=ev.target.value;updateAnswerPreview();if(ui.calcOpen){ui.calcExpression=ui.answer;const field=root.querySelector('#mh-calc-input');if(field)field.value=ui.answer;root.querySelector('.mh-calc-result').innerHTML=calculatorResult().html;}});
+}
+window.addEventListener('hashchange',()=>{syncHash().catch(error=>{ui.error=error.message;render();});});
+refresh().catch(error=>{root.innerHTML=`<div class="mh-loading" role="alert">Kunne ikke indlæse Mathhub: ${esc(error.message)}. Start serveren med <code>npm start</code>.</div>`;});
