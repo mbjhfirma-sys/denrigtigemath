@@ -3,6 +3,7 @@ const path = require('node:path');
 const { createProvider, MODES, MODES_BY_LESSON } = require('./provider');
 const secondLesson = require('./lesson02');
 const generatedExercise = require('./generated_exercise');
+const localFractions = require('./fraction-local');
 const storage = require('./storage');
 const MathhubMath = require('./math-expression');
 
@@ -10,15 +11,17 @@ const lessonId = 'HF-MAT-C-02-01';
 const phaseSlots = { practice: [0, 8], understanding: [8, 10], independent: [10, 12] };
 const acceptedKinds = new Set(['fractionCircle', 'fractionBar', 'fractionBars', 'fractionSymbol', 'numberLine', 'fractionCircleInteractive', 'iconGrid', 'compareBars', 'addBars']);
 const provider = createProvider();
+const fullFractions = process.env.MATHHUB_LOCAL_FRACTIONS === '1';
 const curriculum = JSON.parse(fs.readFileSync(path.join(__dirname, 'data/curriculum.json'), 'utf8'));
 const lesson = curriculum.chapters.flatMap(c => c.lessons).find(l => l.id === lessonId);
-const lessons = Object.fromEntries(curriculum.chapters.flatMap(c => c.lessons).filter(l => MODES_BY_LESSON[l.id] || l.id === generatedExercise.lessonId).map(l => [l.id,l]));
-const isReady = async id => Boolean(lessons[id] && (id !== generatedExercise.lessonId || await storage.lessonReady(id)));
+const lessons = Object.fromEntries(curriculum.chapters.flatMap(c => c.lessons).filter(l => MODES_BY_LESSON[l.id] || l.id === generatedExercise.lessonId || (fullFractions && localFractions.ids.includes(l.id))).map(l => [l.id,l]));
+const isReady = async id => Boolean(lessons[id] && (id !== generatedExercise.lessonId || fullFractions || await storage.lessonReady(id)));
 const progressKey = (id, selectedLessonId) => selectedLessonId === lessonId ? id : `${id}:${selectedLessonId}`;
 async function readyLesson(selectedLessonId) { const found=lessons[selectedLessonId]; if (!await isReady(selectedLessonId)) fail('Lesson is not ready',404); return found; }
 function fail(message, status = 400) { const error = new Error(message); error.status = status; throw error; }
 function isInt(n) { return Number.isInteger(n) && Number.isFinite(n); }
 function validate(draft) {
+  if (fullFractions && localFractions.ids.includes(draft?.lessonId) && draft.source === 'local-demo') return localFractions.validate(draft);
   if (draft?.lessonId === generatedExercise.lessonId) return generatedExercise.validate(draft);
   if (!draft || !MODES_BY_LESSON[draft.lessonId]?.[draft.slot] || draft.objective !== MODES_BY_LESSON[draft.lessonId][draft.slot]) fail('Invalid lesson or objective');
   if (!['choice', 'number', 'fraction', 'interactive'].includes(draft.input) || typeof draft.prompt !== 'string' || draft.prompt.length < 12 || draft.prompt.length > 1000 || typeof draft.title !== 'string' || draft.title.length > 120 || typeof draft.answer !== 'string' || !acceptedKinds.has(draft.visual?.kind)) fail('Invalid exercise structure');
@@ -67,6 +70,9 @@ function ready() {
     for (const readyId of ['HF-MAT-C-02-02']) for (let slot=0; slot<12; slot++) for (let variant=0; variant<3; variant++) {
       seeds.push(validate(provider.authorExercise({lesson:lessons[readyId],slot,variant})));
     }
+    if (fullFractions) for (const readyId of localFractions.ids) for (let slot=0; slot<12; slot++) for (let variant=0; variant<3; variant++) {
+      seeds.push(validate(localFractions.author({lesson:lessons[readyId],slot,variant})));
+    }
     const existing=new Set(await storage.existingExerciseIds(seeds.map(item=>item.id)));
     const missing=seeds.filter(item=>!existing.has(item.id));
     if (missing.length) await storage.addExercises(missing);
@@ -92,9 +98,11 @@ async function assign(s, selectedLessonId, studentId) {
   if (!phaseSlots[s.phase] || s.assignedId) return false;
   let e = await storage.slot(selectedLessonId, s.index, s.seen, studentId);
   if (!e) {
-    if (selectedLessonId === generatedExercise.lessonId) fail('Der mangler en ny valideret opgave i banken. Prøv igen senere.',503);
+    if (selectedLessonId === generatedExercise.lessonId && !fullFractions) fail('Der mangler en ny valideret opgave i banken. Prøv igen senere.',503);
     const variant = await storage.nextVariant(selectedLessonId, s.index);
-    e = validate(provider.authorExercise({ lesson:await readyLesson(selectedLessonId), slot: s.index, variant }));
+    e = validate(fullFractions && localFractions.ids.includes(selectedLessonId)
+      ? localFractions.author({lesson:await readyLesson(selectedLessonId),slot:s.index,variant})
+      : provider.authorExercise({ lesson:await readyLesson(selectedLessonId), slot: s.index, variant }));
     await storage.addExercise(e);
   }
   s.assignedId = e.id;
@@ -115,7 +123,7 @@ async function view(id, selectedLessonId = lessonId, currentState) {
     })),
     storage.independentCount(id,selectedLessonId),
     storage.bankCount(),
-    storage.lessonReady(generatedExercise.lessonId)
+    fullFractions ? Promise.resolve(true) : storage.lessonReady(generatedExercise.lessonId)
   ]);
   const lessonProgress = Object.fromEntries(progressEntries);
   const activeHint = active && s.hints.some(h => h.exerciseId === active.id) ? active.hint : null;
@@ -160,6 +168,13 @@ async function hint(id, selectedLessonId = lessonId) {
 }
 function grade(e, answer) {
   if (e.input === 'choice') return String(answer).trim() === e.answer;
+  if (e.input === 'expression') {
+    const written=String(answer).trim().toLowerCase().replace(/\s|\*/g,'');
+    if (e.objective === 'simplify') return written === e.answer;
+    const parse=value=>{const match=value.match(/^(\d*)x(?:\/(\d+))?$/);return match?mathCoefficient(match):null;};
+    const mathCoefficient=match=>MathhubMath.evaluate(`${match[1]||1}/${match[2]||1}`).fraction;
+    return parse(written)!==null && parse(written)===parse(e.answer);
+  }
   if (e.answerRule === 'simplified' || e.answerRule === 'exactFraction') {
     const written = String(answer).trim().match(/^(\d+)\s*\/\s*(\d+)$/);
     return Boolean(written && `${Number(written[1])}/${Number(written[2])}` === e.answer);
@@ -186,6 +201,7 @@ async function check(id, body) {
     try { MathhubMath.evaluate(body.answer); }
     catch (error) { fail(error.message); }
   }
+  if (e.input === 'expression' && !/^(\d*)\s*\*?\s*x\s*(?:\/\s*\d+)?$/i.test(body.answer.trim())) fail('Skriv udtrykket som en brøk med x, fx 2x/3.');
   const correct = grade(e, body.answer);
   const priorWrong = await storage.wrongOnSlot(id, s.index, selectedLessonId);
   const independent = s.phase === 'independent' && priorWrong === 0;
@@ -199,7 +215,7 @@ async function check(id, body) {
   return view(id, selectedLessonId, s);
 }
 async function replacementNeeded(id, selectedLessonId = lessonId) {
-  if (selectedLessonId !== generatedExercise.lessonId) return null;
+  if (selectedLessonId !== generatedExercise.lessonId || fullFractions) return null;
   const s = await student(id, selectedLessonId);
   if (!s.feedback || s.feedback.correct || !phaseSlots[s.phase]) return null;
   return await storage.slot(selectedLessonId, s.index, s.seen, id) ? null : s.index;

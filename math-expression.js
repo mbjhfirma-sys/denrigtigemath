@@ -54,7 +54,13 @@ const MathhubMath = (() => {
         return result;
       }
       const token = consume();
-      if (token && /^\d/.test(token)) return number(token);
+      if (token && /^\d/.test(token)) {
+        let value=number(token);
+        if (peek()==='/' && /^\d/.test(tokens[cursor+1]||'')) {
+          consume(); value=divide(value,number(consume()));
+        }
+        return value;
+      }
       throw new Error('Skriv et færdigt regneudtryk.');
     }
     function exponent() {

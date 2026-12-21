@@ -85,7 +85,9 @@ async function importBatch(raw, variant, model, storage) {
 }
 
 async function checkReplacement(exercise,storage) {
-  const previous=await storage.slotVariants(lessonId,exercise.slot);
+  // Local fallback tasks establish the student path; AI variants form their own
+  // comparable replacement series when authoring is enabled later.
+  const previous=(await storage.slotVariants(lessonId,exercise.slot)).filter(old=>old.source==='ai');
   if (previous.some(old=>old.objective!==exercise.objective || denominatorProfile(old.values)!==denominatorProfile(exercise.values))) fail('Replacement must test the same skill and denominator pattern');
   if (previous.some(old=>JSON.stringify(old.values)===JSON.stringify(exercise.values))) fail('Mathematically duplicate exercise in this slot');
 }

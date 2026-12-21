@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "start": "MATHHUB_STORAGE=neon NODE_USE_ENV_PROXY=1 node --env-file-if-exists=.env server.js",
+    "start": "MATHHUB_LOCAL_FRACTIONS=1 MATHHUB_STORAGE=neon NODE_USE_ENV_PROXY=1 node --env-file-if-exists=.env server.js",
     "test": "node --test test/*.test.js",
     "neon:check": "NODE_USE_ENV_PROXY=1 node --env-file=.env scripts/check-neon.js",
     "neon:migrate": "NODE_USE_ENV_PROXY=1 node --env-file=.env scripts/migrate-neon.js",
