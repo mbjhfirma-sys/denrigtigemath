@@ -57,4 +57,21 @@ test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',a
     assert.equal(calls,2);
   } finally {global.fetch=original;}
 });
+test('a wrong answer continues from stored Qwen material when the provider is unavailable',async()=>{
+  const lessonId='HF-MAT-C-01-01',student='chapter-one-test-student';
+  const original=global.fetch, key=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    global.fetch=async()=>{throw new Error('The model must not be called without a key');};
+    const current=await engine.view(student,lessonId);
+    assert.equal(current.progress.index,1);
+    const exercise=await storage.exercise(current.exercise.id);
+    const wrong=exercise.answer==='Helt tal'?'Naturligt tal':'Helt tal';
+    await engine.check(student,{lessonId,exerciseId:exercise.id,answer:wrong});
+    const next=await engine.next(student,lessonId);
+    assert.equal(next.progress.index,1);
+    assert.notEqual(next.exercise.id,exercise.id);
+    assert.equal((await storage.exercise(next.exercise.id)).source,'ai-bank-remix');
+  } finally { process.env.qwen_apikey=key;global.fetch=original; }
+});
 test.after(()=>fs.rmSync(dir,{recursive:true,force:true}));

@@ -167,17 +167,49 @@ async function ensureReplacement(lesson,slot) {
   const task=(async()=>{
     const previous=await storage.slotVariants(lesson.id,slot);
     if (!previous.length) fail('Opgavepositionen mangler');
-    const variant=await storage.nextVariant(lesson.id,slot),wanted=slot>=10?independentType[lesson.id]:previous[0].objective;
+    const variant=await storage.nextVariant(lesson.id,slot),wanted=previous[0].objective;
     const first=previous.find(item=>item.objective===wanted)||typeExamples[wanted];
-    const raw=await request(`Returnér KUN JSON som {"candidates":[3 objekter]}. Hvert objekt har type, title og values til en ny dansk matematikopgave. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,600)}. Brug præcis type ${wanted} i alle tre. Vælg andre værdier end ${JSON.stringify(previous.map(item=>item.values))}. Eksempel på format: ${JSON.stringify({type:wanted,title:first.title,values:first.values})}. Ved classify må value kun være et heltal mellem −20 og 20, en simpel brøk som 3/4, et decimaltal som 0,75, π eller en kvadratrod skrevet √2, √3 eller √9. Ved compare må left og right være tal mellem −20 og 20, brøker eller kvadratrødder. Ingen facit eller forklarende tekst.`,1600);
+    let raw;
+    try { raw=await request(`Returnér KUN JSON som {"candidates":[3 objekter]}. Hvert objekt har type, title og values til en ny dansk matematikopgave. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,600)}. Brug præcis type ${wanted} i alle tre. Vælg andre værdier end ${JSON.stringify(previous.map(item=>item.values))}. Eksempel på format: ${JSON.stringify({type:wanted,title:first.title,values:first.values})}. Ved classify må value kun være et heltal mellem −20 og 20, en simpel brøk som 3/4, et decimaltal som 0,75, π eller en kvadratrod skrevet √2, √3 eller √9. Ved compare må left og right være tal mellem −20 og 20, brøker eller kvadratrødder. Ingen facit eller forklarende tekst.`,1600); }
+    catch (error) { console.warn(`Chapter Qwen replacement unavailable: ${error.message}`); }
     let item;
-    for (const candidate of raw.candidates||[raw]) {
+    for (const candidate of raw?.candidates|| (raw ? [raw] : [])) {
       try {
         const proposed=compose(lesson.id,candidate,slot,variant);
         if (!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item=proposed; break; }
       } catch { /* Try the next candidate from the same bounded call. */ }
     }
-    if (!item) fail('Qwen gav ingen ny, gyldig opgave til samme mål');
+    if (!item) {
+      const positions=Array.from({length:12},(_,i)=>i).filter(i=>i!==slot).sort((a,b)=>(a>slot?0:1)-(b>slot?0:1)||Math.abs(a-slot)-Math.abs(b-slot));
+      for (const position of positions) {
+        const seeds=await storage.slotVariants(lesson.id,position);
+        for (const seed of seeds) {
+          if (seed.objective!==wanted) continue;
+          try {
+            const proposed=compose(lesson.id,{type:wanted,title:seed.title,values:{...seed.values}},slot,variant);
+            if (!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {
+              item={...proposed,source:'ai-bank-remix'};break;
+            }
+          } catch { /* The other slot may have different phase rules. */ }
+        }
+        if (item) break;
+      }
+    }
+    if (!item && wanted==='compare') {
+      const {left,right}=first.values;
+      if (left!==right) {
+        const proposed=compose(lesson.id,{type:wanted,title:first.title,values:{left:right,right:left}},slot,variant);
+        if (!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) item={...proposed,source:'ai-bank-remix'};
+      }
+    }
+    if (!item && wanted==='claim') {
+      const {expression,claim}=first.values;
+      const actual=math.evaluate(expression).fraction;
+      const alternate=math.equivalent(claim,actual)?math.evaluate(`(${claim})+1`).fraction:actual;
+      const proposed=compose(lesson.id,{type:wanted,title:first.title,values:{expression,claim:alternate}},slot,variant);
+      if (!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) item={...proposed,source:'ai-bank-remix'};
+    }
+    if (!item) fail('Der findes endnu ingen anden valideret opgave til dette mål');
     await storage.addExercise(item);
   })();
   pending.set(key,task);
