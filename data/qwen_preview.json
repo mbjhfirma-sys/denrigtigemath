@@ -1,0 +1,25 @@
+{
+  "lessonId": "HF-MAT-C-02-01",
+  "objective": "story",
+  "slot": 7,
+  "variant": 50,
+  "source": "ai",
+  "status": "candidate",
+  "difficulty": 2,
+  "hint": "Sæt antallet af gennemførte pas over det planlagte antal.",
+  "solution": "5 af 6 pas svarer til 5/6.",
+  "misconception": "Se igen på helheden og de valgte dele.",
+  "title": "På vej mod motionsløbet",
+  "prompt": "Sofie har planlagt 6 træningspas før sit første motionsløb. Hun har gennemført 5. Hvilken brøkdel af træningspassene har hun gennemført?",
+  "answer": "5/6",
+  "input": "fraction",
+  "visual": {
+    "kind": "iconGrid",
+    "parts": 6,
+    "filled": 5,
+    "icon": "fitness"
+  },
+  "id": "HF-MAT-C-02-01-7-50",
+  "model": "qwen3.8-flash",
+  "reviewedBy": "Mathhub preview"
+}

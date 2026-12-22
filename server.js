@@ -33,6 +33,11 @@ const server = http.createServer(async (req, res) => {
     try {
       if (req.method === 'GET' && url.pathname === '/api/bootstrap') return reply(res, 200, await engine.view(id, url.searchParams.get('lessonId') || undefined));
       if (req.method === 'GET' && url.pathname === '/api/lesson') return reply(res, 200, engine.lessonDetail(url.searchParams.get('id')));
+      if (req.method === 'GET' && url.pathname === '/api/qwen-preview') {
+        const draft = JSON.parse(fs.readFileSync(path.join(root, 'data/qwen_preview.json'), 'utf8'));
+        const exercise = engine.validate(draft);
+        return reply(res, 200, { title: exercise.title, prompt: exercise.prompt, hint: exercise.hint, visual: exercise.visual, model: exercise.model });
+      }
       if (req.method === 'GET' && url.pathname === '/api/notes') return reply(res, 200, { notes: await engine.notes(id) });
       if (req.method !== 'POST') return reply(res, 405, { error: 'Method not allowed' });
       let raw = '';

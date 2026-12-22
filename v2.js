@@ -1,7 +1,7 @@
 const root = document.querySelector('#app');
 const demoId = localStorage.getItem('mathhub-demo-id') || crypto.randomUUID();
 localStorage.setItem('mathhub-demo-id', demoId);
-const ui = { data: null, detail: null, route: location.hash.slice(1).split('/')[0] || 'dashboard', chapter: 'HF-MAT-C-02', lesson: 'HF-MAT-C-02-01', answer: '', selection: [], hint: '', busy: false, error: '', replacementReady: false, notes: {}, noteOpen: false, noteSaveTimers: {}, search: '', menu: false, calcOpen: false, calcExpression: '' };
+const ui = { data: null, detail: null, preview: null, route: location.hash.slice(1).split('/')[0] || 'dashboard', chapter: 'HF-MAT-C-02', lesson: 'HF-MAT-C-02-01', answer: '', selection: [], hint: '', busy: false, error: '', replacementReady: false, notes: {}, noteOpen: false, noteSaveTimers: {}, search: '', menu: false, calcOpen: false, calcExpression: '' };
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const phaseLabels = { video:'Video', example:'Løst eksempel', practice:'Udforsk og løs', understanding:'Forstå hvorfor', independent:'Vis hvad du kan', done:'Færdig' };
@@ -69,6 +69,7 @@ function navigate(route) { if (route==='dashboard' && ui.data?.lesson.id) ui.les
 async function syncHash() {
   const [route, id] = (location.hash.slice(1) || 'dashboard').split('/');
   ui.route = route;
+  if (route === 'preview' && !ui.preview) ui.preview = await api('/api/qwen-preview');
   if (!ui.data) ui.data=await api('/api/bootstrap?lessonId='+encodeURIComponent(initialLessonId));
   if (route === 'dashboard') ui.lesson = ui.data.lesson.id;
   const selectedReady=ui.data.curriculum.chapters.flatMap(c=>c.lessons).find(l=>l.id===id)?.ready;
@@ -124,7 +125,7 @@ function calculator() {
 function shell(content) {
   const nav = [['dashboard','Min side','⌂'],['curriculum','Pensum','▦'],['notes','Noter','✎']];
   const activeRoute = ['dashboard','notes'].includes(ui.route) ? ui.route : 'curriculum';
-  const crumbs = ui.route==='dashboard' ? ['Min side'] : ui.route==='notes' ? ['Noter'] : ui.route==='curriculum' ? ['Pensum'] : ui.route==='chapter' ? ['Pensum',section()?.title||'Kapitel'] : ['Pensum',section()?.title||'Kapitel',activeLesson()?.title||'Lektion'];
+  const crumbs = ui.route==='dashboard' ? ['Min side'] : ui.route==='preview' ? ['Forhåndsvisning'] : ui.route==='notes' ? ['Noter'] : ui.route==='curriculum' ? ['Pensum'] : ui.route==='chapter' ? ['Pensum',section()?.title||'Kapitel'] : ['Pensum',section()?.title||'Kapitel',activeLesson()?.title||'Lektion'];
   const breadcrumb = crumbs.map(esc).join('<span>›</span>');
   return `<div class="mh-shell"><aside class="mh-sidebar"><button class="mh-brand" data-route="dashboard">${brand()}</button><div class="mh-navlabel">DIN LÆRING</div>${nav.map(([route,label,icon])=>`<button class="mh-navitem ${route===activeRoute?'active':''}" data-route="${route}"><span class="mh-navicon">${icon}</span>${label}</button>`).join('')}<div class="mh-sidebottom"><span class="mh-statusdot"></span> HF Matematik C <small>Manuskriptdata indlæst</small></div></aside><div class="mh-content"><header class="mh-topbar"><button class="mh-menu" data-menu aria-label="Åbn menu">☰</button><div class="mh-breadcrumb">HF Matematik C <span>›</span> ${breadcrumb}</div><div class="mh-topright"><span class="mh-data-pill">287 lektioner</span><span class="mh-avatar">M</span></div></header>${ui.menu?`<div class="mh-mobile-nav">${nav.map(([route,label])=>`<button data-route="${route}">${label}</button>`).join('')}</div>`:''}<main class="mh-main">${ui.error && !(ui.route==='lesson' && ['practice','understanding','independent'].includes(ui.data?.progress?.phase))?`<div class="mh-alert" role="alert">${esc(ui.error)}</div>`:''}${content}</main>${calculator()}</div></div>`;
 }
@@ -275,6 +276,11 @@ function noteEditor(exerciseId) {
   const saved = ui.notes[exerciseId];
   return `<section class="mh-note-editor"><button class="mh-note-toggle" data-note-toggle aria-expanded="${ui.noteOpen}">✎ ${saved?.text?'Redigér dine noter':'Tag noter til opgaven'} ${ui.noteOpen?'−':'+'}</button>${ui.noteOpen?`<label for="mh-note">Dine mellemregninger og tanker</label><textarea id="mh-note" data-note-id="${esc(exerciseId)}" rows="6" maxlength="10000" placeholder="Skriv dine mellemregninger her…">${esc(saved?.text||'')}</textarea><small class="mh-note-status" role="status">Noten gemmes automatisk</small>`:''}</section>`;
 }
+function previewPage() {
+  const e=ui.preview;
+  if (!e) return '<div class="mh-loading">Forhåndsvisning indlæses…</div>';
+  return `<button class="mh-back" data-route="dashboard">← Til Mathhub</button><div class="mh-pagehead">${eyebrow('AFGRÆNSET FORHÅNDSVISNING')}<h1>En opgave skrevet med Qwen</h1><p>Opgaven er gennemgået og matematisk valideret. Den er endnu ikke en del af elevens læringssti.</p></div><div class="mh-exercise"><div class="mh-exercise-top"><span>HF MATEMATIK C · BRØKREGNING</span><span>${esc(e.model)}</span></div><div class="mh-exercise-grid"><div class="mh-question"><span class="mh-tag">Eksempel</span><h2>${mathText(e.title)}</h2><p>${mathText(e.prompt)}</p><button class="mh-hint" data-preview-hint>💡 Se et hint</button><div class="mh-hinttext mh-preview-hint" hidden>${mathText(e.hint)}</div></div><div class="mh-visual"><span class="mh-visual-caption">MODELLEN FØLGER OPGAVEN</span>${svg(e.visual)}</div></div></div><p class="mh-preview-caption">Figuren viser ${e.visual.filled} af ${e.visual.parts} planlagte træningspas. Tekst, tal og figur er kontrolleret sammen.</p>`;
+}
 function notesPage() {
   const entries = Object.values(ui.notes).filter(note=>note.text?.trim()).sort((a,b)=>a.lessonId.localeCompare(b.lessonId)||a.updatedAt.localeCompare(b.updatedAt));
   return `<div class="mh-pagehead">${eyebrow('DINE NOTER')}<h1>Noter til matematik</h1><p>Dine mellemregninger er samlet her, så du kan vende tilbage til dem før eksamen.</p></div><div class="mh-notes-actions"><span>${entries.length} ${entries.length===1?'note':'noter'}</span><button class="btn btn-primary" data-download-notes ${entries.length?'':'disabled'}>Download noter (.txt) ↓</button></div>${entries.length?entries.map(note=>`<section class="mh-card mh-note-card"><span class="mh-eyebrow">${esc(note.lessonId)}</span><h2>${esc(note.title)}</h2><p>${mathText(note.prompt)}</p><textarea data-note-id="${esc(note.exerciseId)}" aria-label="Note til ${esc(note.title)}" rows="6" maxlength="10000">${esc(note.text)}</textarea><small class="mh-note-status" role="status">Gemmes automatisk ved ændringer</small></section>`).join(''):'<div class="mh-card"><h2>Her kommer dine noter</h2><p>Åbn en opgave i læringsstien, og vælg “Tag noter til opgaven”.</p><button class="btn btn-primary" data-route="curriculum">Gå til pensum →</button></div>'}`;
@@ -312,7 +318,7 @@ function lessonPage() {
 function phasesIndex(phase) { return ['video','example','practice','understanding','independent','done'].indexOf(phase); }
 function render() {
   if(!ui.data){root.innerHTML='<div class="mh-loading">Mathhub indlæses…</div>';return;}
-  const page=ui.route==='notes'?notesPage():ui.route==='curriculum'?curriculumPage():ui.route==='chapter'?chapterPage():ui.route==='section'?sectionPage():ui.route==='lesson'?lessonPage():dashboard();
+  const page=ui.route==='preview'?previewPage():ui.route==='notes'?notesPage():ui.route==='curriculum'?curriculumPage():ui.route==='chapter'?chapterPage():ui.route==='section'?sectionPage():ui.route==='lesson'?lessonPage():dashboard();
   root.innerHTML=shell(page);
   root.querySelectorAll('[data-route]').forEach(x=>x.addEventListener('click',()=>navigate(x.dataset.route)));
   root.querySelectorAll('[data-chapter]').forEach(x=>x.addEventListener('click',()=>{ui.chapter=x.dataset.chapter;navigate('chapter');}));
@@ -321,6 +327,7 @@ function render() {
   root.querySelector('[data-note-toggle]')?.addEventListener('click',()=>{ui.noteOpen=!ui.noteOpen;render();if(ui.noteOpen)root.querySelector('#mh-note')?.focus();});
   root.querySelectorAll('[data-note-id]').forEach(field=>field.addEventListener('input',()=>saveNote(field.dataset.noteId,field.value,field.nextElementSibling)));
   root.querySelector('[data-menu]')?.addEventListener('click',()=>{ui.menu=!ui.menu;render();});
+  root.querySelector('[data-preview-hint]')?.addEventListener('click',()=>{root.querySelector('.mh-preview-hint').hidden=false;root.querySelector('[data-preview-hint]').style.display='none';});
   root.querySelectorAll('[data-calc-toggle]').forEach(x=>x.addEventListener('click',()=>{ui.calcOpen=!ui.calcOpen;if(ui.calcOpen&&calculatorAnswerActive())ui.calcExpression=ui.answer;render();if(ui.calcOpen)root.querySelector('#mh-calc-input')?.focus();}));
   root.querySelector('[data-calc-close]')?.addEventListener('click',()=>{ui.calcOpen=false;render();});
   root.querySelectorAll('[data-calc-key]').forEach(x=>x.addEventListener('click',()=>{const key=x.dataset.calcKey;if(key==='C')ui.calcExpression='';else if(key==='⌫')ui.calcExpression=ui.calcExpression.slice(0,-1);else if(key==='=')calculateIntoAnswer();else ui.calcExpression+=key;syncCalculatorAnswer();render();root.querySelector('#mh-calc-input')?.focus();}));
