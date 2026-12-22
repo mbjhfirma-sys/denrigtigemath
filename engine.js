@@ -111,7 +111,7 @@ async function student(id, selectedLessonId = lessonId) {
 function publicExercise(e) {
   if (!e) return null;
   const { id, title, prompt, input, options, visual, objective, difficulty, source, answerRule } = e;
-  return { id, title, prompt, input, options, visual, objective, difficulty, source, answerRule };
+  return { id, title:chapter1.ids.includes(e.lessonId)?chapter1.studentTitle(e):title, prompt, input, options, visual, objective, difficulty, source, answerRule };
 }
 async function assign(s, selectedLessonId, studentId) {
   if (!phaseSlots[s.phase] || s.assignedId) return false;
@@ -240,7 +240,7 @@ async function check(id, body) {
   const correctText = independent ? 'Du løste den selvstændigt i første forsøg.'
     : s.phase === 'independent' ? 'Du fandt løsningen efter et nyt forsøg.'
     : 'Dit svar passer til opgaven.';
-  s.feedback = { correct, answer: body.answer, text: correct ? correctText : feedbackFor(e, body.answer) + support, solution: e.solution };
+  s.feedback = { correct, answer: body.answer, text: correct ? correctText : feedbackFor(e, body.answer) + support, solution: chapter1.ids.includes(e.lessonId) ? chapter1.explanation(e) : e.solution };
   await storage.saveAnswer(id, attempt, progressKey(id, selectedLessonId), s);
   return view(id, selectedLessonId, s);
 }
@@ -272,7 +272,7 @@ async function next(id, selectedLessonId = lessonId) {
   return view(id, selectedLessonId, s);
 }
 function feedbackFor(e, answer) {
-  if (chapter1.ids.includes(e.lessonId)) return `Se på denne del igen: ${e.hint} ${e.solution}`;
+  if (chapter1.ids.includes(e.lessonId)) return chapter1.wrongFeedback(e,answer);
   if (e.lessonId === generatedExercise.lessonId) {
     const v=e.values;
     if (e.input === 'fraction') {

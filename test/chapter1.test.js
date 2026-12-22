@@ -16,11 +16,25 @@ test('chapter answers come from checked values and reject mismatched content',()
   const id='HF-MAT-C-01-01';
   const classified=chapter.compose(id,{type:'classify',title:'Kend talmængden',values:{value:'√2'}},0,0);
   assert.equal(classified.answer,'Irrationalt tal');
+  assert.equal(chapter.studentTitle({...classified,title:'Irrationalt tal'}),'Find talmængden');
   assert.throws(()=>engine.validate({...classified,answer:'Rationalt tal'}),/disagrees/);
   assert.equal(chapter.compose(id,{type:'compare',title:'Sammenlign tallene',values:{left:'√3',right:'3'}},1,0).answer,'<');
   assert.equal(chapter.compose('HF-MAT-C-01-06',{type:'convert',title:'Skift talform',values:{numerator:1,denominator:4,target:'percent'}},0,0).answer,'25');
   assert.equal(chapter.compose('HF-MAT-C-01-07',{type:'round',title:'Afrund resultatet',values:{value:'2,995',places:2}},0,0).answer,'3,00');
   assert.equal(chapter.compose('HF-MAT-C-01-05',{type:'calculate',title:'Brug regnerækkefølgen',values:{expression:'2+3*4'}},0,0).answer,'14');
+});
+test('feedback explains the mathematical mistake using the checked task values',()=>{
+  const lesson='HF-MAT-C-01-01';
+  const zero=chapter.compose(lesson,{type:'classify',title:'Klassificér nul',values:{value:'0'}},0,0);
+  assert.match(chapter.wrongFeedback(zero,'Naturligt tal'),/ikke positivt/);
+  const equal=chapter.compose(lesson,{type:'compare',title:'Sammenlign brøker',values:{left:'1/2',right:'0,5'}},1,0);
+  assert.match(chapter.explanation(equal),/lige/);
+  const percent=chapter.compose('HF-MAT-C-01-06',{type:'convert',title:'Skriv som procent',values:{numerator:3,denominator:4,target:'percent'}},0,0);
+  assert.match(chapter.wrongFeedback(percent,'0,75'),/Gang med 100/);
+  const negative=chapter.compose('HF-MAT-C-01-04',{type:'calculate',title:'Beregn fortegn',values:{expression:'5-(-3)'}},0,0);
+  assert.match(chapter.explanation(negative),/trække et negativt tal/);
+  const product=chapter.compose('HF-MAT-C-01-04',{type:'calculate',title:'Beregn fortegn',values:{expression:'3*(-2)'}},0,0);
+  assert.doesNotMatch(chapter.explanation(product),/trække et negativt tal/);
 });
 
 test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',async()=>{
@@ -48,6 +62,7 @@ test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',a
     assert(planned.every(item=>item.planVersion>=3));
     await engine.advance(student,lessonId);
     const practice=await engine.advance(student,lessonId);
+    assert.equal(practice.exercise.title,'Sammenlign tallene');
     const wrong=await engine.check(student,{lessonId,exerciseId:practice.exercise.id,answer:'>'});
     assert.equal(wrong.progress.feedback.correct,false);
     const replacement=await engine.next(student,lessonId);

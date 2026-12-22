@@ -34,6 +34,8 @@ Qwen batch authoring uses the EU compatible chat API at `eu-central-1.maas.qwenc
 
 All seven lessons of chapter 01, Tal og grundlæggende regning, have been upgraded with real Qwen plans and tasks in the Neon development branch. Newer validated tasks are preferred without deleting the old tasks or student progress. The tasks use Qwen proposed values and titles with checked question templates, explanations, and trusted SVG primitives. The worked examples are manuscript based. They are not fully model written lessons or arbitrary generated SVG. A mobile browser check covered a planned task, wrong-answer replacement on the same skill, and the rendered diagram. A complete twelve-position path was checked against Neon. No video assets have been supplied.
 
+Student-facing chapter titles use neutral names by task type, because a model title such as “Naturligt tal” can disclose the answer. Correct and incorrect feedback now explains the checked task values, including number sets, comparisons, conversions, rounding and signs. These explanations are deterministic and work with exercises already stored in the bank; they do not consume additional Qwen calls.
+
 Run engine checks with `node --test test/*.test.js`. The tests use isolated temporary SQLite databases. Browser verification should include desktop, mobile, wrong-answer replacement, SVG shading, reload, and the complete 12-question path. The five new lessons were each checked through all twelve positions with wrong-answer replacement and saved progress in isolated SQLite, and their first exercises were checked in a mobile browser against the Neon development branch.
 
 ## Neon database

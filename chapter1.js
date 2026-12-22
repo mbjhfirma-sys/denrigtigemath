@@ -111,6 +111,68 @@ function validate(draft) {
   if (JSON.stringify(draft.visual)!==JSON.stringify(expected.visual)) fail('Chapter diagram disagrees with values');
   return draft;
 }
+function studentTitle(exercise) {
+  return {
+    classify:'Find talmængden',
+    compare:'Sammenlign tallene',
+    calculate:'Beregn udtrykket',
+    claim:'Kontrollér påstanden',
+    convert:'Skift talform',
+    round:'Afrund tallet'
+  }[exercise.objective]||exercise.title;
+}
+function explanation(exercise) {
+  const v=exercise.values||{}, answer=exercise.answer;
+  if (exercise.objective==='classify') {
+    const value=shown(v.value);
+    if (answer==='Naturligt tal') return `${value} er et positivt heltal. Naturlige tal er den mindste passende talmængde.`;
+    if (answer==='Helt tal') return `${value} er et helt tal, men ikke et positivt naturligt tal. Det hører derfor først til de hele tal.`;
+    if (answer==='Rationalt tal') return `${value} kan skrives som en brøk mellem hele tal. Derfor er den mindste passende talmængde de rationale tal.`;
+    return `${value} kan ikke skrives som en brøk mellem hele tal. Det er irrationalt og hører til de reelle tal.`;
+  }
+  if (exercise.objective==='compare') {
+    const format=value=>Number.isInteger(value)?String(value).replace('-','−'):value.toLocaleString('da-DK',{maximumFractionDigits:3});
+    const left=shown(v.left),right=shown(v.right),a=format(comparisonNumber(v.left)),b=format(comparisonNumber(v.right));
+    return answer==='='?`Begge tal har værdien ${a} og er lige store. Derfor er ${left} = ${right}.`:`Værdierne er ${a} og ${b}. På tallinjen ligger det mindste tal til venstre: ${left} ${answer} ${right}.`;
+  }
+  if (exercise.objective==='calculate') {
+    const expression=shown(v.expression);
+    const sign=/-\s*\(\s*-/.test(v.expression)?' At trække et negativt tal fra svarer til at lægge det positive tal til.':'';
+    return `Regn parenteser og potenser før gange og division, og til sidst plus og minus.${sign} ${expression} = ${shown(answer)}.`;
+  }
+  if (exercise.objective==='claim') {
+    const result=math.evaluate(v.expression).fraction;
+    return `${shown(v.expression)} = ${shown(result)}. Påstanden siger ${shown(v.claim)}, så svaret er ${answer.toLowerCase()}.`;
+  }
+  if (exercise.objective==='convert') {
+    const fraction=`${v.numerator}/${v.denominator}`,decimal=math.evaluate(fraction).decimal;
+    return v.target==='percent'?`${fraction} = ${decimal}. Gang decimaltallet med 100: ${answer} %.`:`Brøkstregen betyder division: ${v.numerator} ÷ ${v.denominator} = ${answer}.`;
+  }
+  if (exercise.objective==='round') {
+    const digits=String(v.value).replace('.',',').split(',')[1]||'';
+    const next=digits[v.places];
+    return `Cifferet lige efter den ønskede plads er ${next}. ${Number(next)>=5?'Rund det sidste beholdte ciffer op.':'Behold det sidste ciffer.'} Derfor er ${v.value} ≈ ${answer}.`;
+  }
+  return exercise.solution;
+}
+function wrongFeedback(exercise,written) {
+  const v=exercise.values||{}, answer=String(written).trim();
+  if (exercise.objective==='classify') {
+    if (exercise.answer==='Helt tal'&&answer==='Naturligt tal') return `Naturlige tal er positive hele tal. ${shown(v.value)} er ikke positivt, så vælg hele tal.`;
+    if (exercise.answer==='Rationalt tal'&&answer==='Irrationalt tal') return `${shown(v.value)} kan skrives som en brøk mellem hele tal. Det gør tallet rationalt.`;
+    if (exercise.answer==='Irrationalt tal'&&answer==='Rationalt tal') return `${shown(v.value)} er ikke en brøk mellem hele tal. Se på forskellen mellem rationale og irrationale tal.`;
+    return `Se på tallets egenskaber, og vælg den mindste passende mængde: ${explanation(exercise)}`;
+  }
+  if (exercise.objective==='compare') return answer==='='&&exercise.answer!=='='?`Tallene har ikke samme værdi. ${explanation(exercise)}`:explanation(exercise);
+  if (exercise.objective==='convert') {
+    try {
+      const decimal=math.evaluate(`${v.numerator}/${v.denominator}`).fraction;
+      if (v.target==='percent'&&math.equivalent(answer,decimal)) return `Du har fundet decimaltallet. Gang med 100 for at få procent: ${explanation(exercise)}`;
+      if (v.target==='decimal'&&math.equivalent(answer,`100*(${decimal})`)) return `Du har fundet procenttallet. Divider med 100 for at få decimaltallet: ${explanation(exercise)}`;
+    } catch { /* The submitted number was already checked; use the standard explanation. */ }
+  }
+  return explanation(exercise);
+}
 async function request(instruction,limit) {
   const key=process.env.qwen_apikey||process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY;
   if (!key) fail('Qwen-nøglen er ikke tilgængelig. Gemte opgaver virker stadig.');
@@ -277,4 +339,4 @@ async function ensureReplacement(lesson,slot,objective) {
   pending.set(key,task);
   try { await task; } finally { pending.delete(key); }
 }
-module.exports={ids,types,compose,validate,ensureLesson,improveLesson,plannedItems,ensureReplacement,pick,classify,rounded};
+module.exports={ids,types,compose,validate,studentTitle,explanation,wrongFeedback,ensureLesson,improveLesson,plannedItems,ensureReplacement,pick,classify,rounded};
