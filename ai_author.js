@@ -39,6 +39,13 @@ function buildCandidate(scaffold, story, model) {
   const { filled, parts } = scaffold.visual;
   const numbers = (story.prompt.match(/\d+/g) || []).map(Number).sort((a,b) => a-b);
   if (JSON.stringify(numbers) !== JSON.stringify([filled,parts].sort((a,b)=>a-b))) throw new Error('Story quantities do not match the math model');
+  const visualTopics = {
+    music: /musik|koncert|festival|sang/i,
+    study: /studie|studere|læse|opgave|undervisning|eksamen/i,
+    fitness: /træn|fitness|motion|sport|løb|cykel/i,
+    travel: /rejse|tog|tur|transport|bus|fly|stop/i
+  };
+  if (visualTopics[scaffold.visual.icon] && !visualTopics[scaffold.visual.icon].test(story.prompt)) throw new Error('Story context does not match the visual');
   return validate({ ...scaffold, title: story.title, prompt: story.prompt, hint: story.hint, source: 'ai', status: 'candidate', model });
 }
 

@@ -42,6 +42,7 @@ test('a synthetic second-lesson story keeps the checked mathematics and visual',
   assert.equal(candidate.answer,scaffold.answer);
   assert.deepEqual(candidate.visual,scaffold.visual);
   assert.throws(()=>buildCandidate(scaffold,{...story,prompt:'Sofie har kørt 99 af sine ture. Hvor stor en del?'},'gemini-4-hydrogen'),/quantities/);
+  assert.throws(()=>buildCandidate(scaffold,{...story,prompt:`På en arbejdsplads drikker ${scaffold.visual.filled} af ${scaffold.visual.parts} kolleger kaffe. Hvilken brøkdel er det?`},'gemini-4-hydrogen'),/context/);
 });
 
 test('OpenAI Responses adapter reads JSON output without a paid request',async()=>{
