@@ -49,11 +49,11 @@ function buildCandidate(scaffold, story, model) {
   return validate({ ...scaffold, title: story.title, prompt: story.prompt, hint: story.hint, source: 'ai', status: 'candidate', model });
 }
 
-async function callModel(key, model, instruction, provider = 'gemini', outputLimit = 8000) {
+async function callModel(key, model, instruction, provider = 'gemini', outputLimit = 8000, budget = {}) {
   if (!['gemini','openai','qwen'].includes(provider)) throw new Error('Unsupported AI provider');
   if (!Number.isInteger(outputLimit) || outputLimit < 1 || outputLimit > 8000) throw new Error('Invalid model output limit');
-  const maxCalls = integerLimit('MATHHUB_AI_MAX_CALLS_PER_DAY', 5);
-  const maxTokens = integerLimit('MATHHUB_AI_MAX_TOKENS_PER_DAY', 10000);
+  const maxCalls = integerLimit('MATHHUB_AI_MAX_CALLS_PER_DAY', budget.maxCalls || 5);
+  const maxTokens = integerLimit('MATHHUB_AI_MAX_TOKENS_PER_DAY', budget.maxTokens || 10000);
   for (let attempt = 0; attempt < 2; attempt++) {
     const usage = await storage.usageSince(today());
     if (usage.calls >= maxCalls || usage.tokens + Math.ceil(instruction.length / 4) + (provider === 'gemini' ? 0 : outputLimit) >= maxTokens) throw new Error('AI daily budget reached');
@@ -61,7 +61,7 @@ async function callModel(key, model, instruction, provider = 'gemini', outputLim
     try {
       response = await fetch(provider === 'openai' ? 'https://api.openai.com/v1/responses' : provider === 'qwen' ? qwenEndpoint : endpoint, {
         method: 'POST', headers: provider === 'gemini' ? { 'Content-Type': 'application/json', 'x-goog-api-key': key } : { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        signal: AbortSignal.timeout(provider === 'qwen' ? 45000 : 20000),
+        signal: AbortSignal.timeout(budget.timeoutMs || (provider === 'qwen' ? 45000 : 20000)),
         body: JSON.stringify(provider === 'openai' ? { model, input: instruction, text: { format: { type: 'json_object' } }, max_output_tokens: outputLimit } : provider === 'qwen' ? { model, messages: [{ role: 'user', content: instruction }], max_tokens: outputLimit, temperature: 0.3, enable_thinking: true } : { model, input: instruction })
       });
       status = `http-${response.status}`;

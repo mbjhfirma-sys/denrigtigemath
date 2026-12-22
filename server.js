@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const engine = require('./engine');
 const stock = require('./ai_stock');
+const chapter1 = require('./chapter1');
 const port = Number(process.env.PORT || 3000);
 const root = __dirname;
 const files = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/v2.css': ['v2.css', 'text/css; charset=utf-8'], '/math-expression.js': ['math-expression.js', 'text/javascript; charset=utf-8'], '/v2.js': ['v2.js', 'text/javascript; charset=utf-8'] };
@@ -54,6 +55,9 @@ const server = http.createServer(async (req, res) => {
       }
       const result = await handlers[url.pathname]();
       if (url.pathname === '/api/check' && body.lessonId === 'HF-MAT-C-02-03' && !result.progress.feedback.correct) stock.prepareAfterWrong(result.progress.index).catch(error=>console.warn(`Exercise replenishment failed: ${error.message}`));
+      if (url.pathname === '/api/check' && chapter1.ids.includes(body.lessonId) && !result.progress.feedback.correct) {
+        chapter1.ensureReplacement(engine.lessonDetail(body.lessonId),result.progress.index).catch(error=>console.warn(`Chapter replacement failed: ${error.message}`));
+      }
       return reply(res, 200, result);
     } catch (error) {
       if (error.status) return reply(res, error.status, { error: error.message });

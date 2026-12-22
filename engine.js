@@ -4,6 +4,7 @@ const { createProvider, MODES, MODES_BY_LESSON } = require('./provider');
 const secondLesson = require('./lesson02');
 const generatedExercise = require('./generated_exercise');
 const localFractions = require('./fraction-local');
+const chapter1 = require('./chapter1');
 const storage = require('./storage');
 const MathhubMath = require('./math-expression');
 
@@ -14,7 +15,7 @@ const provider = createProvider();
 const fullFractions = process.env.MATHHUB_LOCAL_FRACTIONS === '1';
 const curriculum = JSON.parse(fs.readFileSync(path.join(__dirname, 'data/curriculum.json'), 'utf8'));
 const lesson = curriculum.chapters.flatMap(c => c.lessons).find(l => l.id === lessonId);
-const lessons = Object.fromEntries(curriculum.chapters.flatMap(c => c.lessons).filter(l => MODES_BY_LESSON[l.id] || l.id === generatedExercise.lessonId || (fullFractions && localFractions.ids.includes(l.id))).map(l => [l.id,l]));
+const lessons = Object.fromEntries(curriculum.chapters.flatMap(c => c.lessons).filter(l => chapter1.ids.includes(l.id) || MODES_BY_LESSON[l.id] || l.id === generatedExercise.lessonId || (fullFractions && localFractions.ids.includes(l.id))).map(l => [l.id,l]));
 const isReady = async id => Boolean(lessons[id] && (id !== generatedExercise.lessonId || fullFractions || await storage.lessonReady(id)));
 const progressKey = (id, selectedLessonId) => selectedLessonId === lessonId ? id : `${id}:${selectedLessonId}`;
 const notesKey = id => `notes:${id}`;
@@ -26,7 +27,7 @@ async function notes(id) {
 async function saveNote(id, body) {
   const all = await notes(id);
   const { exerciseId, lessonId: noteLessonId, text } = body || {};
-  if (typeof exerciseId !== 'string' || !/^HF-MAT-C-02-0[1-7]-\d+-\d+$/.test(exerciseId) || typeof text !== 'string' || text.length > 10000 || noteLessonId !== exerciseId.slice(0, 14)) fail('Ugyldig note.');
+  if (typeof exerciseId !== 'string' || !/^HF-MAT-C-0[12]-0[1-7]-\d+-\d+$/.test(exerciseId) || typeof text !== 'string' || text.length > 10000 || noteLessonId !== exerciseId.slice(0, 14)) fail('Ugyldig note.');
   const exercise = await storage.exercise(exerciseId);
   if (!exercise || exercise.lessonId !== noteLessonId) fail('Opgaven findes ikke.',404);
   if (text.trim()) all[exerciseId] = { exerciseId, lessonId: noteLessonId, title: exercise.title, prompt: exercise.prompt, text, updatedAt: new Date().toISOString() };
@@ -38,6 +39,7 @@ async function readyLesson(selectedLessonId) { const found=lessons[selectedLesso
 function fail(message, status = 400) { const error = new Error(message); error.status = status; throw error; }
 function isInt(n) { return Number.isInteger(n) && Number.isFinite(n); }
 function validate(draft) {
+  if (chapter1.ids.includes(draft?.lessonId)) return chapter1.validate(draft);
   if (fullFractions && localFractions.ids.includes(draft?.lessonId) && draft.source === 'local-demo') return localFractions.validate(draft);
   if (draft?.lessonId === generatedExercise.lessonId) return generatedExercise.validate(draft);
   if (!draft || !MODES_BY_LESSON[draft.lessonId]?.[draft.slot] || draft.objective !== MODES_BY_LESSON[draft.lessonId][draft.slot]) fail('Invalid lesson or objective');
@@ -113,7 +115,13 @@ function publicExercise(e) {
 }
 async function assign(s, selectedLessonId, studentId) {
   if (!phaseSlots[s.phase] || s.assignedId) return false;
-  let e = await storage.slot(selectedLessonId, s.index, s.seen, studentId);
+  let e = chapter1.ids.includes(selectedLessonId)
+    ? await chapter1.pick(selectedLessonId, s.index, s.seen, studentId)
+    : await storage.slot(selectedLessonId, s.index, s.seen, studentId);
+  if (!e && chapter1.ids.includes(selectedLessonId)) {
+    await chapter1.ensureReplacement(await readyLesson(selectedLessonId), s.index);
+    e = await chapter1.pick(selectedLessonId, s.index, s.seen, studentId);
+  }
   if (!e) {
     if (selectedLessonId === generatedExercise.lessonId && !fullFractions) fail('Der mangler en ny valideret opgave i banken. Prøv igen senere.',503);
     const variant = await storage.nextVariant(selectedLessonId, s.index);
@@ -129,6 +137,10 @@ async function assign(s, selectedLessonId, studentId) {
 async function view(id, selectedLessonId = lessonId, currentState) {
   await ready();
   const selectedLesson = await readyLesson(selectedLessonId);
+  if (chapter1.ids.includes(selectedLessonId)) {
+    try { await chapter1.ensureLesson(selectedLesson); }
+    catch (error) { console.warn('Chapter generation failed:',error.message); fail('Lektionen kunne ikke forberedes lige nu. Prøv igen om lidt.',503); }
+  }
   const s = currentState || await student(id, selectedLessonId);
   if (await assign(s, selectedLessonId, id)) await storage.saveProgress(progressKey(id, selectedLessonId), s);
   const [active, totals, progressEntries, independentSuccess, bankCount, generatedReady] = await Promise.all([
@@ -145,7 +157,7 @@ async function view(id, selectedLessonId = lessonId, currentState) {
   const lessonProgress = Object.fromEntries(progressEntries);
   const activeHint = active && s.hints.some(h => h.exerciseId === active.id) ? active.hint : null;
   const chapters = curriculum.chapters.map(c => ({ id: c.id, number: c.number, title: c.title, lessons: c.lessons.map(l => ({ id: l.id, title: l.title, objectives: l.objectives, video: l.video, ready: Boolean(lessons[l.id] && (l.id !== generatedExercise.lessonId || generatedReady)) })) }));
-  return { curriculum: { course: curriculum.course, chapters }, lesson: { id: selectedLesson.id, title: selectedLesson.title, objectives: selectedLesson.objectives, manuscript: selectedLesson.manuscript, video: selectedLesson.video }, lessonProgress, progress: { phase: s.phase, index: s.index, completed: s.completed, attempts: totals.attempts, wrong: totals.wrong, independentSuccess, hintCount: s.hints.length, activeHint, videoWatched: s.videoWatched, feedback: s.feedback }, exercise: publicExercise(active), bank: { validated: bankCount, source: selectedLessonId === generatedExercise.lessonId ? 'ai' : provider.name } };
+  return { curriculum: { course: curriculum.course, chapters }, lesson: { id: selectedLesson.id, title: selectedLesson.title, objectives: selectedLesson.objectives, manuscript: selectedLesson.manuscript, video: selectedLesson.video }, lessonProgress, progress: { phase: s.phase, index: s.index, completed: s.completed, attempts: totals.attempts, wrong: totals.wrong, independentSuccess, hintCount: s.hints.length, activeHint, videoWatched: s.videoWatched, feedback: s.feedback }, exercise: publicExercise(active), bank: { validated: bankCount, source: selectedLessonId === generatedExercise.lessonId || chapter1.ids.includes(selectedLessonId) ? 'ai' : provider.name } };
 }
 async function importReviewed(draft, reviewer) {
   if (typeof reviewer !== 'string' || reviewer.trim().length < 2) fail('Reviewer name required');
@@ -240,6 +252,10 @@ async function replacementNeeded(id, selectedLessonId = lessonId) {
 async function next(id, selectedLessonId = lessonId) {
   const s = await student(id, selectedLessonId);
   if (!s.feedback) fail('Check an answer first');
+  if (chapter1.ids.includes(selectedLessonId) && !s.feedback.correct && !await chapter1.pick(selectedLessonId,s.index,s.seen,id)) {
+    try { await chapter1.ensureReplacement(await readyLesson(selectedLessonId),s.index); }
+    catch { fail('En ny opgave kunne ikke hentes nu. Dit forsøg er gemt; prøv igen om lidt.',503); }
+  }
   if (await replacementNeeded(id, selectedLessonId) !== null) fail('Der mangler en ny valideret opgave i banken. Dit forsøg er gemt; prøv igen senere.',503);
   if (s.feedback.correct) {
     if (!s.completed.includes(s.index)) s.completed.push(s.index);
@@ -254,6 +270,7 @@ async function next(id, selectedLessonId = lessonId) {
   return view(id, selectedLessonId, s);
 }
 function feedbackFor(e, answer) {
+  if (chapter1.ids.includes(e.lessonId)) return `Se på denne del igen: ${e.hint} ${e.solution}`;
   if (e.lessonId === generatedExercise.lessonId) {
     const v=e.values;
     if (e.input === 'fraction') {
