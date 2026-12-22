@@ -17,6 +17,23 @@ const lesson = curriculum.chapters.flatMap(c => c.lessons).find(l => l.id === le
 const lessons = Object.fromEntries(curriculum.chapters.flatMap(c => c.lessons).filter(l => MODES_BY_LESSON[l.id] || l.id === generatedExercise.lessonId || (fullFractions && localFractions.ids.includes(l.id))).map(l => [l.id,l]));
 const isReady = async id => Boolean(lessons[id] && (id !== generatedExercise.lessonId || fullFractions || await storage.lessonReady(id)));
 const progressKey = (id, selectedLessonId) => selectedLessonId === lessonId ? id : `${id}:${selectedLessonId}`;
+const notesKey = id => `notes:${id}`;
+async function notes(id) {
+  if (!/^[a-zA-Z0-9-]{8,80}$/.test(id || '')) fail('Invalid demo identity');
+  await ready();
+  return (await storage.progress(notesKey(id))) || {};
+}
+async function saveNote(id, body) {
+  const all = await notes(id);
+  const { exerciseId, lessonId: noteLessonId, text } = body || {};
+  if (typeof exerciseId !== 'string' || !/^HF-MAT-C-02-0[1-7]-\d+-\d+$/.test(exerciseId) || typeof text !== 'string' || text.length > 10000 || noteLessonId !== exerciseId.slice(0, 14)) fail('Ugyldig note.');
+  const exercise = await storage.exercise(exerciseId);
+  if (!exercise || exercise.lessonId !== noteLessonId) fail('Opgaven findes ikke.',404);
+  if (text.trim()) all[exerciseId] = { exerciseId, lessonId: noteLessonId, title: exercise.title, prompt: exercise.prompt, text, updatedAt: new Date().toISOString() };
+  else delete all[exerciseId];
+  await storage.saveProgress(notesKey(id), all);
+  return { notes: all };
+}
 async function readyLesson(selectedLessonId) { const found=lessons[selectedLessonId]; if (!await isReady(selectedLessonId)) fail('Lesson is not ready',404); return found; }
 function fail(message, status = 400) { const error = new Error(message); error.status = status; throw error; }
 function isInt(n) { return Number.isInteger(n) && Number.isFinite(n); }
@@ -261,4 +278,4 @@ function feedbackFor(e, answer) {
   if (e.input === 'fraction' && !String(answer).includes('/')) return `Skriv svaret som en brøk med tæller og nævner. ${e.solution}`;
   return `${e.misconception} ${e.solution}`;
 }
-module.exports = { ready, view, lessonDetail, advance, hint, check, next, replacementNeeded, importReviewed, validate, grade, curriculum, lesson, dbPath: storage.dbPath };
+module.exports = { ready, view, lessonDetail, advance, hint, check, next, notes, saveNote, replacementNeeded, importReviewed, validate, grade, curriculum, lesson, dbPath: storage.dbPath };

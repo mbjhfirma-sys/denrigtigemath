@@ -1,7 +1,7 @@
 const root = document.querySelector('#app');
 const demoId = localStorage.getItem('mathhub-demo-id') || crypto.randomUUID();
 localStorage.setItem('mathhub-demo-id', demoId);
-const ui = { data: null, detail: null, route: location.hash.slice(1).split('/')[0] || 'dashboard', chapter: 'HF-MAT-C-02', lesson: 'HF-MAT-C-02-01', answer: '', selection: [], hint: '', busy: false, error: '', replacementReady: false, search: '', menu: false, calcOpen: false, calcExpression: '' };
+const ui = { data: null, detail: null, route: location.hash.slice(1).split('/')[0] || 'dashboard', chapter: 'HF-MAT-C-02', lesson: 'HF-MAT-C-02-01', answer: '', selection: [], hint: '', busy: false, error: '', replacementReady: false, notes: {}, noteOpen: false, noteSaveTimers: {}, search: '', menu: false, calcOpen: false, calcExpression: '' };
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const phaseLabels = { video:'Video', example:'Løst eksempel', practice:'Udforsk og løs', understanding:'Forstå hvorfor', independent:'Vis hvad du kan', done:'Færdig' };
@@ -34,6 +34,7 @@ async function refresh() {
   const selected = [requested,recent].find(candidate=>lessons.find(lesson=>lesson.id===candidate)?.ready) || initial;
   if (selected !== initial) ui.data = await api('/api/bootstrap?lessonId='+encodeURIComponent(selected));
   ui.lesson = selected;
+  ui.notes = (await api('/api/notes')).notes;
   await syncHash();
 }
 async function mutate(endpoint, body = {}) {
@@ -121,9 +122,9 @@ function calculator() {
   return `${ui.calcOpen?'':`<button class="mh-calc-launch" data-calc-toggle aria-expanded="false" aria-controls="mh-calculator"><span aria-hidden="true">▦</span>Lommeregner</button>`}${ui.calcOpen?`<section class="mh-calc-panel" id="mh-calculator" role="dialog" aria-modal="false" aria-label="Lommeregner"><div class="mh-calc-head"><strong>Lommeregner</strong><button data-calc-close aria-label="Luk lommeregner">×</button></div><label for="mh-calc-input">Regneudtryk</label><input id="mh-calc-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="${esc(ui.calcExpression)}" placeholder="1/2 + 1/4" /><div class="mh-calc-result" aria-live="polite">${result.html}</div><div class="mh-calc-keys">${keys.map(key=>`<button class="${key==='='?'equals':''} ${'÷×−+^/'.includes(key)?'operator':''}" data-calc-key="${key}" aria-label="${key==='⌫'?'Slet sidste tegn':key==='C'?'Ryd':key==='='?'Beregn':key}">${key}</button>`).join('')}</div><small>${note}</small></section>`:''}`;
 }
 function shell(content) {
-  const nav = [['dashboard','Min side','⌂'],['curriculum','Pensum','▦']];
-  const activeRoute = ui.route==='dashboard' ? 'dashboard' : 'curriculum';
-  const crumbs = ui.route==='dashboard' ? ['Min side'] : ui.route==='curriculum' ? ['Pensum'] : ui.route==='chapter' ? ['Pensum',section()?.title||'Kapitel'] : ['Pensum',section()?.title||'Kapitel',activeLesson()?.title||'Lektion'];
+  const nav = [['dashboard','Min side','⌂'],['curriculum','Pensum','▦'],['notes','Noter','✎']];
+  const activeRoute = ['dashboard','notes'].includes(ui.route) ? ui.route : 'curriculum';
+  const crumbs = ui.route==='dashboard' ? ['Min side'] : ui.route==='notes' ? ['Noter'] : ui.route==='curriculum' ? ['Pensum'] : ui.route==='chapter' ? ['Pensum',section()?.title||'Kapitel'] : ['Pensum',section()?.title||'Kapitel',activeLesson()?.title||'Lektion'];
   const breadcrumb = crumbs.map(esc).join('<span>›</span>');
   return `<div class="mh-shell"><aside class="mh-sidebar"><button class="mh-brand" data-route="dashboard">${brand()}</button><div class="mh-navlabel">DIN LÆRING</div>${nav.map(([route,label,icon])=>`<button class="mh-navitem ${route===activeRoute?'active':''}" data-route="${route}"><span class="mh-navicon">${icon}</span>${label}</button>`).join('')}<div class="mh-sidebottom"><span class="mh-statusdot"></span> HF Matematik C <small>Manuskriptdata indlæst</small></div></aside><div class="mh-content"><header class="mh-topbar"><button class="mh-menu" data-menu aria-label="Åbn menu">☰</button><div class="mh-breadcrumb">HF Matematik C <span>›</span> ${breadcrumb}</div><div class="mh-topright"><span class="mh-data-pill">287 lektioner</span><span class="mh-avatar">M</span></div></header>${ui.menu?`<div class="mh-mobile-nav">${nav.map(([route,label])=>`<button data-route="${route}">${label}</button>`).join('')}</div>`:''}<main class="mh-main">${ui.error && !(ui.route==='lesson' && ['practice','understanding','independent'].includes(ui.data?.progress?.phase))?`<div class="mh-alert" role="alert">${esc(ui.error)}</div>`:''}${content}</main>${calculator()}</div></div>`;
 }
@@ -270,6 +271,29 @@ function feedbackCard(feedback) {
     : '';
   return `<div class="mh-feedback ${feedback.correct?'correct':'incorrect'}"><strong>${feedback.correct?'Det er rigtigt':'Prøv en ny variant'}</strong>${submitted}<p>${mathText(feedback.text)}</p>${solution}</div>`;
 }
+function noteEditor(exerciseId) {
+  const saved = ui.notes[exerciseId];
+  return `<section class="mh-note-editor"><button class="mh-note-toggle" data-note-toggle aria-expanded="${ui.noteOpen}">✎ ${saved?.text?'Redigér dine noter':'Tag noter til opgaven'} ${ui.noteOpen?'−':'+'}</button>${ui.noteOpen?`<label for="mh-note">Dine mellemregninger og tanker</label><textarea id="mh-note" data-note-id="${esc(exerciseId)}" rows="6" maxlength="10000" placeholder="Skriv dine mellemregninger her…">${esc(saved?.text||'')}</textarea><small class="mh-note-status" role="status">Noten gemmes automatisk</small>`:''}</section>`;
+}
+function notesPage() {
+  const entries = Object.values(ui.notes).filter(note=>note.text?.trim()).sort((a,b)=>a.lessonId.localeCompare(b.lessonId)||a.updatedAt.localeCompare(b.updatedAt));
+  return `<div class="mh-pagehead">${eyebrow('DINE NOTER')}<h1>Noter til matematik</h1><p>Dine mellemregninger er samlet her, så du kan vende tilbage til dem før eksamen.</p></div><div class="mh-notes-actions"><span>${entries.length} ${entries.length===1?'note':'noter'}</span><button class="btn btn-primary" data-download-notes ${entries.length?'':'disabled'}>Download noter (.txt) ↓</button></div>${entries.length?entries.map(note=>`<section class="mh-card mh-note-card"><span class="mh-eyebrow">${esc(note.lessonId)}</span><h2>${esc(note.title)}</h2><p>${mathText(note.prompt)}</p><textarea data-note-id="${esc(note.exerciseId)}" aria-label="Note til ${esc(note.title)}" rows="6" maxlength="10000">${esc(note.text)}</textarea><small class="mh-note-status" role="status">Gemmes automatisk ved ændringer</small></section>`).join(''):'<div class="mh-card"><h2>Her kommer dine noter</h2><p>Åbn en opgave i læringsstien, og vælg “Tag noter til opgaven”.</p><button class="btn btn-primary" data-route="curriculum">Gå til pensum →</button></div>'}`;
+}
+function downloadNotes() {
+  const entries = Object.values(ui.notes).filter(note=>note.text?.trim()).sort((a,b)=>a.lessonId.localeCompare(b.lessonId)||a.updatedAt.localeCompare(b.updatedAt));
+  const content = 'MATHHUB · MINE MATEMATIKNOTER\n' + entries.map(note=>`\n${note.lessonId} · ${note.title}\nOpgave: ${note.prompt}\n\n${note.text.trim()}\n`).join('\n'+'─'.repeat(48)+'\n');
+  const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob(['\uFEFF',content],{type:'text/plain;charset=utf-8'})); link.download='mathhub-noter.txt'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+function saveNote(exerciseId, text, status) {
+  const existing=ui.notes[exerciseId];
+  ui.notes[exerciseId]={...existing,exerciseId,lessonId:exerciseId.slice(0,14),title:existing?.title||ui.data?.exercise?.title||'Opgave',prompt:existing?.prompt||ui.data?.exercise?.prompt||'',text,updatedAt:new Date().toISOString()};
+  if (status) status.textContent='Gemmer…';
+  clearTimeout(ui.noteSaveTimers[exerciseId]);
+  ui.noteSaveTimers[exerciseId]=setTimeout(async()=>{
+    try { await api('/api/notes',{exerciseId,lessonId:exerciseId.slice(0,14),text}); if(status?.isConnected) status.textContent='Gemt'; }
+    catch { if(status?.isConnected) status.textContent='Kunne ikke gemme. Prøv at skrive igen.'; }
+  },450);
+}
 function exerciseCard() {
   const p=ui.data.progress, e=ui.data.exercise, start=p.phase==='practice'?0:p.phase==='understanding'?8:10, total=p.phase==='practice'?8:2, position=p.index-start+1;
   const visibleHint = ui.hint || p.activeHint;
@@ -278,7 +302,7 @@ function exerciseCard() {
   const status = ui.replacementReady && !p.feedback ? '<div class="mh-replacement-ready" role="status">Ny opgave er klar. Prøv igen med samme mål.</div>' : '';
   const error = ui.error ? `<div class="mh-alert mh-exercise-error" role="alert">${esc(ui.error)}</div>` : '';
   const buttonText = ui.busy ? (p.feedback ? 'Henter næste opgave…' : 'Tjekker svar…') : p.feedback ? (p.feedback.correct ? 'Næste opgave' : 'Ny opgave, samme mål') : 'Tjek svar';
-  return `<div class="mh-exercise"><div class="mh-exercise-top"><span>OPGAVE ${position} AF ${total}</span><span>${esc(phaseLabels[p.phase])}</span></div>${progressBar(position-1,total)}${status}<div class="mh-exercise-grid"><div class="mh-question"><span class="mh-tag">${p.phase==='independent'?'Uden hints':'Tænk og prøv'}</span><h2>${mathText(e.title)}</h2><p>${mathText(e.prompt)}</p><label class="mh-input-label" ${e.input==='choice'||e.input==='interactive'?'':'for="mh-answer"'}>${e.input==='choice'?'Vælg dit svar':e.input==='interactive'?'Tryk på cirklens dele':'Skriv dit svar'}</label>${options}${p.phase!=='independent'&&!p.feedback&&!visibleHint?`<button class="mh-hint" data-hint>💡 Se et hint</button>`:''}${visibleHint?`<div class="mh-hinttext">${mathText(visibleHint)}</div>`:''}</div><div class="mh-visual"><span class="mh-visual-caption">${e.input==='interactive'?'MARKÉR DELE':'SE PÅ MODELLEN'}</span>${svg(e.visual)}</div></div>${feedbackCard(p.feedback)}${error}<div class="mh-exercise-footer"><span>${p.phase==='independent'?'Dit svar viser selvstændig forståelse.':'Brug modellen til at kontrollere din tanke.'}</span><button class="btn btn-primary" ${ui.busy?'disabled':''} ${p.feedback?'data-next':'data-check'}>${buttonText}${ui.busy?'':' →'}</button></div></div>`;
+  return `<div class="mh-exercise"><div class="mh-exercise-top"><span>OPGAVE ${position} AF ${total}</span><span>${esc(phaseLabels[p.phase])}</span></div>${progressBar(position-1,total)}${status}<div class="mh-exercise-grid"><div class="mh-question"><span class="mh-tag">${p.phase==='independent'?'Uden hints':'Tænk og prøv'}</span><h2>${mathText(e.title)}</h2><p>${mathText(e.prompt)}</p><label class="mh-input-label" ${e.input==='choice'||e.input==='interactive'?'':'for="mh-answer"'}>${e.input==='choice'?'Vælg dit svar':e.input==='interactive'?'Tryk på cirklens dele':'Skriv dit svar'}</label>${options}${p.phase!=='independent'&&!p.feedback&&!visibleHint?`<button class="mh-hint" data-hint>💡 Se et hint</button>`:''}${visibleHint?`<div class="mh-hinttext">${mathText(visibleHint)}</div>`:''}</div><div class="mh-visual"><span class="mh-visual-caption">${e.input==='interactive'?'MARKÉR DELE':'SE PÅ MODELLEN'}</span>${svg(e.visual)}</div></div>${feedbackCard(p.feedback)}${error}${noteEditor(e.id)}<div class="mh-exercise-footer"><span>${p.phase==='independent'?'Dit svar viser selvstændig forståelse.':'Brug modellen til at kontrollere din tanke.'}</span><button class="btn btn-primary" ${ui.busy?'disabled':''} ${p.feedback?'data-next':'data-check'}>${buttonText}${ui.busy?'':' →'}</button></div></div>`;
 }
 function lessonPage() {
   if (!activeLesson()?.ready) return sectionPage();
@@ -288,11 +312,14 @@ function lessonPage() {
 function phasesIndex(phase) { return ['video','example','practice','understanding','independent','done'].indexOf(phase); }
 function render() {
   if(!ui.data){root.innerHTML='<div class="mh-loading">Mathhub indlæses…</div>';return;}
-  const page=ui.route==='curriculum'?curriculumPage():ui.route==='chapter'?chapterPage():ui.route==='section'?sectionPage():ui.route==='lesson'?lessonPage():dashboard();
+  const page=ui.route==='notes'?notesPage():ui.route==='curriculum'?curriculumPage():ui.route==='chapter'?chapterPage():ui.route==='section'?sectionPage():ui.route==='lesson'?lessonPage():dashboard();
   root.innerHTML=shell(page);
   root.querySelectorAll('[data-route]').forEach(x=>x.addEventListener('click',()=>navigate(x.dataset.route)));
   root.querySelectorAll('[data-chapter]').forEach(x=>x.addEventListener('click',()=>{ui.chapter=x.dataset.chapter;navigate('chapter');}));
   root.querySelectorAll('[data-lesson]').forEach(x=>x.addEventListener('click',()=>{ui.lesson=x.dataset.lesson;ui.detail=null;navigate('section');}));
+  root.querySelector('[data-download-notes]')?.addEventListener('click',downloadNotes);
+  root.querySelector('[data-note-toggle]')?.addEventListener('click',()=>{ui.noteOpen=!ui.noteOpen;render();if(ui.noteOpen)root.querySelector('#mh-note')?.focus();});
+  root.querySelectorAll('[data-note-id]').forEach(field=>field.addEventListener('input',()=>saveNote(field.dataset.noteId,field.value,field.nextElementSibling)));
   root.querySelector('[data-menu]')?.addEventListener('click',()=>{ui.menu=!ui.menu;render();});
   root.querySelectorAll('[data-calc-toggle]').forEach(x=>x.addEventListener('click',()=>{ui.calcOpen=!ui.calcOpen;if(ui.calcOpen&&calculatorAnswerActive())ui.calcExpression=ui.answer;render();if(ui.calcOpen)root.querySelector('#mh-calc-input')?.focus();}));
   root.querySelector('[data-calc-close]')?.addEventListener('click',()=>{ui.calcOpen=false;render();});

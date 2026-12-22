@@ -33,11 +33,12 @@ const server = http.createServer(async (req, res) => {
     try {
       if (req.method === 'GET' && url.pathname === '/api/bootstrap') return reply(res, 200, await engine.view(id, url.searchParams.get('lessonId') || undefined));
       if (req.method === 'GET' && url.pathname === '/api/lesson') return reply(res, 200, engine.lessonDetail(url.searchParams.get('id')));
+      if (req.method === 'GET' && url.pathname === '/api/notes') return reply(res, 200, { notes: await engine.notes(id) });
       if (req.method !== 'POST') return reply(res, 405, { error: 'Method not allowed' });
       let raw = '';
-      for await (const chunk of req) { raw += chunk; if (raw.length > 4096) throw Object.assign(new Error('Request too large'), { status: 413 }); }
+      for await (const chunk of req) { raw += chunk; if (raw.length > 14000) throw Object.assign(new Error('Request too large'), { status: 413 }); }
       const body = raw ? JSON.parse(raw) : {};
-      const handlers = { '/api/advance': () => engine.advance(id, body.lessonId), '/api/hint': () => engine.hint(id, body.lessonId), '/api/check': () => engine.check(id, body), '/api/next': () => engine.next(id, body.lessonId) };
+      const handlers = { '/api/advance': () => engine.advance(id, body.lessonId), '/api/hint': () => engine.hint(id, body.lessonId), '/api/check': () => engine.check(id, body), '/api/next': () => engine.next(id, body.lessonId), '/api/notes': () => engine.saveNote(id, body) };
       if (!handlers[url.pathname]) return reply(res, 404, { error: 'Not found' });
       if (url.pathname === '/api/next') {
         const slot = await engine.replacementNeeded(id, body.lessonId);
