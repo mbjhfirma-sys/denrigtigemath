@@ -60,4 +60,20 @@ test('OpenAI Responses adapter reads JSON output without a paid request',async()
   }finally{global.fetch=originalFetch;}
 });
 
+test('Qwen compatible adapter uses the EU endpoint and reads chat output',async()=>{
+  const originalFetch=global.fetch;
+  try{
+    global.fetch=async (url,options)=>{
+      assert.equal(url,'https://eu-central-1.maas.qwencloudapi.com/compatible-mode/v1/chat/completions');
+      assert.equal(options.headers.Authorization,'Bearer synthetic-test-key');
+      assert.deepEqual(JSON.parse(options.body).messages,[{role:'user',content:'Skriv én brøkopgave'}]);
+      assert.equal(JSON.parse(options.body).model,'qwen3.8-flash');
+      return {ok:true,status:200,json:async()=>({choices:[{message:{content:'{"exercises":[]}'}}],usage:{prompt_tokens:20,completion_tokens:10,total_tokens:30}})};
+    };
+    const body=await callModel('synthetic-test-key','qwen3.8-flash','Skriv én brøkopgave','qwen',1000);
+    assert.equal(outputText(body),'{"exercises":[]}');
+    assert.deepEqual(tokenUsage(body,'test'),{inputTokens:20,outputTokens:10,totalTokens:30});
+  }finally{global.fetch=originalFetch;}
+});
+
 test.after(()=>fs.rmSync(dir,{recursive:true,force:true}));

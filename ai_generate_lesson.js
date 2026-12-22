@@ -9,9 +9,9 @@ async function main() {
   if (process.env.MATHHUB_AI_AUTHORING !== '1') throw new Error('Set MATHHUB_AI_AUTHORING=1 to explicitly enable a paid model call');
   const provider = process.env.MATHHUB_AI_PROVIDER || 'openai';
   if (provider === 'gemini' && process.env.MATHHUB_GEMINI_ELIGIBILITY_CONFIRMED !== '1') throw new Error('Confirm Gemini API eligibility before authoring');
-  if (!['openai','gemini'].includes(provider)) throw new Error('Unsupported AI provider');
-  const key = provider === 'openai' ? process.env.OPENAI_API_KEY : process.env.GEMINI_API_KEY;
-  const model = provider === 'openai' ? process.env.OPENAI_MODEL || 'gpt-6-luna' : process.env.GEMINI_MODEL;
+  if (!['openai','gemini','qwen'].includes(provider)) throw new Error('Unsupported AI provider');
+  const key = provider === 'openai' ? process.env.OPENAI_API_KEY : provider === 'qwen' ? process.env.qwen_apikey || process.env.QWEN_API_KEY : process.env.GEMINI_API_KEY;
+  const model = provider === 'openai' ? process.env.OPENAI_MODEL || 'gpt-6-luna' : provider === 'qwen' ? process.env.QWEN_MODEL : process.env.GEMINI_MODEL;
   if (!key || !model) throw new Error('Set a server-side API key and model for the selected provider');
   const [id, number] = process.argv.slice(2);
   const variant = Number(number);

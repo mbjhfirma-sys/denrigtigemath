@@ -12,9 +12,11 @@ const integerLimit = (name, fallback) => {
 };
 const today = () => new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z';
 const endpoint = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+const qwenEndpoint = 'https://eu-central-1.maas.qwencloudapi.com/compatible-mode/v1/chat/completions';
 
 function outputText(body) {
   if (typeof body?.output_text === 'string') return body.output_text;
+  if (typeof body?.choices?.[0]?.message?.content === 'string') return body.choices[0].message.content;
   const steps = body?.steps || body?.output || [];
   if (!Array.isArray(steps)) return null;
   const texts = steps.filter(step => step?.type === 'model_output' || step?.type === 'message').flatMap(step => step.content || []).flatMap(content => {
@@ -26,8 +28,8 @@ function outputText(body) {
 
 function tokenUsage(body, instruction) {
   const usage = body?.usage || body?.usage_metadata || body?.usageMetadata || {};
-  const inputTokens = Number(usage.input_tokens ?? usage.inputTokenCount ?? usage.promptTokenCount ?? Math.ceil(instruction.length / 4));
-  const outputTokens = Number(usage.output_tokens ?? usage.outputTokenCount ?? usage.candidatesTokenCount ?? Math.ceil((outputText(body) || '').length / 4));
+  const inputTokens = Number(usage.input_tokens ?? usage.prompt_tokens ?? usage.inputTokenCount ?? usage.promptTokenCount ?? Math.ceil(instruction.length / 4));
+  const outputTokens = Number(usage.output_tokens ?? usage.completion_tokens ?? usage.outputTokenCount ?? usage.candidatesTokenCount ?? Math.ceil((outputText(body) || '').length / 4));
   const totalTokens = Number(usage.total_tokens ?? usage.totalTokenCount ?? inputTokens + outputTokens);
   return { inputTokens: Number.isFinite(inputTokens) ? inputTokens : 0, outputTokens: Number.isFinite(outputTokens) ? outputTokens : 0, totalTokens: Number.isFinite(totalTokens) ? totalTokens : 0 };
 }
@@ -41,19 +43,19 @@ function buildCandidate(scaffold, story, model) {
 }
 
 async function callModel(key, model, instruction, provider = 'gemini', outputLimit = 8000) {
-  if (!['gemini','openai'].includes(provider)) throw new Error('Unsupported AI provider');
+  if (!['gemini','openai','qwen'].includes(provider)) throw new Error('Unsupported AI provider');
   if (!Number.isInteger(outputLimit) || outputLimit < 1 || outputLimit > 8000) throw new Error('Invalid model output limit');
   const maxCalls = integerLimit('MATHHUB_AI_MAX_CALLS_PER_DAY', 5);
   const maxTokens = integerLimit('MATHHUB_AI_MAX_TOKENS_PER_DAY', 10000);
   for (let attempt = 0; attempt < 2; attempt++) {
     const usage = await storage.usageSince(today());
-    if (usage.calls >= maxCalls || usage.tokens + Math.ceil(instruction.length / 4) + (provider === 'openai' ? outputLimit : 0) >= maxTokens) throw new Error('AI daily budget reached');
+    if (usage.calls >= maxCalls || usage.tokens + Math.ceil(instruction.length / 4) + (provider === 'gemini' ? 0 : outputLimit) >= maxTokens) throw new Error('AI daily budget reached');
     let response, body, status = 'error';
     try {
-      response = await fetch(provider === 'openai' ? 'https://api.openai.com/v1/responses' : endpoint, {
-        method: 'POST', headers: provider === 'openai' ? { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` } : { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      response = await fetch(provider === 'openai' ? 'https://api.openai.com/v1/responses' : provider === 'qwen' ? qwenEndpoint : endpoint, {
+        method: 'POST', headers: provider === 'gemini' ? { 'Content-Type': 'application/json', 'x-goog-api-key': key } : { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         signal: AbortSignal.timeout(20000),
-        body: JSON.stringify(provider === 'openai' ? { model, input: instruction, text: { format: { type: 'json_object' } }, max_output_tokens: outputLimit } : { model, input: instruction })
+        body: JSON.stringify(provider === 'openai' ? { model, input: instruction, text: { format: { type: 'json_object' } }, max_output_tokens: outputLimit } : provider === 'qwen' ? { model, messages: [{ role: 'user', content: instruction }], max_tokens: outputLimit, temperature: 0.3 } : { model, input: instruction })
       });
       status = `http-${response.status}`;
       if (response.ok) { body = await response.json(); status = 'ok'; }
