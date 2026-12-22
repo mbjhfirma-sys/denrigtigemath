@@ -26,6 +26,7 @@ const typeExamples = {
   round:{type:'round',title:'Afrund tallet',values:{value:'7,468',places:2}}
 };
 const pending = new Map();
+const PLAN_VERSION = 5;
 const fail = message => { throw new Error(message); };
 const shown = value => String(value).replace(/-/g,'−');
 function valueOf(text) {
@@ -59,7 +60,7 @@ function rounded(value, places) {
 function compose(lessonId, raw, slot, variant) {
   if (!ids.includes(lessonId)||!Number.isInteger(slot)||slot<0||slot>11||!Number.isInteger(variant)||variant<0||variant>10000) fail('Invalid lesson exercise');
   const type=raw?.type, v=raw?.values||{}, title=String(raw?.title||'').trim();
-  if (!types[lessonId].includes(type)||title.length<5||title.length>70||/[<>]/.test(title)||(slot>=10&&type==='claim')) fail('Invalid activity');
+  if (!types[lessonId].includes(type)||title.length<3||title.length>70||/[<>]/.test(title)||(slot>=10&&type==='claim')) fail('Invalid activity');
   let prompt,answer,input,options,visual,hint,solution;
   if (type==='classify') {
     const value=normalizedNumber(v.value);v.value=value;answer=classify(value);input='choice';options=['Naturligt tal','Helt tal','Rationalt tal','Irrationalt tal'];
@@ -114,7 +115,7 @@ async function request(instruction,limit) {
   const key=process.env.qwen_apikey||process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY;
   if (!key) fail('Qwen-nøglen er ikke tilgængelig. Gemte opgaver virker stadig.');
   const {callModel,outputText}=require('./ai_author');
-  const response=await callModel(key,process.env.QWEN_MODEL||'qwen3.8-flash',instruction,'qwen',limit,{maxCalls:16,maxTokens:100000,timeoutMs:90000});
+  const response=await callModel(key,process.env.QWEN_MODEL||'qwen3.8-flash',instruction,'qwen',limit,{maxCalls:Number(process.env.MATHHUB_CHAPTER_MAX_CALLS_PER_DAY||24),maxTokens:Number(process.env.MATHHUB_CHAPTER_MAX_TOKENS_PER_DAY||120000),timeoutMs:90000});
   const text=outputText(response)?.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
   if (!text) fail('Qwen returnerede ingen opgaver');
   return JSON.parse(text);
@@ -126,48 +127,109 @@ async function available(lessonId) {
 async function pick(lessonId,slot,seen,studentId) {
   const all=await storage.slotVariants(lessonId,slot);
   const wanted=slot>=10?independentType[lessonId]:null;
-  const eligible=all.filter(item=>!seen.includes(item.id));
+  const last=seen.length?await storage.exercise(seen[seen.length-1]):null;
+  const retryType=last?.lessonId===lessonId&&last.slot===slot?last.objective:null;
+  const eligible=all.filter(item=>!seen.includes(item.id)&&(!retryType||item.objective===retryType));
   const preferred=wanted?eligible.filter(item=>item.objective===wanted):eligible;
-  const unseen=preferred.length?preferred:eligible;
+  const selected=preferred.length?preferred:eligible;
+  const newest=Math.max(0,...selected.map(item=>item.planVersion||0));
+  const planned=selected.filter(item=>item.planVersion===newest);
+  const unseen=planned.length?planned:selected;
   if (!unseen.length) return null;
   let hash=0;
   for (const char of `${studentId||''}:${lessonId}:${slot}`) hash=(hash*31+char.charCodeAt(0))>>>0;
   return unseen[hash%unseen.length];
 }
 function instruction(lesson) {
-  return `Du vælger data til 12 varierede danske matematikopgaver for lektionen "${lesson.title}" i HF Matematik C. Manuskript: ${lesson.manuscript.slice(0,1600)}. Læringsmål: ${lesson.objectives}. Returnér KUN JSON som {"tasks":[12 objekter]}. Hvert objekt har type, title på dansk (5-70 tegn) og values. Tilladte typer: ${types[lesson.id].join(', ')}. Vælg mindst to forskellige typer og forskellige værdier. Position 0-7 er træning, 8-9 kontrollerer forståelse. Position 10 og 11 er selvstændige opgaver og SKAL begge have type ${independentType[lesson.id]}. Kontrakter: classify values={"value":"-3"} eller "3/4", "0,75", "√2", "√9"; compare values={"left":"-4","right":"-2"} eller "√3"; calculate values={"expression":"(2+3)*4"}; claim values={"expression":"2+3*4","claim":"20"}; convert values={"numerator":1,"denominator":4,"target":"percent" eller "decimal"}, nævner kun 2,4,5,8,10 og 0<tæller<nævner; round values={"value":"7,468","places":2}, positivt tal med 2-4 decimaler og places 0-2. Brug små tal og gyldige regneudtryk. For talmængder: naturlige tal 1,2,..., nul er helt tal. Brug variation i relevante begreber, fortegn og svar. Skriv ikke facit, spørgsmål, SVG eller kode: appen beregner facit og tegner figurer. Kun JSON.`;
+  return `Du er en dansk matematikunderviser. LAV FØRST en pædagogisk plan for 12 opgaver, og skriv DEREFTER opgaver der følger planen. Lektion: "${lesson.title}" i HF Matematik C. Manuskript: ${lesson.manuscript.slice(0,1600)}. Læringsmål: ${lesson.objectives}. Returnér KUN JSON som {"plan":[12 objekter med type og focus],"tasks":[12 objekter med type,title,values]}. Begge arrays skal have samme rækkefølge og type på hvert indeks. Focus er en konkret matematisk delfærdighed på dansk (5-90 tegn), ikke en generisk tekst som "beregn". Tilladte typer: ${types[lesson.id].join(', ')}. Position 0-7 er træning: hver tilladt type mindst ${types[lesson.id].length===2?3:2} gange; højst to ens typer i træk; mindst fem forskellige focus. Position 8-9 undersøger forståelse og bruger type ${types[lesson.id].at(-1)}. Position 10-11 er nye selvstændige opgaver med type ${independentType[lesson.id]}. Vælg forskellige matematiske værdier og varier fortegn, repræsentation og sværhedsgrad uden at gå ud over manuskriptet. Kontrakter: classify values={"value":"-3"} eller "3/4", "0,75", "√2", "√9"; compare values={"left":"-4","right":"-2"} eller "√3"; calculate values={"expression":"(2+3)*4"}; claim values={"expression":"2+3*4","claim":"20"}; convert values={"numerator":1,"denominator":4,"target":"percent" eller "decimal"}, nævner kun 2,4,5,8,10 og 0<tæller<nævner; round values={"value":"7,468","places":2}, positivt tal med 2-4 decimaler og places 0-2. Brug små tal og gyldige regneudtryk. For talmængder: naturlige tal 1,2,..., nul er helt tal. Skriv ikke facit, spørgsmål, SVG eller kode: appen beregner facit og tegner figurer. Kun JSON.`;
+}
+function plannedItems(lesson,raw,variants) {
+  if (!Array.isArray(raw?.plan)||raw.plan.length!==12||!Array.isArray(raw.tasks)||raw.tasks.length!==12) fail('Qwen skal levere en plan og præcis 12 opgaver');
+  const plan=raw.plan;
+  for (let slot=0;slot<12;slot++) {
+    const step=plan[slot],focus=String(step?.focus||'').trim();
+    if (step?.type!==raw.tasks[slot]?.type||!types[lesson.id].includes(step.type)||focus.length<5||focus.length>90||/[<>]/.test(focus)) fail(`Ugyldigt plantrin ${slot+1}`);
+    if (slot>=8&&slot<10&&step.type!==types[lesson.id].at(-1)) fail('Forståelsesopgaverne følger ikke planen');
+    if (slot>=10&&step.type!==independentType[lesson.id]) fail('Selvstændige opgaver følger ikke planen');
+  }
+  const practice=plan.slice(0,8);
+  if (types[lesson.id].some(type=>practice.filter(step=>step.type===type).length<(types[lesson.id].length===2?3:2))) fail('Opgaveplanen varierer for lidt');
+  if (practice.some((step,index)=>index>=2&&step.type===practice[index-1].type&&step.type===practice[index-2].type)) fail('For mange ens opgaver i træk');
+  if (new Set(practice.map(step=>step.focus.trim().toLocaleLowerCase('da-DK'))).size<5) fail('Opgaveplanen gentager samme delfærdighed');
+  const items=raw.tasks.map((task,slot)=>{
+    try { return {...compose(lesson.id,task,slot,variants[slot]),planVersion:PLAN_VERSION,planFocus:plan[slot].focus.trim()}; }
+    catch(error) { fail(`Opgave ${slot+1}: ${error.message}; data ${JSON.stringify(task?.values).slice(0,150)}`); }
+  });
+  if (new Set(items.map(item=>`${item.objective}:${JSON.stringify(item.values)}`)).size!==12) fail('Qwen gentog en opgave');
+  const comparisons=items.filter(item=>item.objective==='compare');
+  if (comparisons.length>=3&&new Set(comparisons.map(item=>item.answer)).size===1) {
+    for (const index of [1,3]) {
+      const old=comparisons[index];
+      if (!old) continue;
+      const values=old.answer==='='?
+        {left:old.values.left,right:String(Math.round((comparisonNumber(old.values.right)+(index===1?0.1:-0.1))*100)/100).replace('.',',')}:
+        {left:old.values.right,right:old.values.left};
+      const adjusted=compose(lesson.id,{type:'compare',title:old.title,values},old.slot,old.variant);
+      items[old.slot]={...adjusted,planVersion:PLAN_VERSION,planFocus:old.planFocus};
+    }
+  }
+  if (comparisons.length>=3&&new Set(items.filter(item=>item.objective==='compare').map(item=>item.answer)).size<2) fail('Sammenligningsopgaverne har for ens svar');
+  const claims=items.filter(item=>item.objective==='claim');
+  if (claims.length>=3&&new Set(claims.map(item=>item.answer)).size===1) {
+    for (const index of [1,3]) {
+      const old=claims[index];
+      if (!old) continue;
+      const actual=math.evaluate(old.values.expression).fraction;
+      const claim=old.answer==='Nej'?actual:math.evaluate(`(${actual})+1`).fraction;
+      const adjusted=compose(lesson.id,{type:'claim',title:old.title,values:{expression:old.values.expression,claim}},old.slot,old.variant);
+      items[old.slot]={...adjusted,planVersion:PLAN_VERSION,planFocus:old.planFocus};
+    }
+  }
+  if (claims.length>=3&&new Set(items.filter(item=>item.objective==='claim').map(item=>item.answer)).size<2) fail('Påstandene har for ens svar');
+  if (items[8].objective==='claim'&&items[9].objective==='claim'&&items[8].answer===items[9].answer) {
+    const old=items[9],actual=math.evaluate(old.values.expression).fraction;
+    const claim=old.answer==='Nej'?actual:math.evaluate(`(${actual})+1`).fraction;
+    const adjusted=compose(lesson.id,{type:'claim',title:old.title,values:{expression:old.values.expression,claim}},old.slot,old.variant);
+    items[9]={...adjusted,planVersion:PLAN_VERSION,planFocus:old.planFocus};
+  }
+  return items;
+}
+async function generatePlanned(lesson,variants) {
+  const raw=await request(instruction(lesson),7500);
+  if (process.env.MATHHUB_CAPTURE_CANDIDATE==='1') require('node:fs').writeFileSync(`scratch/${lesson.id}-planned-response.json`,JSON.stringify(raw,null,2));
+  return plannedItems(lesson,raw,variants);
 }
 async function ensureLesson(lesson) {
   if (!ids.includes(lesson.id)) fail('Unknown chapter lesson');
   if (await available(lesson.id)) return;
   if (pending.has(lesson.id)) return pending.get(lesson.id);
   const task=(async()=>{
-    const raw=await request(instruction(lesson),6000);
-    if (process.env.MATHHUB_CAPTURE_CANDIDATE==='1') require('node:fs').writeFileSync(`scratch/${lesson.id}-last-response.json`,JSON.stringify(raw,null,2));
-    if (!Array.isArray(raw?.tasks)||raw.tasks.length!==12) fail('Qwen skal levere præcis 12 opgaver');
-    for (const slot of [10,11]) if (raw.tasks[slot].type!==independentType[lesson.id]) {
-      const donor=raw.tasks.findIndex((item,index)=>index<8&&item.type===independentType[lesson.id]);
-      if (donor<0) fail('Qwen mangler selvstændige opgaver med lektionens centrale færdighed');
-      [raw.tasks[slot],raw.tasks[donor]]=[raw.tasks[donor],raw.tasks[slot]];
-    }
-    const items=raw.tasks.map((item,slot)=>{
-      try { return compose(lesson.id,item,slot,0); }
-      catch (error) { fail(`Opgave ${slot+1}: ${error.message}; data ${JSON.stringify(item?.values).slice(0,150)}`); }
-    });
-    if (new Set(items.map(item=>`${item.objective}:${JSON.stringify(item.values)}`)).size!==12) fail('Qwen gentog en opgave');
-    if (new Set(items.map(item=>item.objective)).size<2) fail('For lidt variation i opgaverne');
-    await storage.addExercises(items);
+    await storage.addExercises(await generatePlanned(lesson,Array(12).fill(0)));
   })();
   pending.set(lesson.id,task);
   try { await task; } finally { pending.delete(lesson.id); }
 }
-async function ensureReplacement(lesson,slot) {
-  const key=`${lesson.id}:${slot}`;
+async function improveLesson(lesson) {
+  if (!ids.includes(lesson.id)) fail('Unknown chapter lesson');
+  const key=`${lesson.id}:planned`;
+  if (pending.has(key)) return pending.get(key);
+  const task=(async()=>{
+    const slots=await Promise.all(Array.from({length:12},(_,i)=>storage.slotVariants(lesson.id,i)));
+    if (!slots.every(items=>items.length)) fail('Lektionen mangler sin oprindelige opgavebank');
+    if (slots.every(items=>items.some(item=>item.planVersion>=3))) return;
+    const variants=await Promise.all(Array.from({length:12},(_,i)=>storage.nextVariant(lesson.id,i)));
+    await storage.addExercises(await generatePlanned(lesson,variants));
+  })();
+  pending.set(key,task);
+  try { await task; } finally { pending.delete(key); }
+}
+async function ensureReplacement(lesson,slot,objective) {
+  const key=`${lesson.id}:${slot}:${objective||''}`;
   if (pending.has(key)) return pending.get(key);
   const task=(async()=>{
     const previous=await storage.slotVariants(lesson.id,slot);
     if (!previous.length) fail('Opgavepositionen mangler');
-    const variant=await storage.nextVariant(lesson.id,slot),wanted=previous[0].objective;
+    const variant=await storage.nextVariant(lesson.id,slot),wanted=types[lesson.id].includes(objective)?objective:previous[0].objective;
     const first=previous.find(item=>item.objective===wanted)||typeExamples[wanted];
     let raw;
     try { raw=await request(`Returnér KUN JSON som {"candidates":[3 objekter]}. Hvert objekt har type, title og values til en ny dansk matematikopgave. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,600)}. Brug præcis type ${wanted} i alle tre. Vælg andre værdier end ${JSON.stringify(previous.map(item=>item.values))}. Eksempel på format: ${JSON.stringify({type:wanted,title:first.title,values:first.values})}. Ved classify må value kun være et heltal mellem −20 og 20, en simpel brøk som 3/4, et decimaltal som 0,75, π eller en kvadratrod skrevet √2, √3 eller √9. Ved compare må left og right være tal mellem −20 og 20, brøker eller kvadratrødder. Ingen facit eller forklarende tekst.`,1600); }
@@ -215,4 +277,4 @@ async function ensureReplacement(lesson,slot) {
   pending.set(key,task);
   try { await task; } finally { pending.delete(key); }
 }
-module.exports={ids,types,compose,validate,ensureLesson,ensureReplacement,pick,classify,rounded};
+module.exports={ids,types,compose,validate,ensureLesson,improveLesson,plannedItems,ensureReplacement,pick,classify,rounded};

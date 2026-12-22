@@ -56,7 +56,7 @@ const server = http.createServer(async (req, res) => {
       const result = await handlers[url.pathname]();
       if (url.pathname === '/api/check' && body.lessonId === 'HF-MAT-C-02-03' && !result.progress.feedback.correct) stock.prepareAfterWrong(result.progress.index).catch(error=>console.warn(`Exercise replenishment failed: ${error.message}`));
       if (url.pathname === '/api/check' && chapter1.ids.includes(body.lessonId) && !result.progress.feedback.correct) {
-        chapter1.ensureReplacement(engine.lessonDetail(body.lessonId),result.progress.index).catch(error=>console.warn(`Chapter replacement failed: ${error.message}`));
+        chapter1.ensureReplacement(engine.lessonDetail(body.lessonId),result.progress.index,result.exercise?.objective).catch(error=>console.warn(`Chapter replacement failed: ${error.message}`));
       }
       return reply(res, 200, result);
     } catch (error) {

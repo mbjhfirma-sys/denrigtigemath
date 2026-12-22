@@ -119,7 +119,8 @@ async function assign(s, selectedLessonId, studentId) {
     ? await chapter1.pick(selectedLessonId, s.index, s.seen, studentId)
     : await storage.slot(selectedLessonId, s.index, s.seen, studentId);
   if (!e && chapter1.ids.includes(selectedLessonId)) {
-    await chapter1.ensureReplacement(await readyLesson(selectedLessonId), s.index);
+    const last=s.seen.length?await storage.exercise(s.seen[s.seen.length-1]):null;
+    await chapter1.ensureReplacement(await readyLesson(selectedLessonId), s.index, last?.slot===s.index?last.objective:undefined);
     e = await chapter1.pick(selectedLessonId, s.index, s.seen, studentId);
   }
   if (!e) {
@@ -253,7 +254,8 @@ async function next(id, selectedLessonId = lessonId) {
   const s = await student(id, selectedLessonId);
   if (!s.feedback) fail('Check an answer first');
   if (chapter1.ids.includes(selectedLessonId) && !s.feedback.correct && !await chapter1.pick(selectedLessonId,s.index,s.seen,id)) {
-    try { await chapter1.ensureReplacement(await readyLesson(selectedLessonId),s.index); }
+    const active=await storage.exercise(s.assignedId);
+    try { await chapter1.ensureReplacement(await readyLesson(selectedLessonId),s.index,active?.objective); }
     catch { fail('En ny opgave kunne ikke hentes nu. Dit forsøg er gemt; prøv igen om lidt.',503); }
   }
   if (await replacementNeeded(id, selectedLessonId) !== null) fail('Der mangler en ny valideret opgave i banken. Dit forsøg er gemt; prøv igen senere.',503);

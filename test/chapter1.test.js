@@ -25,9 +25,10 @@ test('chapter answers come from checked values and reject mismatched content',()
 
 test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',async()=>{
   const lessonId='HF-MAT-C-01-01',student='chapter-one-test-student';
-  const tasks=Array.from({length:12},(_,i)=>i%3===0
-    ?{type:'compare',title:`Sammenlign tal ${i}`,values:{left:String(i%5-2),right:String(i%5+1)}}
+  const tasks=Array.from({length:12},(_,i)=>i<10&&i%2===0||i===9
+    ?{type:'compare',title:`Sammenlign tal ${i}`,values:{left:String(i-6),right:String(i+1)}}
     :{type:'classify',title:`Find talmængde ${i}`,values:{value:String(i+1)}});
+  const plan=tasks.map((task,i)=>({type:task.type,focus:`Undersøg tal og repræsentation ${i+1}`}));
   const original=global.fetch;
   let calls=0;
   try {
@@ -36,12 +37,15 @@ test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',a
       assert.match(url,/qwencloudapi.com\/compatible-mode\/v1\/chat\/completions/);
       const request=JSON.parse(options.body);
       assert.equal(request.model,'qwen3.8-flash');
-      const result=calls===1?{tasks}:{type:'compare',title:'Sammenlign på ny',values:{left:'-9',right:'-8'}};
+      const result=calls===1?{plan,tasks}:{type:'compare',title:'Sammenlign på ny',values:{left:'-9',right:'-8'}};
       return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify(result)}}],usage:{prompt_tokens:100,completion_tokens:100,total_tokens:200}})};
     };
     const first=await engine.view(student,lessonId);
     assert.equal(first.progress.phase,'video');
     assert.equal((await storage.slotVariants(lessonId,0)).length,1);
+    const planned=await Promise.all(Array.from({length:12},async(_,i)=>(await storage.slotVariants(lessonId,i))[0]));
+    assert(new Set(planned.filter(item=>item.objective==='compare').map(item=>item.answer)).size>=2);
+    assert(planned.every(item=>item.planVersion>=3));
     await engine.advance(student,lessonId);
     const practice=await engine.advance(student,lessonId);
     const wrong=await engine.check(student,{lessonId,exerciseId:practice.exercise.id,answer:'>'});
@@ -57,6 +61,21 @@ test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',a
     assert.equal(calls,2);
   } finally {global.fetch=original;}
 });
+test('the chapter rejects repetitive plans before storing exercises',()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-01-01');
+  const plan=Array.from({length:12},(_,i)=>({type:i<8?'classify':i<10?'compare':'classify',focus:`Undersøg tal ${i}`}));
+  const tasks=plan.map((step,i)=>({type:step.type,title:`Arbejd med tal ${i}`,values:step.type==='classify'?{value:String(i+1)}:{left:String(i),right:String(i+1)}}));
+  assert.throws(()=>chapter.plannedItems(lesson,{plan,tasks},Array(12).fill(0)),/varierer for lidt/);
+});
+test('planned error-checking tasks include both true and false claims',()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-01-03');
+  const kinds=['calculate','claim','calculate','claim','calculate','claim','calculate','claim','claim','claim','calculate','calculate'];
+  const plan=kinds.map((type,i)=>({type,focus:`Undersøg regnestykke og metode ${i+1}`}));
+  const tasks=kinds.map((type,i)=>({type,title:`Kontrollér opgave ${i+1}`,values:type==='claim'?{expression:`${i}+2`,claim:String(i+3)}:{expression:`${i}+2`}}));
+  const items=chapter.plannedItems(lesson,{plan,tasks},Array(12).fill(0));
+  assert.deepEqual(new Set(items.filter(item=>item.objective==='claim').map(item=>item.answer)),new Set(['Nej','Ja']));
+  assert.notEqual(items[8].answer,items[9].answer);
+});
 test('a wrong answer continues from stored Qwen material when the provider is unavailable',async()=>{
   const lessonId='HF-MAT-C-01-01',student='chapter-one-test-student';
   const original=global.fetch, key=process.env.qwen_apikey;
@@ -66,12 +85,15 @@ test('a wrong answer continues from stored Qwen material when the provider is un
     const current=await engine.view(student,lessonId);
     assert.equal(current.progress.index,1);
     const exercise=await storage.exercise(current.exercise.id);
+    await storage.addExercise(chapter.compose(lessonId,{type:'compare',title:'Gammel opgavetype',values:{left:'-7',right:'2'}},1,1));
     const wrong=exercise.answer==='Helt tal'?'Naturligt tal':'Helt tal';
     await engine.check(student,{lessonId,exerciseId:exercise.id,answer:wrong});
     const next=await engine.next(student,lessonId);
     assert.equal(next.progress.index,1);
     assert.notEqual(next.exercise.id,exercise.id);
-    assert.equal((await storage.exercise(next.exercise.id)).source,'ai-bank-remix');
+    const saved=await storage.exercise(next.exercise.id);
+    assert.equal(saved.source,'ai-bank-remix');
+    assert.equal(saved.objective,exercise.objective);
   } finally { process.env.qwen_apikey=key;global.fetch=original; }
 });
 test.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
