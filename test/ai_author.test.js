@@ -68,6 +68,7 @@ test('Qwen compatible adapter uses the EU endpoint and reads chat output',async(
       assert.equal(options.headers.Authorization,'Bearer synthetic-test-key');
       assert.deepEqual(JSON.parse(options.body).messages,[{role:'user',content:'Skriv én brøkopgave'}]);
       assert.equal(JSON.parse(options.body).model,'qwen3.8-flash');
+      assert.equal(JSON.parse(options.body).enable_thinking,true);
       return {ok:true,status:200,json:async()=>({choices:[{message:{content:'{"exercises":[]}'}}],usage:{prompt_tokens:20,completion_tokens:10,total_tokens:30}})};
     };
     const body=await callModel('synthetic-test-key','qwen3.8-flash','Skriv én brøkopgave','qwen',1000);
