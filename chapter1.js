@@ -126,7 +126,9 @@ async function available(lessonId) {
 async function pick(lessonId,slot,seen,studentId) {
   const all=await storage.slotVariants(lessonId,slot);
   const wanted=slot>=10?independentType[lessonId]:null;
-  const unseen=all.filter(item=>!seen.includes(item.id)&&(!wanted||item.objective===wanted));
+  const eligible=all.filter(item=>!seen.includes(item.id));
+  const preferred=wanted?eligible.filter(item=>item.objective===wanted):eligible;
+  const unseen=preferred.length?preferred:eligible;
   if (!unseen.length) return null;
   let hash=0;
   for (const char of `${studentId||''}:${lessonId}:${slot}`) hash=(hash*31+char.charCodeAt(0))>>>0;
