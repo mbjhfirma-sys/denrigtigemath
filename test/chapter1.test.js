@@ -163,3 +163,27 @@ test('a wrong explanation stays in understanding and gets a new explanation',asy
   assert.notEqual(replacement.id,first.id);
 });
 test.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+
+test('power rules derive exact answers and reject invalid exponent ranges',()=>{
+  const id='HF-MAT-C-03-02',make=(values,slot=0)=>chapter.compose(id,{type:'powerRule',title:'Brug potensreglen',values},slot,0);
+  const product=make({base:2,exponentA:3,exponentB:2,operation:'multiply',target:'exponent'});
+  assert.equal(product.answer,'5');
+  assert.equal(product.visual.operation,'multiply');
+  assert.equal(make({base:3,exponentA:4,exponentB:2,operation:'divide',target:'value'}).answer,'9');
+  assert.equal(make({base:2,exponentA:2,exponentB:3,operation:'nested',target:'value'}).answer,'64');
+  assert.throws(()=>make({base:2,exponentA:1,exponentB:3,operation:'divide',target:'value'}),/range/);
+  const fraction=chapter.compose(id,{type:'calculate',title:'Fordel potensen',values:{expression:'(2/3)^2'}},4,0);
+  assert.equal(fraction.answer,'4/9');
+  assert.throws(()=>chapter.compose(id,{type:'calculate',title:'Uden potens',values:{expression:'2+3'}},4,0),/potensreglerne/);
+  assert.throws(()=>chapter.validate({...product,answer:'6'}),/disagrees/);
+});
+test('negative and zero exponents stay within the manuscript and preserve signs',()=>{
+  const id='HF-MAT-C-03-03',make=(values)=>chapter.compose(id,{type:'reciprocal',title:'Beregn eksponenten',values},0,0);
+  assert.equal(make({base:2,exponent:-3,target:'value'}).answer,'1/8');
+  assert.equal(make({base:5,exponent:0,target:'value'}).answer,'1');
+  assert.equal(make({base:3,exponent:-2,target:'denominator'}).answer,'9');
+  assert.throws(()=>make({base:3,exponent:0,target:'denominator'}),/Invalid reciprocal/);
+  const negative=chapter.compose(id,{type:'calculate',title:'Beregn eksponenten',values:{expression:'(-3)^-3'}},2,0);
+  assert.equal(negative.answer,'-1/27');
+  assert.throws(()=>chapter.compose(id,{type:'calculate',title:'Uden negativ eksponent',values:{expression:'3^2'}},2,0),/Nulte eller negative/);
+});
