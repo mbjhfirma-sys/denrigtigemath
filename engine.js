@@ -111,7 +111,7 @@ async function student(id, selectedLessonId = lessonId) {
 function publicExercise(e) {
   if (!e) return null;
   const { id, title, prompt, input, options, visual, objective, difficulty, source, answerRule } = e;
-  return { id, title:chapter1.ids.includes(e.lessonId)?chapter1.studentTitle(e):title, prompt, input, options, visual, objective, difficulty, source, answerRule };
+  return { id, title:chapter1.ids.includes(e.lessonId)?chapter1.studentTitle(e):title, prompt, input, options, visual:chapter1.ids.includes(e.lessonId)?chapter1.studentVisual(e):visual, objective, difficulty, source, answerRule };
 }
 async function assign(s, selectedLessonId, studentId) {
   if (!phaseSlots[s.phase] || s.assignedId) return false;
@@ -120,7 +120,7 @@ async function assign(s, selectedLessonId, studentId) {
     : await storage.slot(selectedLessonId, s.index, s.seen, studentId);
   if (!e && chapter1.ids.includes(selectedLessonId)) {
     const last=s.seen.length?await storage.exercise(s.seen[s.seen.length-1]):null;
-    await chapter1.ensureReplacement(await readyLesson(selectedLessonId), s.index, last?.slot===s.index?last.objective:undefined);
+    await chapter1.ensureReplacement(await readyLesson(selectedLessonId), s.index, last?.slot===s.index?last.objective:undefined,last?.slot===s.index?last.id:undefined);
     e = await chapter1.pick(selectedLessonId, s.index, s.seen, studentId);
   }
   if (!e) {
@@ -255,7 +255,7 @@ async function next(id, selectedLessonId = lessonId) {
   if (!s.feedback) fail('Check an answer first');
   if (chapter1.ids.includes(selectedLessonId) && !s.feedback.correct && !await chapter1.pick(selectedLessonId,s.index,s.seen,id)) {
     const active=await storage.exercise(s.assignedId);
-    try { await chapter1.ensureReplacement(await readyLesson(selectedLessonId),s.index,active?.objective); }
+    try { await chapter1.ensureReplacement(await readyLesson(selectedLessonId),s.index,active?.objective,active?.id); }
     catch { fail('En ny opgave kunne ikke hentes nu. Dit forsøg er gemt; prøv igen om lidt.',503); }
   }
   if (await replacementNeeded(id, selectedLessonId) !== null) fail('Der mangler en ny valideret opgave i banken. Dit forsøg er gemt; prøv igen senere.',503);

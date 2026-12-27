@@ -22,6 +22,14 @@ test('chapter answers come from checked values and reject mismatched content',()
   assert.equal(chapter.compose('HF-MAT-C-01-06',{type:'convert',title:'Skift talform',values:{numerator:1,denominator:4,target:'percent'}},0,0).answer,'25');
   assert.equal(chapter.compose('HF-MAT-C-01-07',{type:'round',title:'Afrund resultatet',values:{value:'2,995',places:2}},0,0).answer,'3,00');
   assert.equal(chapter.compose('HF-MAT-C-01-05',{type:'calculate',title:'Brug regnerækkefølgen',values:{expression:'2+3*4'}},0,0).answer,'14');
+  const power=chapter.compose('HF-MAT-C-03-01',{type:'powerParts',title:'Undersøg potensen',values:{base:2,exponent:4,target:'value'}},0,0);
+  assert.equal(power.answer,'16');
+  assert.deepEqual(power.visual,{kind:'powerModel',base:2,exponent:4});
+  const calculation=chapter.compose('HF-MAT-C-03-01',{type:'calculate',title:'Beregn potensen',values:{expression:'4^2'}},1,0);
+  assert.deepEqual(chapter.studentVisual(calculation),{kind:'powerModel',base:4,exponent:2});
+  const sum=chapter.compose('HF-MAT-C-03-01',{type:'calculate',title:'Beregn potenser',values:{expression:'3^2+3^3'}},2,0);
+  assert.equal(chapter.studentVisual(sum).kind,'expressionCard');
+  assert.throws(()=>chapter.compose('HF-MAT-C-03-01',{type:'powerParts',title:'Undersøg potensen',values:{base:2,exponent:40,target:'value'}},0,0),/Invalid power model/);
 });
 test('feedback explains the mathematical mistake using the checked task values',()=>{
   const lesson='HF-MAT-C-01-01';
@@ -43,6 +51,21 @@ test('understanding asks for a mathematical reason and keeps the reason after a 
   assert.match(task.answer,/Start ved −6 og gå 4 skridt mod højre/);
   assert.match(chapter.wrongFeedback(task,task.options[1]),/Du ender ved −2/);
   assert.equal(chapter.studentTitle(task),'Forstå metoden');
+});
+test('power replacement preserves whether the student is finding the base or exponent',async()=>{
+  const lessonId='HF-MAT-C-03-01';
+  const first=chapter.compose(lessonId,{type:'powerParts',title:'Find grundtallet',values:{base:2,exponent:4,target:'base'}},0,0);
+  const other=chapter.compose(lessonId,{type:'powerParts',title:'Find eksponenten',values:{base:3,exponent:2,target:'exponent'}},3,0);
+  await storage.addExercises([first,other]);
+  const key=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    assert.equal(await chapter.pick(lessonId,0,[first.id],'test'),null);
+    await chapter.ensureReplacement(engine.lessonDetail(lessonId),0,'powerParts',first.id);
+    const replacement=await chapter.pick(lessonId,0,[first.id],'test');
+    assert.equal(replacement.values.target,'base');
+    assert.notEqual(replacement.values.base,first.values.base);
+  } finally { process.env.qwen_apikey=key; }
 });
 
 test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',async()=>{

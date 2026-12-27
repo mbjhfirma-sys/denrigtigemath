@@ -1,7 +1,7 @@
 // Qwen proposes values. The application computes answers and draws trusted diagrams.
 const storage = require('./storage');
 const math = require('./math-expression');
-const ids = Array.from({length:7},(_,i)=>`HF-MAT-C-01-0${i+1}`);
+const ids = [...Array.from({length:7},(_,i)=>`HF-MAT-C-01-0${i+1}`),'HF-MAT-C-03-01'];
 const types = {
   'HF-MAT-C-01-01':['classify','compare'],
   'HF-MAT-C-01-02':['compare','calculate'],
@@ -9,13 +9,14 @@ const types = {
   'HF-MAT-C-01-04':['calculate','compare','claim'],
   'HF-MAT-C-01-05':['calculate','claim'],
   'HF-MAT-C-01-06':['convert','compare'],
-  'HF-MAT-C-01-07':['round','compare']
+  'HF-MAT-C-01-07':['round','compare'],
+  'HF-MAT-C-03-01':['powerParts','calculate','claim']
 };
 const independentType = {
   'HF-MAT-C-01-01':'classify','HF-MAT-C-01-02':'calculate',
   'HF-MAT-C-01-03':'calculate','HF-MAT-C-01-04':'calculate',
   'HF-MAT-C-01-05':'calculate','HF-MAT-C-01-06':'convert',
-  'HF-MAT-C-01-07':'round'
+  'HF-MAT-C-01-07':'round','HF-MAT-C-03-01':'calculate'
 };
 const typeExamples = {
   classify:{type:'classify',title:'Vælg talmængde',values:{value:'√2'}},
@@ -23,7 +24,8 @@ const typeExamples = {
   calculate:{type:'calculate',title:'Beregn udtrykket',values:{expression:'2+3*4'}},
   claim:{type:'claim',title:'Kontrollér en påstand',values:{expression:'2+3*4',claim:'20'}},
   convert:{type:'convert',title:'Skift talform',values:{numerator:1,denominator:4,target:'percent'}},
-  round:{type:'round',title:'Afrund tallet',values:{value:'7,468',places:2}}
+  round:{type:'round',title:'Afrund tallet',values:{value:'7,468',places:2}},
+  powerParts:{type:'powerParts',title:'Undersøg potensen',values:{base:2,exponent:3,target:'value'}}
 };
 const pending = new Map();
 const PLAN_VERSION = 5;
@@ -97,6 +99,14 @@ function compose(lessonId, raw, slot, variant) {
     v.baseValues=base.values;
     ({prompt,answer,options}=reasonParts(lessonId,base));
     input='choice';visual=base.visual;hint='Undersøg først, hvad tallene eller regneudtrykket faktisk betyder.';solution=explanation(base);
+  } else if (type==='powerParts') {
+    const {base,exponent,target}=v;
+    if (!Number.isInteger(base)||base<2||base>6||!Number.isInteger(exponent)||exponent<2||exponent>4||!['base','exponent','value'].includes(target)) fail('Invalid power model');
+    visual={kind:'powerModel',base,exponent};input='number';
+    answer=String(target==='base'?base:target==='exponent'?exponent:base**exponent);
+    prompt=target==='base'?`Hvad er grundtallet i ${base}^${exponent}?`:target==='exponent'?`Hvad er eksponenten i ${base}^${exponent}?`:`Beregn ${base}^${exponent}.`;
+    hint='Grundtallet er tallet, der ganges med sig selv. Eksponenten fortæller hvor mange faktorer der er.';
+    solution=`${base}^${exponent} betyder ${Array(exponent).fill(base).join(' × ')} = ${base**exponent}. Grundtallet er ${base}, og eksponenten er ${exponent}.`;
   } else if (type==='classify') {
     const value=normalizedNumber(v.value);v.value=value;answer=classify(value);input='choice';options=['Naturligt tal','Helt tal','Rationalt tal','Irrationalt tal'];
     prompt=`Hvilken er den mindste talmængde, som ${shown(value)} hører til?`;
@@ -154,8 +164,16 @@ function studentTitle(exercise) {
     claim:'Kontrollér påstanden',
     convert:'Skift talform',
     round:'Afrund tallet',
+    powerParts:'Undersøg potensen',
     reason:'Forstå metoden'
   }[exercise.objective]||exercise.title;
+}
+function studentVisual(exercise) {
+  if (exercise.lessonId==='HF-MAT-C-03-01'&&['calculate','claim'].includes(exercise.objective)) {
+    const match=String(exercise.values?.expression||'').replace(/\s/g,'').match(/^([2-6])\^([2-4])$/);
+    if (match) return {kind:'powerModel',base:Number(match[1]),exponent:Number(match[2])};
+  }
+  return exercise.visual;
 }
 function explanation(exercise) {
   const v=exercise.values||{}, answer=exercise.answer;
@@ -164,6 +182,7 @@ function explanation(exercise) {
     const reason=reasonParts(exercise.lessonId,base).answer;
     return v.baseType==='calculate'?`${reason} Du ender ved ${shown(base.answer)}.`:reason;
   }
+  if (exercise.objective==='powerParts') return `${v.base}^${v.exponent} betyder ${Array(v.exponent).fill(v.base).join(' × ')} = ${v.base**v.exponent}. Grundtallet er ${v.base}; eksponenten er ${v.exponent}.`;
   if (exercise.objective==='classify') {
     const value=shown(v.value);
     if (answer==='Naturligt tal') return `${value} er et positivt heltal. Naturlige tal er den mindste passende talmængde.`;
@@ -233,7 +252,12 @@ async function pick(lessonId,slot,seen,studentId) {
   const wanted=slot>=10?independentType[lessonId]:null;
   const last=seen.length?await storage.exercise(seen[seen.length-1]):null;
   const retryType=last?.lessonId===lessonId&&last.slot===slot?last.objective:null;
-  const eligible=all.filter(item=>!seen.includes(item.id)&&(!retryType||item.objective===retryType));
+  const sameDetail=item=>{
+    if (retryType==='round') return item.values.places===last.values.places;
+    if (retryType==='powerParts'||retryType==='convert') return item.values.target===last.values.target;
+    return true;
+  };
+  const eligible=all.filter(item=>!seen.includes(item.id)&&(!retryType||item.objective===retryType)&&sameDetail(item));
   const preferred=wanted?eligible.filter(item=>item.objective===wanted):eligible;
   const selected=preferred.length?preferred:eligible;
   const newest=Math.max(0,...selected.map(item=>item.planVersion||0));
@@ -245,7 +269,7 @@ async function pick(lessonId,slot,seen,studentId) {
   return unseen[hash%unseen.length];
 }
 function instruction(lesson) {
-  return `Du er en dansk matematikunderviser. LAV FØRST en pædagogisk plan for 12 opgaver, og skriv DEREFTER opgaver der følger planen. Lektion: "${lesson.title}" i HF Matematik C. Manuskript: ${lesson.manuscript.slice(0,1600)}. Læringsmål: ${lesson.objectives}. Returnér KUN JSON som {"plan":[12 objekter med type og focus],"tasks":[12 objekter med type,title,values]}. Begge arrays skal have samme rækkefølge og type på hvert indeks. Focus er en konkret matematisk delfærdighed på dansk (5-90 tegn), ikke en generisk tekst som "beregn". Tilladte typer: ${types[lesson.id].join(', ')}. Position 0-7 er træning: hver tilladt type mindst ${types[lesson.id].length===2?3:2} gange; højst to ens typer i træk; mindst fem forskellige focus. Position 8-9 undersøger forståelse og bruger type ${types[lesson.id].at(-1)}. Position 10-11 er nye selvstændige opgaver med type ${independentType[lesson.id]}. Vælg forskellige matematiske værdier og varier fortegn, repræsentation og sværhedsgrad uden at gå ud over manuskriptet. Kontrakter: classify values={"value":"-3"} eller "3/4", "0,75", "√2", "√9"; compare values={"left":"-4","right":"-2"} eller "√3"; calculate values={"expression":"(2+3)*4"}; claim values={"expression":"2+3*4","claim":"20"}; convert values={"numerator":1,"denominator":4,"target":"percent" eller "decimal"}, nævner kun 2,4,5,8,10 og 0<tæller<nævner; round values={"value":"7,468","places":2}, positivt tal med 2-4 decimaler og places 0-2. Brug små tal og gyldige regneudtryk. For talmængder: naturlige tal 1,2,..., nul er helt tal. Skriv ikke facit, spørgsmål, SVG eller kode: appen beregner facit og tegner figurer. Kun JSON.`;
+  return `Du er en dansk matematikunderviser. LAV FØRST en pædagogisk plan for 12 opgaver, og skriv DEREFTER opgaver der følger planen. Lektion: "${lesson.title}" i HF Matematik C. Manuskript: ${lesson.manuscript.slice(0,1600)}. Læringsmål: ${lesson.objectives}. Returnér KUN JSON som {"plan":[12 objekter med type og focus],"tasks":[12 objekter med type,title,values]}. Begge arrays skal have samme rækkefølge og type på hvert indeks. Focus er en konkret matematisk delfærdighed på dansk (5-90 tegn), ikke en generisk tekst som "beregn". Tilladte typer: ${types[lesson.id].join(', ')}. Position 0-7 er træning: hver tilladt type mindst ${types[lesson.id].length===2?3:2} gange; højst to ens typer i træk; mindst fem forskellige focus. Position 8-9 undersøger forståelse og bruger type ${types[lesson.id].at(-1)}. Position 10-11 er nye selvstændige opgaver med type ${independentType[lesson.id]}. Vælg forskellige matematiske værdier og varier fortegn, repræsentation og sværhedsgrad uden at gå ud over manuskriptet. Kontrakter: classify values={"value":"-3"} eller "3/4", "0,75", "√2", "√9"; compare values={"left":"-4","right":"-2"} eller "√3"; calculate values={"expression":"(2+3)*4"}; claim values={"expression":"2+3*4","claim":"20"}; convert values={"numerator":1,"denominator":4,"target":"percent" eller "decimal"}, nævner kun 2,4,5,8,10 og 0<tæller<nævner; round values={"value":"7,468","places":2}, positivt tal med 2-4 decimaler og places 0-2; powerParts values={"base":2,"exponent":3,"target":"base" eller "exponent" eller "value"}, grundtal 2-6 og eksponent 2-4. Brug små tal og gyldige regneudtryk. For talmængder: naturlige tal 1,2,..., nul er helt tal. Skriv ikke facit, spørgsmål, SVG eller kode: appen beregner facit og tegner figurer. Kun JSON.`;
 }
 function plannedItems(lesson,raw,variants) {
   if (!Array.isArray(raw?.plan)||raw.plan.length!==12||!Array.isArray(raw.tasks)||raw.tasks.length!==12) fail('Qwen skal levere en plan og præcis 12 opgaver');
@@ -355,13 +379,15 @@ async function improveLesson(lesson) {
   pending.set(key,task);
   try { await task; } finally { pending.delete(key); }
 }
-async function ensureReplacement(lesson,slot,objective) {
-  const key=`${lesson.id}:${slot}:${objective||''}`;
+async function ensureReplacement(lesson,slot,objective,assignedId) {
+  const key=`${lesson.id}:${slot}:${objective||''}:${assignedId||''}`;
   if (pending.has(key)) return pending.get(key);
   const task=(async()=>{
     const previous=await storage.slotVariants(lesson.id,slot);
     if (!previous.length) fail('Opgavepositionen mangler');
     const variant=await storage.nextVariant(lesson.id,slot),wanted=(types[lesson.id].includes(objective)||objective==='reason')?objective:previous[0].objective;
+    const active=assignedId?await storage.exercise(assignedId):null;
+    const skillValues=active?.objective===wanted?active.values:previous.find(item=>item.objective===wanted)?.values;
     if (wanted==='reason') {
       const current=previous.find(item=>item.objective==='reason');
       if (!current) fail('Begrundelsesopgaven mangler');
@@ -380,13 +406,13 @@ async function ensureReplacement(lesson,slot,objective) {
     }
     const first=previous.find(item=>item.objective===wanted)||typeExamples[wanted];
     let raw;
-    try { raw=await request(`Returnér KUN JSON som {"candidates":[3 objekter]}. Hvert objekt har type, title og values til en ny dansk matematikopgave. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,600)}. Brug præcis type ${wanted} i alle tre. Vælg andre værdier end ${JSON.stringify(previous.map(item=>item.values))}. Eksempel på format: ${JSON.stringify({type:wanted,title:first.title,values:first.values})}. Ved classify må value kun være et heltal mellem −20 og 20, en simpel brøk som 3/4, et decimaltal som 0,75, π eller en kvadratrod skrevet √2, √3 eller √9. Ved compare må left og right være tal mellem −20 og 20, brøker eller kvadratrødder. Ingen facit eller forklarende tekst.`,1600); }
+    try { raw=await request(`Returnér KUN JSON som {"candidates":[3 objekter]}. Hvert objekt har type, title og values til en ny dansk matematikopgave. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,600)}. Brug præcis type ${wanted} i alle tre. Vælg andre værdier end ${JSON.stringify(previous.map(item=>item.values))}. Eksempel på format: ${JSON.stringify({type:wanted,title:first.title,values:first.values})}. Bevar samme delmål: ${JSON.stringify(skillValues)}. Ved powerParts skal target være ${skillValues?.target||'uændret'}, base 2-6 og exponent 2-4. Ved classify må value kun være et heltal mellem −20 og 20, en simpel brøk som 3/4, et decimaltal som 0,75, π eller en kvadratrod skrevet √2, √3 eller √9. Ved compare må left og right være tal mellem −20 og 20, brøker eller kvadratrødder. Ingen facit eller forklarende tekst.`,1600); }
     catch (error) { console.warn(`Chapter Qwen replacement unavailable: ${error.message}`); }
     let item;
     for (const candidate of raw?.candidates|| (raw ? [raw] : [])) {
       try {
         const proposed=compose(lesson.id,candidate,slot,variant);
-        if (!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item=proposed; break; }
+        if ((!['powerParts','convert'].includes(wanted)||proposed.values.target===skillValues?.target)&&(wanted!=='round'||proposed.values.places===skillValues?.places)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item=proposed; break; }
       } catch { /* Try the next candidate from the same bounded call. */ }
     }
     if (!item) {
@@ -396,7 +422,10 @@ async function ensureReplacement(lesson,slot,objective) {
         for (const seed of seeds) {
           if (seed.objective!==wanted) continue;
           try {
-            const proposed=compose(lesson.id,{type:wanted,title:seed.title,values:{...seed.values}},slot,variant);
+            const values={...seed.values};
+            if (['powerParts','convert'].includes(wanted)) values.target=skillValues?.target||values.target;
+            if (wanted==='round') values.places=skillValues?.places??values.places;
+            const proposed=compose(lesson.id,{type:wanted,title:seed.title,values},slot,variant);
             if (!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {
               item={...proposed,source:'ai-bank-remix'};break;
             }
@@ -425,4 +454,4 @@ async function ensureReplacement(lesson,slot,objective) {
   pending.set(key,task);
   try { await task; } finally { pending.delete(key); }
 }
-module.exports={ids,types,compose,validate,studentTitle,explanation,wrongFeedback,ensureLesson,improveLesson,plannedItems,ensureReplacement,pick,classify,rounded};
+module.exports={ids,types,compose,validate,studentTitle,studentVisual,explanation,wrongFeedback,ensureLesson,improveLesson,plannedItems,ensureReplacement,pick,classify,rounded};
