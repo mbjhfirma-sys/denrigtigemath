@@ -36,6 +36,8 @@ All seven lessons of chapter 01, Tal og grundlæggende regning, have been upgrad
 
 Student-facing chapter titles use neutral names by task type, because a model title such as “Naturligt tal” can disclose the answer. Correct and incorrect feedback now explains the checked task values, including number sets, comparisons, conversions, rounding and signs. These explanations are deterministic and work with exercises already stored in the bank; they do not consume additional Qwen calls.
 
+Chapter 01 now uses two checked explanation questions in the “Forstå hvorfor” phase. They derive from Qwen authored values and ask for a reason about comparisons, number-line movements or a student's calculation. A wrong explanation stays at the same position and receives another explanation task from the validated bank. Existing assigned tasks and saved progress remain intact. On mobile, the calculator launcher sits above the lesson card so it does not cover answer choices.
+
 Run engine checks with `node --test test/*.test.js`. The tests use isolated temporary SQLite databases. Browser verification should include desktop, mobile, wrong-answer replacement, SVG shading, reload, and the complete 12-question path. The five new lessons were each checked through all twelve positions with wrong-answer replacement and saved progress in isolated SQLite, and their first exercises were checked in a mobile browser against the Neon development branch.
 
 ## Neon database

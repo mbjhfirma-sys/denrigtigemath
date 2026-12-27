@@ -57,12 +57,47 @@ function rounded(value, places) {
   const text=((n+unit/2n)/unit).toString().padStart(places+1,'0');
   return places?`${text.slice(0,-places)},${text.slice(-places)}`:text;
 }
+function reasonParts(lessonId,base) {
+  const v=base.values;
+  if (base.objective==='compare') {
+    const left=shown(v.left),right=shown(v.right),relation=base.answer;
+    const prompt=`Hvorfor gælder ${left} ${relation} ${right}?`;
+    const correct=explanation(base);
+    const options=relation==='='?[correct,'Tallene er lige store, fordi de står på samme side af nul.','Alle brøker og decimaltal har altid samme værdi.']:
+      [correct,'Tallet, der står først i opgaven, er altid størst.','Man sammenligner kun tallenes fortegn og behøver ikke deres værdi.'];
+    return {prompt,options,answer:correct};
+  }
+  if (base.objective==='calculate'&&lessonId==='HF-MAT-C-01-02') {
+    const match=String(v.expression).replace(/\s/g,'').match(/^(-?\d{1,2})([+-])(-?\d{1,2})$/);
+    if (!match) fail('Tallinjeopgaven kræver en enkel addition eller subtraktion');
+    const start=Number(match[1]),delta=(match[2]==='+'?1:-1)*Number(match[3]),steps=Math.abs(delta);
+    if (!steps) fail('Tallinjebevægelsen skal have mindst ét skridt');
+    const direction=delta>0?'højre':'venstre',other=delta>0?'venstre':'højre';
+    const prompt=`Hvilken bevægelse på tallinjen svarer til ${shown(v.expression)}?`;
+    const correct=`Start ved ${shown(start)} og gå ${steps} skridt mod ${direction}.`;
+    return {prompt,options:[correct,`Start ved ${shown(start)} og gå ${steps} skridt mod ${other}.`,`Start ved ${shown(base.answer)} og gå ${steps} skridt mod ${direction}.`],answer:correct};
+  }
+  if (base.objective==='claim') {
+    const expression=shown(v.expression),actual=math.evaluate(v.expression).fraction;
+    const prompt=`En elev skriver ${expression} = ${shown(v.claim)}. Hvilken kontrol er korrekt?`;
+    const option=result=>`${expression} = ${shown(result)}, så påstanden er ${math.equivalent(result,v.claim)?'rigtig':'forkert'}.`;
+    const correct=option(actual);
+    return {prompt,options:[correct,option(math.evaluate(`(${actual})+1`).fraction),option(math.evaluate(`(${actual})-1`).fraction)],answer:correct};
+  }
+  fail('Ingen begrundelsesopgave kan dannes af denne opgave');
+}
 function compose(lessonId, raw, slot, variant) {
   if (!ids.includes(lessonId)||!Number.isInteger(slot)||slot<0||slot>11||!Number.isInteger(variant)||variant<0||variant>10000) fail('Invalid lesson exercise');
   const type=raw?.type, v=raw?.values||{}, title=String(raw?.title||'').trim();
-  if (!types[lessonId].includes(type)||title.length<3||title.length>70||/[<>]/.test(title)||(slot>=10&&type==='claim')) fail('Invalid activity');
+  if (!(types[lessonId].includes(type)||(type==='reason'&&[8,9].includes(slot)))||title.length<3||title.length>70||/[<>]/.test(title)||(slot>=10&&type==='claim')) fail('Invalid activity');
   let prompt,answer,input,options,visual,hint,solution;
-  if (type==='classify') {
+  if (type==='reason') {
+    if (!['compare','calculate','claim'].includes(v.baseType)||!v.baseValues||typeof v.baseValues!=='object') fail('Invalid reasoning source');
+    const base=compose(lessonId,{type:v.baseType,title:'Matematisk grundopgave',values:{...v.baseValues}},slot,variant);
+    v.baseValues=base.values;
+    ({prompt,answer,options}=reasonParts(lessonId,base));
+    input='choice';visual=base.visual;hint='Undersøg først, hvad tallene eller regneudtrykket faktisk betyder.';solution=explanation(base);
+  } else if (type==='classify') {
     const value=normalizedNumber(v.value);v.value=value;answer=classify(value);input='choice';options=['Naturligt tal','Helt tal','Rationalt tal','Irrationalt tal'];
     prompt=`Hvilken er den mindste talmængde, som ${shown(value)} hører til?`;
     visual={kind:'numberSets'};hint='Naturlige tal ligger inde i hele tal, som ligger inde i de rationale tal.';
@@ -118,11 +153,17 @@ function studentTitle(exercise) {
     calculate:'Beregn udtrykket',
     claim:'Kontrollér påstanden',
     convert:'Skift talform',
-    round:'Afrund tallet'
+    round:'Afrund tallet',
+    reason:'Forstå metoden'
   }[exercise.objective]||exercise.title;
 }
 function explanation(exercise) {
   const v=exercise.values||{}, answer=exercise.answer;
+  if (exercise.objective==='reason') {
+    const base=compose(exercise.lessonId,{type:v.baseType,title:'Matematisk grundopgave',values:{...v.baseValues}},exercise.slot,exercise.variant);
+    const reason=reasonParts(exercise.lessonId,base).answer;
+    return v.baseType==='calculate'?`${reason} Du ender ved ${shown(base.answer)}.`:reason;
+  }
   if (exercise.objective==='classify') {
     const value=shown(v.value);
     if (answer==='Naturligt tal') return `${value} er et positivt heltal. Naturlige tal er den mindste passende talmængde.`;
@@ -157,6 +198,7 @@ function explanation(exercise) {
 }
 function wrongFeedback(exercise,written) {
   const v=exercise.values||{}, answer=String(written).trim();
+  if (exercise.objective==='reason') return `Se på tallene og metoden én gang til: ${explanation(exercise)}`;
   if (exercise.objective==='classify') {
     if (exercise.answer==='Helt tal'&&answer==='Naturligt tal') return `Naturlige tal er positive hele tal. ${shown(v.value)} er ikke positivt, så vælg hele tal.`;
     if (exercise.answer==='Rationalt tal'&&answer==='Irrationalt tal') return `${shown(v.value)} kan skrives som en brøk mellem hele tal. Det gør tallet rationalt.`;
@@ -256,6 +298,32 @@ function plannedItems(lesson,raw,variants) {
   }
   return items;
 }
+function reasoningFrom(base,slot,variant) {
+  const item=compose(base.lessonId,{type:'reason',title:'Forklar metoden',values:{baseType:base.objective,baseValues:{...base.values}}},slot,variant);
+  if (new Set(item.options).size!==3||!item.options.includes(item.answer)) fail('Ugyldige begrundelser');
+  return {...item,source:'ai-bank-reasoning',planVersion:6,planFocus:'Begrund den matematiske metode'};
+}
+function reasoningItems(items,variants) {
+  return [8,9].map(slot=>reasoningFrom(items[slot],slot,variants[slot]));
+}
+async function ensureReasoning(lesson) {
+  const key=`${lesson.id}:reasoning`;
+  if (pending.has(key)) return pending.get(key);
+  const task=(async()=>{
+    const slots=await Promise.all([8,9].map(slot=>storage.slotVariants(lesson.id,slot)));
+    const missing=[8,9].filter((slot,index)=>!slots[index].some(item=>item.objective==='reason'));
+    if (!missing.length) return;
+    const items=[];
+    for (const slot of missing) {
+      const source=slots[slot-8].filter(item=>item.planVersion>=3&&item.objective!=='reason').sort((a,b)=>b.planVersion-a.planVersion)[0];
+      if (!source) return;
+      items.push(reasoningFrom(source,slot,await storage.nextVariant(lesson.id,slot)));
+    }
+    await storage.addExercises(items);
+  })();
+  pending.set(key,task);
+  try { await task; } finally { pending.delete(key); }
+}
 async function generatePlanned(lesson,variants) {
   const raw=await request(instruction(lesson),7500);
   if (process.env.MATHHUB_CAPTURE_CANDIDATE==='1') require('node:fs').writeFileSync(`scratch/${lesson.id}-planned-response.json`,JSON.stringify(raw,null,2));
@@ -263,10 +331,11 @@ async function generatePlanned(lesson,variants) {
 }
 async function ensureLesson(lesson) {
   if (!ids.includes(lesson.id)) fail('Unknown chapter lesson');
-  if (await available(lesson.id)) return;
+  if (await available(lesson.id)) return ensureReasoning(lesson);
   if (pending.has(lesson.id)) return pending.get(lesson.id);
   const task=(async()=>{
-    await storage.addExercises(await generatePlanned(lesson,Array(12).fill(0)));
+    const items=await generatePlanned(lesson,Array(12).fill(0));
+    await storage.addExercises([...items,...reasoningItems(items,Array(12).fill(1))]);
   })();
   pending.set(lesson.id,task);
   try { await task; } finally { pending.delete(lesson.id); }
@@ -280,7 +349,8 @@ async function improveLesson(lesson) {
     if (!slots.every(items=>items.length)) fail('Lektionen mangler sin oprindelige opgavebank');
     if (slots.every(items=>items.some(item=>item.planVersion>=3))) return;
     const variants=await Promise.all(Array.from({length:12},(_,i)=>storage.nextVariant(lesson.id,i)));
-    await storage.addExercises(await generatePlanned(lesson,variants));
+    const items=await generatePlanned(lesson,variants);
+    await storage.addExercises([...items,...reasoningItems(items,variants.map(value=>value+1))]);
   })();
   pending.set(key,task);
   try { await task; } finally { pending.delete(key); }
@@ -291,7 +361,23 @@ async function ensureReplacement(lesson,slot,objective) {
   const task=(async()=>{
     const previous=await storage.slotVariants(lesson.id,slot);
     if (!previous.length) fail('Opgavepositionen mangler');
-    const variant=await storage.nextVariant(lesson.id,slot),wanted=types[lesson.id].includes(objective)?objective:previous[0].objective;
+    const variant=await storage.nextVariant(lesson.id,slot),wanted=(types[lesson.id].includes(objective)||objective==='reason')?objective:previous[0].objective;
+    if (wanted==='reason') {
+      const current=previous.find(item=>item.objective==='reason');
+      if (!current) fail('Begrundelsesopgaven mangler');
+      const used=new Set(previous.filter(item=>item.objective==='reason').map(item=>JSON.stringify(item.values)));
+      const baseType=current.values.baseType;
+      for (const position of Array.from({length:12},(_,i)=>i)) {
+        const seeds=await storage.slotVariants(lesson.id,position);
+        for (const seed of seeds.filter(item=>item.objective===baseType).sort((a,b)=>(b.planVersion||0)-(a.planVersion||0))) {
+          try {
+            const proposed=reasoningFrom(seed,slot,variant);
+            if (!used.has(JSON.stringify(proposed.values))) { await storage.addExercise(proposed);return; }
+          } catch { /* Continue to another checked Qwen task. */ }
+        }
+      }
+      fail('Der findes endnu ingen anden begrundelsesopgave til dette mål');
+    }
     const first=previous.find(item=>item.objective===wanted)||typeExamples[wanted];
     let raw;
     try { raw=await request(`Returnér KUN JSON som {"candidates":[3 objekter]}. Hvert objekt har type, title og values til en ny dansk matematikopgave. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,600)}. Brug præcis type ${wanted} i alle tre. Vælg andre værdier end ${JSON.stringify(previous.map(item=>item.values))}. Eksempel på format: ${JSON.stringify({type:wanted,title:first.title,values:first.values})}. Ved classify må value kun være et heltal mellem −20 og 20, en simpel brøk som 3/4, et decimaltal som 0,75, π eller en kvadratrod skrevet √2, √3 eller √9. Ved compare må left og right være tal mellem −20 og 20, brøker eller kvadratrødder. Ingen facit eller forklarende tekst.`,1600); }

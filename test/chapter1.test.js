@@ -36,6 +36,14 @@ test('feedback explains the mathematical mistake using the checked task values',
   const product=chapter.compose('HF-MAT-C-01-04',{type:'calculate',title:'Beregn fortegn',values:{expression:'3*(-2)'}},0,0);
   assert.doesNotMatch(chapter.explanation(product),/trække et negativt tal/);
 });
+test('understanding asks for a mathematical reason and keeps the reason after a mistake',()=>{
+  const task=chapter.compose('HF-MAT-C-01-02',{type:'reason',title:'Forklar tallinjen',values:{baseType:'calculate',baseValues:{expression:'-6+4'}}},8,0);
+  assert.equal(task.input,'choice');
+  assert.equal(new Set(task.options).size,3);
+  assert.match(task.answer,/Start ved −6 og gå 4 skridt mod højre/);
+  assert.match(chapter.wrongFeedback(task,task.options[1]),/Du ender ved −2/);
+  assert.equal(chapter.studentTitle(task),'Forstå metoden');
+});
 
 test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',async()=>{
   const lessonId='HF-MAT-C-01-01',student='chapter-one-test-student';
@@ -110,5 +118,25 @@ test('a wrong answer continues from stored Qwen material when the provider is un
     assert.equal(saved.source,'ai-bank-remix');
     assert.equal(saved.objective,exercise.objective);
   } finally { process.env.qwen_apikey=key;global.fetch=original; }
+});
+test('a wrong explanation stays in understanding and gets a new explanation',async()=>{
+  const lessonId='HF-MAT-C-01-01',student='chapter-reasoning-student';
+  let state=await engine.view(student,lessonId);
+  state=await engine.advance(student,lessonId);
+  state=await engine.advance(student,lessonId);
+  for(let i=0;i<8;i++) {
+    const item=await storage.exercise(state.exercise.id);
+    await engine.check(student,{lessonId,exerciseId:item.id,answer:item.answer});
+    state=await engine.next(student,lessonId);
+  }
+  const first=await storage.exercise(state.exercise.id);
+  assert.equal(first.objective,'reason');
+  await engine.check(student,{lessonId,exerciseId:first.id,answer:first.options.find(option=>option!==first.answer)});
+  state=await engine.next(student,lessonId);
+  const replacement=await storage.exercise(state.exercise.id);
+  assert.equal(state.progress.phase,'understanding');
+  assert.equal(state.progress.index,8);
+  assert.equal(replacement.objective,'reason');
+  assert.notEqual(replacement.id,first.id);
 });
 test.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
