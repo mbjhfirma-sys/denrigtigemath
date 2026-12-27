@@ -1,7 +1,7 @@
 // Qwen proposes values. The application computes answers and draws trusted diagrams.
 const storage = require('./storage');
 const math = require('./math-expression');
-const ids = [...Array.from({length:7},(_,i)=>`HF-MAT-C-01-0${i+1}`),'HF-MAT-C-03-01'];
+const ids = [...Array.from({length:7},(_,i)=>`HF-MAT-C-01-0${i+1}`),'HF-MAT-C-03-01','HF-MAT-C-03-02','HF-MAT-C-03-03'];
 const types = {
   'HF-MAT-C-01-01':['classify','compare'],
   'HF-MAT-C-01-02':['compare','calculate'],
@@ -10,13 +10,16 @@ const types = {
   'HF-MAT-C-01-05':['calculate','claim'],
   'HF-MAT-C-01-06':['convert','compare'],
   'HF-MAT-C-01-07':['round','compare'],
-  'HF-MAT-C-03-01':['powerParts','calculate','claim']
+  'HF-MAT-C-03-01':['powerParts','calculate','claim'],
+  'HF-MAT-C-03-02':['powerRule','calculate','claim'],
+  'HF-MAT-C-03-03':['reciprocal','calculate','claim']
 };
 const independentType = {
   'HF-MAT-C-01-01':'classify','HF-MAT-C-01-02':'calculate',
   'HF-MAT-C-01-03':'calculate','HF-MAT-C-01-04':'calculate',
   'HF-MAT-C-01-05':'calculate','HF-MAT-C-01-06':'convert',
-  'HF-MAT-C-01-07':'round','HF-MAT-C-03-01':'calculate'
+  'HF-MAT-C-01-07':'round','HF-MAT-C-03-01':'calculate',
+  'HF-MAT-C-03-02':'powerRule','HF-MAT-C-03-03':'calculate'
 };
 const typeExamples = {
   classify:{type:'classify',title:'Vælg talmængde',values:{value:'√2'}},
@@ -25,7 +28,9 @@ const typeExamples = {
   claim:{type:'claim',title:'Kontrollér en påstand',values:{expression:'2+3*4',claim:'20'}},
   convert:{type:'convert',title:'Skift talform',values:{numerator:1,denominator:4,target:'percent'}},
   round:{type:'round',title:'Afrund tallet',values:{value:'7,468',places:2}},
-  powerParts:{type:'powerParts',title:'Undersøg potensen',values:{base:2,exponent:3,target:'value'}}
+  powerParts:{type:'powerParts',title:'Undersøg potensen',values:{base:2,exponent:3,target:'value'}},
+  powerRule:{type:'powerRule',title:'Brug potensreglen',values:{base:2,exponentA:2,exponentB:3,operation:'multiply',target:'exponent'}},
+  reciprocal:{type:'reciprocal',title:'Find den reciprokke værdi',values:{base:2,exponent:-3,target:'denominator'}}
 };
 const pending = new Map();
 const PLAN_VERSION = 5;
@@ -88,6 +93,31 @@ function reasonParts(lessonId,base) {
   }
   fail('Ingen begrundelsesopgave kan dannes af denne opgave');
 }
+function composePowerRule(v) {
+  const {base,exponentA,exponentB,operation,target}=v;
+  if (!Number.isInteger(base)||base<2||base>4||!Number.isInteger(exponentA)||exponentA<1||exponentA>4||!Number.isInteger(exponentB)||exponentB<1||exponentB>3||!['multiply','divide','nested'].includes(operation)||!['exponent','value'].includes(target)) fail('Invalid power rule');
+  const exponent=operation==='multiply'?exponentA+exponentB:operation==='divide'?exponentA-exponentB:exponentA*exponentB;
+  if (exponent<1||exponent>6||base**exponent>10000) fail('Power rule outside lesson range');
+  const expression=operation==='multiply'?`${base}^${exponentA} × ${base}^${exponentB}`:operation==='divide'?`${base}^${exponentA} ÷ ${base}^${exponentB}`:`(${base}^${exponentA})^${exponentB}`;
+  const rule=operation==='multiply'? `${exponentA} + ${exponentB}` : operation==='divide'? `${exponentA} − ${exponentB}` : `${exponentA} × ${exponentB}`;
+  const verb=operation==='multiply'?'læg eksponenterne sammen':operation==='divide'?'træk eksponenterne fra hinanden':'gang eksponenterne';
+  return {prompt:target==='exponent'?`Hvilken eksponent får grundtallet ${base}, når du omskriver ${expression} til én potens?`:`Beregn ${expression}.`,
+    answer:String(target==='exponent'?exponent:base**exponent),input:'number',
+    visual:{kind:'powerRule',base,exponentA,exponentB,operation},
+    hint:`Grundtallet er det samme i begge potenser. Du skal ${verb}.`,
+    solution:`${expression} = ${base}^${exponent} = ${base**exponent}. Eksponenten findes ved ${rule}.`};
+}
+function composeReciprocal(v) {
+  const {base,exponent,target}=v;
+  if (!Number.isInteger(base)||base<2||base>6||!Number.isInteger(exponent)||exponent>0||exponent< -3||!['value','denominator'].includes(target)||(exponent===0&&target==='denominator')) fail('Invalid reciprocal');
+  const denominator=base**-exponent;
+  return {prompt:target==='denominator'?`Udfyld nævneren: ${base}^${exponent} = 1/?.`:`Beregn ${base}^${exponent}.`,
+    answer:target==='denominator'?String(denominator):exponent===0?'1':`1/${denominator}`,
+    input:target==='value'&&exponent<0?'fraction':'number',
+    visual:{kind:'reciprocal',base,exponent},
+    hint:exponent===0?'Et grundtal forskelligt fra nul opløftet i nulte er 1.':'En negativ eksponent betyder den reciprokke værdi af den tilsvarende positive potens.',
+    solution:exponent===0?`${base}^0 = 1, fordi ${base}^1 ÷ ${base}^1 = 1.`:`${base}^${exponent} = 1/${base}^${-exponent} = 1/${denominator}.`};
+}
 function compose(lessonId, raw, slot, variant) {
   if (!ids.includes(lessonId)||!Number.isInteger(slot)||slot<0||slot>11||!Number.isInteger(variant)||variant<0||variant>10000) fail('Invalid lesson exercise');
   const type=raw?.type, v=raw?.values||{}, title=String(raw?.title||'').trim();
@@ -107,6 +137,10 @@ function compose(lessonId, raw, slot, variant) {
     prompt=target==='base'?`Hvad er grundtallet i ${base}^${exponent}?`:target==='exponent'?`Hvad er eksponenten i ${base}^${exponent}?`:`Beregn ${base}^${exponent}.`;
     hint='Grundtallet er tallet, der ganges med sig selv. Eksponenten fortæller hvor mange faktorer der er.';
     solution=`${base}^${exponent} betyder ${Array(exponent).fill(base).join(' × ')} = ${base**exponent}. Grundtallet er ${base}, og eksponenten er ${exponent}.`;
+  } else if (type==='powerRule') {
+    ({prompt,answer,input,visual,hint,solution}=composePowerRule(v));
+  } else if (type==='reciprocal') {
+    ({prompt,answer,input,visual,hint,solution}=composeReciprocal(v));
   } else if (type==='classify') {
     const value=normalizedNumber(v.value);v.value=value;answer=classify(value);input='choice';options=['Naturligt tal','Helt tal','Rationalt tal','Irrationalt tal'];
     prompt=`Hvilken er den mindste talmængde, som ${shown(value)} hører til?`;
@@ -122,15 +156,18 @@ function compose(lessonId, raw, slot, variant) {
     solution=`${shown(left)} ${answer} ${shown(right)}.`;
   } else if (type==='calculate'||type==='claim') {
     const expression=String(v.expression||'');
+    const normalized=expression.replace(/\s/g,'').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+    if (lessonId==='HF-MAT-C-03-02'&&!(/^([2-5])\^[1-4][*/][2-5]\^[1-4]$/.test(normalized)||/^\([2-5]\^[1-4]\)\^[1-3]$/.test(normalized)||/^\([2-6][*/][2-6]\)\^[2-3]$/.test(normalized)||(type==='claim'&&/^\([2-6]\+[2-6]\)\^[2-3]$/.test(normalized)))) fail('Potensudtrykket følger ikke potensreglerne i manuskriptet');
+    if (lessonId==='HF-MAT-C-03-03'&&!/^(?:[2-6]|\(-[2-6]\))\^(?:0|-[1-3])$/.test(normalized)) fail('Nulte eller negative eksponenter kræves');
     if (!/^[\d\s()+\-*/^.,×÷−]{3,48}$/.test(expression)||!/[+\-*/^×÷−]/.test(expression)) fail('Invalid expression');
     const result=valueOf(expression).result;visual={kind:'expressionCard',expression};
-    hint='Brug regnerækkefølgen: parenteser, potenser, gange og division, så plus og minus.';
+    hint=lessonId==='HF-MAT-C-03-02'?'Undersøg, om grundtallene er ens, eller om hele parentesen opløftes i en potens.':lessonId==='HF-MAT-C-03-03'?'Et ikke-nul grundtal i nulte giver 1. En negativ eksponent betyder den reciprokke værdi.':'Brug regnerækkefølgen: parenteser, potenser, gange og division, så plus og minus.';
     if (type==='calculate') {
       answer=result.fraction;input=result.denominator==='1'?'number':'fraction';
       prompt=`Beregn ${shown(expression)}.`;solution=`${shown(expression)} = ${shown(answer)}.`;
     } else {
       const claim=String(v.claim||'');
-      if (!/^-?\d{1,3}(?:[.,]\d{1,3}|\/\d{1,2})?$/.test(claim)) fail('Invalid claim');
+      if (!/^-?\d{1,4}(?:[.,]\d{1,4}|\/\d{1,4})?$/.test(claim)) fail('Invalid claim');
       answer=math.equivalent(claim,result.fraction)?'Ja':'Nej';input='choice';options=['Ja','Nej'];
       prompt=`En elev skriver ${shown(expression)} = ${shown(claim)}. Er beregningen rigtig?`;
       solution=`${answer}. ${shown(expression)} = ${shown(result.fraction)}.`;
@@ -165,6 +202,8 @@ function studentTitle(exercise) {
     convert:'Skift talform',
     round:'Afrund tallet',
     powerParts:'Undersøg potensen',
+    powerRule:'Brug potensreglen',
+    reciprocal:'Find den reciprokke værdi',
     reason:'Forstå metoden'
   }[exercise.objective]||exercise.title;
 }
@@ -182,6 +221,8 @@ function explanation(exercise) {
     const reason=reasonParts(exercise.lessonId,base).answer;
     return v.baseType==='calculate'?`${reason} Du ender ved ${shown(base.answer)}.`:reason;
   }
+  if (exercise.objective==='powerRule') return exercise.solution;
+  if (exercise.objective==='reciprocal') return exercise.solution;
   if (exercise.objective==='powerParts') return `${v.base}^${v.exponent} betyder ${Array(v.exponent).fill(v.base).join(' × ')} = ${v.base**v.exponent}. Grundtallet er ${v.base}; eksponenten er ${v.exponent}.`;
   if (exercise.objective==='classify') {
     const value=shown(v.value);
@@ -197,11 +238,28 @@ function explanation(exercise) {
   }
   if (exercise.objective==='calculate') {
     const expression=shown(v.expression);
+    if (exercise.lessonId==='HF-MAT-C-03-03') {
+      const match=String(v.expression).replace(/−/g,'-').replace(/\s/g,'').match(/^(\(-[2-6]\)|[2-6])\^(-[1-3]|0)$/);
+      if (match) {
+        const base=Number(match[1].replace(/[()]/g,'')),exponent=Number(match[2]);
+        return exponent===0?`${expression} = 1. Når eksponenten er nul, er værdien 1 for alle grundtal forskelligt fra nul.`:`${expression} = 1/(${base<0?`(${base})`:base}^${-exponent}) = ${shown(answer)}. Den negative eksponent giver en reciprok værdi; grundtallets fortegn afgør resultatets fortegn.`;
+      }
+    }
+    if (exercise.lessonId==='HF-MAT-C-03-02') {
+      const normalized=String(v.expression).replace(/\s/g,'').replace(/[×·]/g,'*').replace(/÷/g,'/');
+      const match=normalized.match(/^\(([2-6])([*/])([2-6])\)\^([2-3])$/);
+      if (match) {
+        const [,a,operation,b,power]=match;
+        return `Opløft hver faktor ${operation==='/'?'i tæller og nævner':'i produktet'}: ${expression} = ${a}^${power} ${operation==='/'?'÷':'×'} ${b}^${power} = ${shown(answer)}.`;
+      }
+    }
     const sign=/-\s*\(\s*-/.test(v.expression)?' At trække et negativt tal fra svarer til at lægge det positive tal til.':'';
     return `Regn parenteser og potenser før gange og division, og til sidst plus og minus.${sign} ${expression} = ${shown(answer)}.`;
   }
   if (exercise.objective==='claim') {
     const result=math.evaluate(v.expression).fraction;
+    if (exercise.lessonId==='HF-MAT-C-03-02'&&/\+/.test(v.expression)) return `En potens kan ikke fordeles over addition. ${shown(v.expression)} = ${shown(result)}. Påstanden om ${shown(v.claim)} er ${answer.toLowerCase()}.`;
+    if (exercise.lessonId==='HF-MAT-C-03-03'&&/\^[-−]/.test(v.expression)) return `En negativ eksponent betyder reciprok værdi. ${shown(v.expression)} = ${shown(result)}. Påstanden om ${shown(v.claim)} er ${answer.toLowerCase()}.`;
     return `${shown(v.expression)} = ${shown(result)}. Påstanden siger ${shown(v.claim)}, så svaret er ${answer.toLowerCase()}.`;
   }
   if (exercise.objective==='convert') {
@@ -254,7 +312,7 @@ async function pick(lessonId,slot,seen,studentId) {
   const retryType=last?.lessonId===lessonId&&last.slot===slot?last.objective:null;
   const sameDetail=item=>{
     if (retryType==='round') return item.values.places===last.values.places;
-    if (retryType==='powerParts'||retryType==='convert') return item.values.target===last.values.target;
+    if (['powerParts','convert','powerRule','reciprocal'].includes(retryType)) return item.values.target===last.values.target&&(retryType!=='powerRule'||item.values.operation===last.values.operation)&&(retryType!=='reciprocal'||(item.values.exponent===0)===(last.values.exponent===0));
     return true;
   };
   const eligible=all.filter(item=>!seen.includes(item.id)&&(!retryType||item.objective===retryType)&&sameDetail(item));
@@ -269,7 +327,7 @@ async function pick(lessonId,slot,seen,studentId) {
   return unseen[hash%unseen.length];
 }
 function instruction(lesson) {
-  return `Du er en dansk matematikunderviser. LAV FØRST en pædagogisk plan for 12 opgaver, og skriv DEREFTER opgaver der følger planen. Lektion: "${lesson.title}" i HF Matematik C. Manuskript: ${lesson.manuscript.slice(0,1600)}. Læringsmål: ${lesson.objectives}. Returnér KUN JSON som {"plan":[12 objekter med type og focus],"tasks":[12 objekter med type,title,values]}. Begge arrays skal have samme rækkefølge og type på hvert indeks. Focus er en konkret matematisk delfærdighed på dansk (5-90 tegn), ikke en generisk tekst som "beregn". Tilladte typer: ${types[lesson.id].join(', ')}. Position 0-7 er træning: hver tilladt type mindst ${types[lesson.id].length===2?3:2} gange; højst to ens typer i træk; mindst fem forskellige focus. Position 8-9 undersøger forståelse og bruger type ${types[lesson.id].at(-1)}. Position 10-11 er nye selvstændige opgaver med type ${independentType[lesson.id]}. Vælg forskellige matematiske værdier og varier fortegn, repræsentation og sværhedsgrad uden at gå ud over manuskriptet. Kontrakter: classify values={"value":"-3"} eller "3/4", "0,75", "√2", "√9"; compare values={"left":"-4","right":"-2"} eller "√3"; calculate values={"expression":"(2+3)*4"}; claim values={"expression":"2+3*4","claim":"20"}; convert values={"numerator":1,"denominator":4,"target":"percent" eller "decimal"}, nævner kun 2,4,5,8,10 og 0<tæller<nævner; round values={"value":"7,468","places":2}, positivt tal med 2-4 decimaler og places 0-2; powerParts values={"base":2,"exponent":3,"target":"base" eller "exponent" eller "value"}, grundtal 2-6 og eksponent 2-4. Brug små tal og gyldige regneudtryk. For talmængder: naturlige tal 1,2,..., nul er helt tal. Skriv ikke facit, spørgsmål, SVG eller kode: appen beregner facit og tegner figurer. Kun JSON.`;
+  return `Du er en dansk matematikunderviser. LAV FØRST en pædagogisk plan for 12 opgaver, og skriv DEREFTER opgaver der følger planen. Lektion: "${lesson.title}" i HF Matematik C. Manuskript: ${lesson.manuscript.slice(0,1600)}. Læringsmål: ${lesson.objectives}. Returnér KUN JSON som {"plan":[12 objekter med type og focus],"tasks":[12 objekter med type,title,values]}. Begge arrays skal have samme rækkefølge og type på hvert indeks. Focus er en konkret matematisk delfærdighed på dansk (5-90 tegn), ikke en generisk tekst som "beregn". Tilladte typer: ${types[lesson.id].join(', ')}. Position 0-7 er træning: hver tilladt type mindst ${types[lesson.id].length===2?3:2} gange; højst to ens typer i træk; mindst fem forskellige focus. Position 8-9 undersøger forståelse og bruger type ${types[lesson.id].at(-1)}. Position 10-11 er nye selvstændige opgaver med type ${independentType[lesson.id]}. Vælg forskellige matematiske værdier og varier fortegn, repræsentation og sværhedsgrad uden at gå ud over manuskriptet. Kontrakter: classify values={"value":"-3"} eller "3/4", "0,75", "√2", "√9"; compare values={"left":"-4","right":"-2"} eller "√3"; calculate values={"expression":"(2+3)*4"}; claim values={"expression":"2+3*4","claim":"20"}; convert values={"numerator":1,"denominator":4,"target":"percent" eller "decimal"}, nævner kun 2,4,5,8,10 og 0<tæller<nævner; round values={"value":"7,468","places":2}, positivt tal med 2-4 decimaler og places 0-2; powerParts values={"base":2,"exponent":3,"target":"base" eller "exponent" eller "value"}, grundtal 2-6 og eksponent 2-4; powerRule values={"base":2,"exponentA":3,"exponentB":2,"operation":"multiply" eller "divide" eller "nested","target":"exponent" eller "value"}, base 2-4, exponentA 1-4, exponentB 1-3, resultatets eksponent 1-6; reciprocal values={"base":2,"exponent":-3,"target":"value" eller "denominator"}, base 2-6, exponent -3 til 0, denominator kun ved negativ eksponent. Lektion 03-02: calculate/claim expression kun 2^3*2^2, 2^4/2^2, (2^3)^2, (2*3)^2 eller (2/3)^2; claim må også bruge (2+3)^2 til at kontrollere en forkert regel. Lektion 03-03: calculate/claim expression kun 2^0, 2^-3 eller (-2)^-3; claim kan være en brøk som 1/8 eller en forkert påstand som -1/8. Brug små tal og gyldige regneudtryk. For talmængder: naturlige tal 1,2,..., nul er helt tal. Skriv ikke facit, spørgsmål, SVG eller kode: appen beregner facit og tegner figurer. Kun JSON.`;
 }
 function plannedItems(lesson,raw,variants) {
   if (!Array.isArray(raw?.plan)||raw.plan.length!==12||!Array.isArray(raw.tasks)||raw.tasks.length!==12) fail('Qwen skal levere en plan og præcis 12 opgaver');
@@ -406,13 +464,13 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
     }
     const first=previous.find(item=>item.objective===wanted)||typeExamples[wanted];
     let raw;
-    try { raw=await request(`Returnér KUN JSON som {"candidates":[3 objekter]}. Hvert objekt har type, title og values til en ny dansk matematikopgave. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,600)}. Brug præcis type ${wanted} i alle tre. Vælg andre værdier end ${JSON.stringify(previous.map(item=>item.values))}. Eksempel på format: ${JSON.stringify({type:wanted,title:first.title,values:first.values})}. Bevar samme delmål: ${JSON.stringify(skillValues)}. Ved powerParts skal target være ${skillValues?.target||'uændret'}, base 2-6 og exponent 2-4. Ved classify må value kun være et heltal mellem −20 og 20, en simpel brøk som 3/4, et decimaltal som 0,75, π eller en kvadratrod skrevet √2, √3 eller √9. Ved compare må left og right være tal mellem −20 og 20, brøker eller kvadratrødder. Ingen facit eller forklarende tekst.`,1600); }
+    try { raw=await request(`Returnér KUN JSON som {"candidates":[3 objekter]}. Hvert objekt har type, title og values til en ny dansk matematikopgave. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,600)}. Brug præcis type ${wanted} i alle tre. Vælg andre værdier end ${JSON.stringify(previous.map(item=>item.values))}. Eksempel på format: ${JSON.stringify({type:wanted,title:first.title,values:first.values})}. Bevar samme delmål: ${JSON.stringify(skillValues)}. Ved powerRule bevar operation og target, men skift tallene. Ved reciprocal bevar target og om eksponenten er nul eller negativ, men skift tallene. Ved powerParts skal target være ${skillValues?.target||'uændret'}, base 2-6 og exponent 2-4. Ved classify må value kun være et heltal mellem −20 og 20, en simpel brøk som 3/4, et decimaltal som 0,75, π eller en kvadratrod skrevet √2, √3 eller √9. Ved compare må left og right være tal mellem −20 og 20, brøker eller kvadratrødder. Ingen facit eller forklarende tekst.`,1600); }
     catch (error) { console.warn(`Chapter Qwen replacement unavailable: ${error.message}`); }
     let item;
     for (const candidate of raw?.candidates|| (raw ? [raw] : [])) {
       try {
         const proposed=compose(lesson.id,candidate,slot,variant);
-        if ((!['powerParts','convert'].includes(wanted)||proposed.values.target===skillValues?.target)&&(wanted!=='round'||proposed.values.places===skillValues?.places)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item=proposed; break; }
+        if ((!['powerParts','convert','powerRule','reciprocal'].includes(wanted)||proposed.values.target===skillValues?.target)&&(wanted!=='powerRule'||proposed.values.operation===skillValues?.operation)&&(wanted!=='reciprocal'||(proposed.values.exponent===0)===(skillValues?.exponent===0))&&(wanted!=='round'||proposed.values.places===skillValues?.places)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item=proposed; break; }
       } catch { /* Try the next candidate from the same bounded call. */ }
     }
     if (!item) {
@@ -423,7 +481,9 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
           if (seed.objective!==wanted) continue;
           try {
             const values={...seed.values};
-            if (['powerParts','convert'].includes(wanted)) values.target=skillValues?.target||values.target;
+            if (['powerParts','convert','powerRule','reciprocal'].includes(wanted)) values.target=skillValues?.target||values.target;
+            if (wanted==='powerRule') values.operation=skillValues?.operation||values.operation;
+            if (wanted==='reciprocal'&&(skillValues?.exponent===0)!==(values.exponent===0)) values.exponent=skillValues?.exponent||-1;
             if (wanted==='round') values.places=skillValues?.places??values.places;
             const proposed=compose(lesson.id,{type:wanted,title:seed.title,values},slot,variant);
             if (!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {
