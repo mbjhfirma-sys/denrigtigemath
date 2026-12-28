@@ -44,6 +44,39 @@ test('feedback explains the mathematical mistake using the checked task values',
   const product=chapter.compose('HF-MAT-C-01-04',{type:'calculate',title:'Beregn fortegn',values:{expression:'3*(-2)'}},0,0);
   assert.doesNotMatch(chapter.explanation(product),/trække et negativt tal/);
 });
+test('variable lesson derives price, unknown and role from the bus context',()=>{
+  const lesson='HF-MAT-C-04-01';
+  const values={price:12,fee:20,trips:4};
+  const cost=chapter.compose(lesson,{type:'variableValue',title:'Beregn prisen',values},0,0);
+  assert.equal(cost.answer,'68');
+  assert.deepEqual(cost.visual,{kind:'variableJourney',price:12,fee:20,mode:'variable'});
+  const unknown=chapter.compose(lesson,{type:'variableUnknown',title:'Find antallet',values},1,0);
+  assert.equal(unknown.answer,'4');
+  assert.match(unknown.prompt,/68 kr/);
+  for (const [target,answer] of [['variable','Variabel'],['constant','Konstant'],['unknown','Ubekendt']]) {
+    assert.equal(chapter.compose(lesson,{type:'variableRole',title:'Forstå bogstavet',values:{...values,target}},2,0).answer,answer);
+  }
+  const claim=chapter.compose(lesson,{type:'variableClaim',title:'Kontrollér prisen',values:{...values,claim:60}},8,0);
+  assert.equal(claim.answer,'Nej');
+  const reason=chapter.compose(lesson,{type:'reason',title:'Begrund svaret',values:{baseType:'variableClaim',baseValues:{...values,claim:60}}},8,1);
+  assert.equal(reason.input,'choice');
+  assert.equal(new Set(reason.options).size,3);
+  assert.throws(()=>engine.validate({...cost,answer:'48'}),/disagrees/);
+});
+test('variable lesson accepts a varied twelve-task plan with two reasoning checks',()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-04-01');
+  const sequence=['variableRole','variableValue','variableUnknown','variableClaim','variableRole','variableValue','variableUnknown','variableClaim','variableClaim','variableClaim','variableUnknown','variableUnknown'];
+  const tasks=sequence.map((type,i)=>({type,title:`Busture og bogstaver ${i+1}`,values:{price:10+i,fee:i%3*5,trips:2+i%5,...(type==='variableRole'?{target:i===0?'variable':'constant'}:{}),...(type==='variableClaim'?{claim:i===9?((10+i)*(2+i%5)+i%3*5):((10+i)*(2+i%5)+i%3*5+1)}:{})}}));
+  const raw={tasks,plan:tasks.map((task,i)=>({type:task.type,focus:`Undersøg ${task.type} i bustur ${i+1}`}))};
+  const planned=chapter.plannedItems(lesson,raw,Array(12).fill(0));
+  assert.equal(planned.length,12);
+  assert.equal(planned[8].answer,'Nej');
+  assert.equal(planned[9].answer,'Ja');
+  for (const slot of [8,9]) {
+    const reason=chapter.compose(lesson.id,{type:'reason',title:'Forklar prisen',values:{baseType:'variableClaim',baseValues:planned[slot].values}},slot,1);
+    assert.equal(reason.input,'choice');
+  }
+});
 test('understanding asks for a mathematical reason and keeps the reason after a mistake',()=>{
   const task=chapter.compose('HF-MAT-C-01-02',{type:'reason',title:'Forklar tallinjen',values:{baseType:'calculate',baseValues:{expression:'-6+4'}}},8,0);
   assert.equal(task.input,'choice');
