@@ -62,7 +62,7 @@ async function callModel(key, model, instruction, provider = 'gemini', outputLim
       response = await fetch(provider === 'openai' ? 'https://api.openai.com/v1/responses' : provider === 'qwen' ? qwenEndpoint : endpoint, {
         method: 'POST', headers: provider === 'gemini' ? { 'Content-Type': 'application/json', 'x-goog-api-key': key } : { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         signal: AbortSignal.timeout(budget.timeoutMs || (provider === 'qwen' ? 45000 : 20000)),
-        body: JSON.stringify(provider === 'openai' ? { model, input: instruction, text: { format: { type: 'json_object' } }, max_output_tokens: outputLimit } : provider === 'qwen' ? { model, messages: [{ role: 'user', content: instruction }], max_tokens: outputLimit, temperature: 0.3, enable_thinking: true } : { model, input: instruction })
+        body: JSON.stringify(provider === 'openai' ? { model, input: instruction, text: { format: { type: 'json_object' } }, max_output_tokens: outputLimit } : provider === 'qwen' ? { model, messages: [{ role: 'user', content: instruction }], max_tokens: outputLimit, temperature: 0.3, enable_thinking: budget.thinking ?? true } : { model, input: instruction })
       });
       status = `http-${response.status}`;
       if (response.ok) { body = await response.json(); status = 'ok'; }

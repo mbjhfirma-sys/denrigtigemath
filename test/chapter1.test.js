@@ -162,11 +162,75 @@ test('substitution lesson accepts a varied full plan and replaces negative-value
   const key=process.env.qwen_apikey;
   try {process.env.qwen_apikey='';await chapter.ensureReplacement(engine.lessonDetail(lessonId),0,'substituteValue',first.id);const next=await chapter.pick(lessonId,0,[first.id],'test');assert(next);assert.equal(Math.sign(next.values.at),-1);} finally {process.env.qwen_apikey=key;}
 });
-test('all seven algebra lessons are ready in the curriculum without opening later chapters',()=>{
+test('all seven algebra lessons are ready in the curriculum',()=>{
   const chapterFour=engine.curriculum.chapters.find(chapter=>chapter.id==='HF-MAT-C-04');
   assert.equal(chapterFour.lessons.length,7);
   assert(chapterFour.lessons.every(lesson=>chapter.ids.includes(lesson.id)));
-  assert(!chapter.ids.includes('HF-MAT-C-05-01'));
+  assert(chapter.ids.includes('HF-MAT-C-05-01'));
+});
+test('three equation foundations use checked answers and reject invalid balance operations',()=>{
+  const first=chapter.compose('HF-MAT-C-05-02',{type:'linearParts',title:'Læs ligningen',values:{a:3,b:-2,root:4,target:'b'}},0,0);
+  assert.equal(first.answer,'-2');
+  assert.match(first.prompt,/3x − 2 = 10/);
+  const left=chapter.compose('HF-MAT-C-05-01',{type:'linearParts',title:'Læs ligningen',values:{a:3,b:-2,root:4,target:'left'}},0,0);
+  assert.equal(left.answerRule,'polynomial');
+  assert(engine.grade(left,'x+x+x-2'));
+  assert.equal(chapter.compose('HF-MAT-C-05-01',{type:'linearParts',title:'Læs ligningen',values:{a:3,b:-2,root:4,target:'unknown'}},0,0).answer,'Den ubekendte');
+  const noZero=chapter.compose('HF-MAT-C-05-01',{type:'linearSolution',title:'Find tallet',values:{a:3,b:0,root:2}},10,0);
+  assert.match(noZero.prompt,/3x = 6/);
+  assert.doesNotMatch(noZero.prompt,/\+ 0/);
+  const solved=chapter.compose('HF-MAT-C-05-01',{type:'linearSolution',title:'Find tallet',values:{a:3,b:-2,root:4}},10,0);
+  assert.equal(solved.answer,'4');
+  assert.match(solved.solution,/Læg 2 til/);
+  assert.equal(chapter.compose('HF-MAT-C-05-01',{type:'linearClaim',title:'Kontrollér',values:{a:3,b:-2,root:4,claim:3}},8,0).answer,'Nej');
+  assert.equal(chapter.compose('HF-MAT-C-05-02',{type:'linearKind',title:'Genkend',values:{a:3,b:2,root:4,degree:2}},8,0).answer,'Nej');
+  assert.equal(chapter.compose('HF-MAT-C-05-03',{type:'linearBalance',title:'Bevar balancen',values:{a:3,b:2,root:4,operation:'subtract',amount:2}},0,0).answer,'12');
+  assert.throws(()=>chapter.compose('HF-MAT-C-05-03',{type:'linearBalance',title:'Bevar balancen',values:{a:3,b:2,root:4,operation:'divide',amount:3}},0,0),/exact answer/);
+  assert.throws(()=>engine.validate({...first,answer:'2'}),/disagrees/);
+});
+test('Qwen plans for the first three equation lessons have varied checked tasks and reasoning',()=>{
+  for(const [lessonId,kinds] of [
+    ['HF-MAT-C-05-01',['linearParts','linearSolution','linearClaim','linearParts','linearSolution','linearClaim','linearParts','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution']],
+    ['HF-MAT-C-05-02',['linearParts','linearSolution','linearKind','linearParts','linearSolution','linearKind','linearParts','linearSolution','linearKind','linearKind','linearSolution','linearSolution']],
+    ['HF-MAT-C-05-03',['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearBalance','linearBalance']]
+  ]) {
+    const tasks=kinds.map((type,i)=>({type,title:`Ligning ${i+1}`,values:{a:1+i%6,b:2,root:1+i%5,...(type==='linearParts'?{target:(lessonId==='HF-MAT-C-05-01'?['left','right','unknown']:['a','b','c'])[i%3]}:{}),...(type==='linearClaim'?{claim:i===9?1+i%5:0}:{}),...(type==='linearKind'?{degree:i===9?2:1}:{}),...(type==='linearBalance'?{operation:i%2?'add':'subtract',amount:2}:{})}}));
+    const raw={tasks,plan:tasks.map((task,i)=>({type:task.type,focus:`Undersøg ligningens metode ${i+1}`}))};
+    const items=chapter.plannedItems(engine.lessonDetail(lessonId),raw,Array(12).fill(0));
+    assert.equal(items.length,12);
+    assert.notEqual(items[8].answer,items[9].answer);
+    const reason=chapter.compose(lessonId,{type:'reason',title:'Forklar metoden',values:{baseType:items[8].objective,baseValues:items[8].values}},8,1);
+    assert.equal(reason.input,'choice');
+    assert.equal(new Set(reason.options).size,3);
+    if(lessonId==='HF-MAT-C-05-02') {
+      const repeated=JSON.parse(JSON.stringify(raw));
+      repeated.tasks[1].values={a:tasks[0].values.a,b:tasks[0].values.b,root:tasks[0].values.root};
+      assert.throws(()=>chapter.plannedItems(engine.lessonDetail(lessonId),repeated,Array(12).fill(0)),/samme ligning/);
+    }
+  }
+});
+test('equation retries preserve the same mathematical goal during a Qwen outage',async()=>{
+  const examples=[
+    ['HF-MAT-C-05-01','linearParts',{a:2,b:3,root:4,target:'left'}],
+    ['HF-MAT-C-05-02','linearKind',{a:3,b:2,root:4,degree:2}],
+    ['HF-MAT-C-05-03','linearBalance',{a:3,b:2,root:4,operation:'subtract',amount:2}]
+  ];
+  const key=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    for(const [lessonId,type,values] of examples) {
+      const first=chapter.compose(lessonId,{type,title:'Løs ligningen',values},0,0);
+      await storage.addExercise(first);
+      await chapter.ensureReplacement(engine.lessonDetail(lessonId),0,type,first.id);
+      const next=await chapter.pick(lessonId,0,[first.id],'student');
+      assert(next);
+      assert.equal(next.objective,type);
+      assert.notEqual(next.id,first.id);
+      if(type==='linearParts') assert.equal(next.values.target,values.target);
+      if(type==='linearKind') assert.equal(next.answer,first.answer);
+      if(type==='linearBalance') assert.equal(next.values.operation,values.operation);
+    }
+  } finally {process.env.qwen_apikey=key;}
 });
 
 test('chapter answers come from checked values and reject mismatched content',()=>{
@@ -286,6 +350,7 @@ test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',a
       assert.match(url,/qwencloudapi.com\/compatible-mode\/v1\/chat\/completions/);
       const request=JSON.parse(options.body);
       assert.equal(request.model,'qwen3.8-flash');
+      assert.equal(request.enable_thinking,false);
       const result=calls===1?{plan,tasks}:{type:'compare',title:'Sammenlign på ny',values:{left:'-9',right:'-8'}};
       return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify(result)}}],usage:{prompt_tokens:100,completion_tokens:100,total_tokens:200}})};
     };
