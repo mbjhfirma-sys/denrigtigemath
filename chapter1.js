@@ -10,7 +10,7 @@ const algebraTransform = require('./algebra-transform');
 const algebraSubstitute = require('./algebra-substitute');
 const linearFoundation = require('./linear-foundation');
 const polynomial = require('./polynomial');
-const ids = [...Array.from({length:7},(_,i)=>`HF-MAT-C-01-0${i+1}`),...Array.from({length:7},(_,i)=>`HF-MAT-C-03-0${i+1}`),...Array.from({length:7},(_,i)=>`HF-MAT-C-04-0${i+1}`),...Array.from({length:6},(_,i)=>`HF-MAT-C-05-0${i+1}`)];
+const ids = require('./qwen-lessons');
 const types = {
   'HF-MAT-C-01-01':['classify','compare'],
   'HF-MAT-C-01-02':['compare','calculate'],
