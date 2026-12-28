@@ -509,8 +509,8 @@ function instruction(lesson) {
     substituteTerm:'samme values som substituteValue, plus target square/linear',
     substituteClaim:'samme values som substituteValue, plus claim -200..200; varier rigtige og forkerte påstande',
     linearParts:'a 1..6, b -9..9, root -6..9; target left/right/unknown i lektion 05-01 og a/b/c i lektion 05-02; højresiden beregnes som a*root+b',
-    linearSolution:'a 1..6, b -9..9, root -6..9; højresiden beregnes som a*root+b. I lektion 05-05 kræves b=0 og form product eller quotient; ved quotient må root være -36..36 og skal være delelig med a, fx x ÷ 3 = 8 giver root 24',
-    linearClaim:'samme værdier som linearSolution, plus claim -9..12 eller -40..40 i lektion 05-05; varier rigtige og forkerte påstande',
+    linearSolution:'a 1..6, b -9..9, root -6..9; højresiden beregnes som a*root+b. I lektion 05-04 må root være -20..20. I lektion 05-05 kræves b=0 og form product eller quotient; ved quotient må root være -36..36 og skal være delelig med a, fx x ÷ 3 = 8 giver root 24',
+    linearClaim:'samme værdier som linearSolution, plus claim -9..12, eller -21..21 i lektion 05-04, eller -40..40 i lektion 05-05; varier rigtige og forkerte påstande',
     linearKind:'samme værdier som linearSolution, plus degree 1 eller 2; varier førstegrads- og andengradsligninger',
     linearBalance:'samme værdier som linearSolution, plus operation add/subtract/multiply/divide og amount; i 05-03 amount 1..5, ellers den modsatte operation til b eller a. Ved divide skal højresiden være delelig med amount'
   };
@@ -533,7 +533,7 @@ function instruction(lesson) {
     'HF-MAT-C-05-03':'Udfør samme operation på begge sider. Ved division må divisor aldrig være nul. Vælg kun delelige tal ved opgaver med division.',
     'HF-MAT-C-05-04':'Brug kun a=1 og b forskellig fra nul. Ved linearBalance: er b positiv, træk b fra; er b negativ, læg |b| til. amount er |b|. Variér begge fortegn.',
     'HF-MAT-C-05-05':'Brug a=2..6, b=0, form product eller quotient. Ved product er ligningen ax=c og linearBalance dividerer med a; ved quotient er den x ÷ a=c og linearBalance ganger med a. amount=a. Ved quotient skal root være delelig med a og kan være op til 36, som i x ÷ 3 = 8 med root 24. Variér begge former.',
-    'HF-MAT-C-05-06':'Brug a=2..6 og b forskellig fra nul, form standard. Løs i to trin: fjern b på begge sider, divider derefter med a. Ved linearBalance bruges add/subtract med amount=|b|.'
+    'HF-MAT-C-05-06':'Hvert af de 12 tasks skal have a=2..6, b fra -9..-1 eller 1..9 (ALDRIG 0), root -6..9 og form standard eller udelad form. De første OTTE tasks skal have OTTE forskellige kombinationer af (a,b,root); genbrug aldrig samme ligning til forskellige typer. Løs i to trin: fjern b på begge sider, divider derefter med a. Ved linearBalance skal operation være subtract når b>0 og add når b<0, og amount=|b|. Kontrollér disse krav for ALLE 12 tasks før du svarer.'
   };
   const example=type=>{
     if(lesson.id==='HF-MAT-C-05-01'&&type==='linearParts') return {a:1,b:3,root:4,target:'left'};
@@ -568,12 +568,34 @@ function plannedItems(lesson,raw,variants) {
     try { return {...compose(lesson.id,task,slot,variants[slot]),planVersion:PLAN_VERSION,planFocus:plan[slot].focus.trim()}; }
     catch(error) { fail(`Opgave ${slot+1}: ${error.message}; data ${JSON.stringify(task?.values).slice(0,150)}`); }
   });
-  if (new Set(items.map(item=>`${item.objective}:${JSON.stringify(item.values)}`)).size!==12) fail('Qwen gentog en opgave');
   if(lesson.id.startsWith('HF-MAT-C-05-')) {
+    if(lesson.id==='HF-MAT-C-05-06') {
+      const seen=new Set();let repaired=0;
+      for(let slot=0;slot<8;slot++) {
+        const old=items[slot];
+        const key=item=>`${item.values.a}:${item.values.b}:${item.values.root}:${item.values.degree||1}:${item.values.form||'standard'}`;
+        if(!seen.has(key(old))) {seen.add(key(old));continue;}
+        if(++repaired>2) fail('Qwen gentog for mange ligninger i øveopgaverne');
+        let replacement;
+        for(const offset of [1,-1,2,-2,3,-3,4,-4]) {
+          const values={...old.values,root:old.values.root+offset};
+          if(old.objective==='linearClaim') values.claim+=offset;
+          try {
+            const candidate=compose(lesson.id,{type:old.objective,title:'Løs ligningen',values},old.slot,old.variant);
+            if(!seen.has(key(candidate))&&(old.objective!=='linearClaim'||candidate.answer===old.answer)) {
+              replacement={...candidate,planVersion:old.planVersion,planFocus:old.planFocus,adjustedValues:true};break;
+            }
+          } catch { /* Try another small, checked change. */ }
+        }
+        if(!replacement) fail('En gentaget ligning kunne ikke erstattes sikkert');
+        items[slot]=replacement;seen.add(key(replacement));
+      }
+    }
     const equations=items.slice(0,8).map(item=>`${item.values.a}:${item.values.b}:${item.values.root}:${item.values.degree||1}:${item.values.form||'standard'}`);
     if(new Set(equations).size!==equations.length) fail('Qwen gentog den samme ligning i flere øveopgaver; brug nye a, b eller root for hvert trin');
     if(lesson.id==='HF-MAT-C-05-05'&&new Set(items.slice(0,8).map(item=>item.values.form)).size<2) fail('Brug både multiplikation og division i ligningsopgaverne');
   }
+  if (new Set(items.map(item=>`${item.objective}:${JSON.stringify(item.values)}`)).size!==12) fail('Qwen gentog en opgave');
   const comparisons=items.filter(item=>item.objective==='compare');
   if (comparisons.length>=3&&new Set(comparisons.map(item=>item.answer)).size===1) {
     for (const index of [1,3]) {
@@ -637,7 +659,7 @@ function plannedItems(lesson,raw,variants) {
       else if(kind==='reduceClaim') {values.claimCoefficient=values.first+values.second;const actual=values.loose+values.change;values.claimConstant=actual+(old.answer==='Ja'?(actual===17?-1:1):0);}
       else if(kind==='transformClaim') {const exact=polynomial.parse(algebraTransform.compose(lesson.id,'transformExpression',values).answer);values.claimX2=exact[2];values.claimX=exact[1];values.claimConstant=exact[0]+(old.answer==='Ja'?(exact[0]===30?-1:1):0);}
       else if(kind==='substituteClaim') {const exact=values.square*values.at*values.at+values.linear*values.at+values.constant;values.claim=exact+(old.answer==='Ja'?(exact===200?-1:1):0);}
-      else if(kind==='linearClaim') values.claim=old.answer==='Ja'?(values.root===12?11:values.root+1):values.root;
+      else if(kind==='linearClaim') values.claim=old.answer==='Ja'?(values.root===(lesson.id==='HF-MAT-C-05-04'?20:12)?values.root-1:values.root+1):values.root;
       else values.degree=old.answer==='Ja'?2:1;
       const adjusted=compose(lesson.id,{type:kind,title:old.title,values},old.slot,old.variant);
       return {...adjusted,planVersion:PLAN_VERSION,planFocus:old.planFocus};

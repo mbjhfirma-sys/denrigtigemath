@@ -7,7 +7,9 @@ const substituted=(a,b,x)=>`${a} × (${shown(x)})${b===0?'':` ${b<0?'−':'+'} $
 function compose(lessonId,type,v) {
   const {a,b,root}=v;
   const form=v.form||'standard';
-  if(!integer(a,1,6)||!integer(b,-9,9)||!integer(root,form==='quotient'?-36:-6,form==='quotient'?36:9)) throw new Error('Invalid linear equation values');
+  const rootMin=form==='quotient'?-36:lessonId==='HF-MAT-C-05-04'?-20:-6;
+  const rootMax=form==='quotient'?36:lessonId==='HF-MAT-C-05-04'?20:9;
+  if(!integer(a,1,6)||!integer(b,-9,9)||!integer(root,rootMin,rootMax)) throw new Error('Invalid linear equation values');
   if(lessonId==='HF-MAT-C-05-04'&&(a!==1||b===0||form!=='standard')||
      lessonId==='HF-MAT-C-05-05'&&(a<2||b!==0||!['product','quotient'].includes(form)||form==='quotient'&&root%a!==0)||
      lessonId==='HF-MAT-C-05-06'&&(a<2||b===0||form!=='standard')||
@@ -37,7 +39,9 @@ function compose(lessonId,type,v) {
   if(type==='linearSolution') return {prompt:`Hvilken værdi af x gør ligningen ${display} sand?`,answer:String(root),input:'number',visual,
     hint:'Find det tal, der får venstresiden til at være lig med højresiden. Kontrollér ved indsættelse.',solution};
   if(type==='linearClaim') {
-    if(!integer(v.claim,lessonId==='HF-MAT-C-05-05'?-40:-9,lessonId==='HF-MAT-C-05-05'?40:12)) throw new Error('Invalid claimed solution');
+    const claimMin=lessonId==='HF-MAT-C-05-05'?-40:lessonId==='HF-MAT-C-05-04'?-21:-9;
+    const claimMax=lessonId==='HF-MAT-C-05-05'?40:lessonId==='HF-MAT-C-05-04'?21:12;
+    if(!integer(v.claim,claimMin,claimMax)) throw new Error('Invalid claimed solution');
     const left=form==='quotient'?v.claim/a:a*v.claim+b,answer=v.claim===root?'Ja':'Nej';
     return {prompt:`En elev siger, at x = ${shown(v.claim)} er en løsning til ${display}. Har eleven ret?`,answer,input:'choice',options:['Ja','Nej'],visual,
       hint:'Sæt elevens tal ind for x. En løsning skal gøre begge sider lige store.',

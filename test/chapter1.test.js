@@ -235,6 +235,8 @@ test('equation retries preserve the same mathematical goal during a Qwen outage'
 test('one and two step equations use the inverse operation and check both forms',()=>{
   const task=(id,type,values)=>chapter.compose(id,{type,title:'Løs ligningen',values},0,0);
   assert.equal(task('HF-MAT-C-05-04','linearSolution',{a:1,b:5,root:7}).answer,'7');
+  assert.equal(task('HF-MAT-C-05-04','linearBalance',{a:1,b:-4,root:14,operation:'add',amount:4}).answer,'14');
+  assert.throws(()=>task('HF-MAT-C-05-04','linearSolution',{a:1,b:-4,root:21}),/Invalid linear/);
   assert.equal(task('HF-MAT-C-05-04','linearBalance',{a:1,b:-4,root:10-2,operation:'add',amount:4}).answer,'8');
   assert.throws(()=>task('HF-MAT-C-05-04','linearSolution',{a:2,b:5,root:7}),/does not match/);
   assert.equal(task('HF-MAT-C-05-05','linearBalance',{a:4,b:0,root:5,form:'product',operation:'divide',amount:4}).answer,'5');
@@ -269,6 +271,21 @@ test('three calculation lessons accept varied Qwen plans with independent soluti
     assert(items.slice(10).every(item=>item.objective==='linearSolution'));
     assert.notEqual(items[8].answer,items[9].answer);
   }
+});
+test('a few repeated two-step equations are replaced with checked values',()=>{
+  const id='HF-MAT-C-05-06';
+  const kinds=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  const tasks=kinds.map((type,i)=>({type,title:`Ligning ${i+1}`,values:{a:2+i%4,b:i%2?3:-4,root:i%8-2,
+    ...(type==='linearBalance'?{operation:i%2?'subtract':'add',amount:i%2?3:4}:{}),
+    ...(type==='linearClaim'?{claim:i%8-2}:{} )}}));
+  tasks[3].values={...tasks[0].values};
+  const plan=tasks.map((task,i)=>({type:task.type,focus:`Undersøg ligningens deltrin ${i+1}`}));
+  const result=chapter.plannedItems(engine.lessonDetail(id),{tasks,plan},Array(12).fill(0));
+  assert.equal(result[3].adjustedValues,true);
+  assert.equal(result[3].title,'Løs ligningen');
+  assert.equal(result[3].answer,String(result[3].values.a*result[3].values.root));
+  assert.equal(new Set(result.slice(0,8).map(x=>`${x.values.a}:${x.values.b}:${x.values.root}`)).size,8);
+  chapter.validate(result[3]);
 });
 test('a wrong multiplication or division answer gets a new problem in the same form',async()=>{
   const lessonId='HF-MAT-C-05-05';
