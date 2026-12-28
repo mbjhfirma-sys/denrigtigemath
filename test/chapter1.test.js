@@ -78,6 +78,96 @@ test('symbolic algebra replacements keep the same target during a Qwen outage',a
     }
   } finally {process.env.qwen_apikey=key;}
 });
+test('three bracket lessons derive expansions and reject a missing product',()=>{
+  const examples=[
+    ['HF-MAT-C-04-04',{factor:3,coefficient:1,constant:2},'3x + 6'],
+    ['HF-MAT-C-04-05',{leading:5,inside:2,constant:-3},'3x + 3'],
+    ['HF-MAT-C-04-06',{left:2,right:3},'x² + 5x + 6']
+  ];
+  for(const [lessonId,values,answer] of examples) {
+    const task=chapter.compose(lessonId,{type:'transformExpression',title:'Omskriv udtrykket',values},0,0);
+    assert.equal(task.answer,answer);
+    assert(engine.grade(task,answer.replace('²','^2')));
+    assert(!engine.grade(task,answer+' + 1'));
+    assert.equal(task.answerRule,'polynomial');
+  }
+  const negative=chapter.compose('HF-MAT-C-04-04',{type:'transformExpression',title:'Gang negativt ind',values:{factor:-2,coefficient:3,constant:-4}},0,0);
+  assert.equal(negative.answer,'−6x + 8');
+  const binomial=chapter.compose('HF-MAT-C-04-06',{type:'transformPart',title:'Find koefficienten',values:{left:-2,right:4,target:'x'}},1,0);
+  assert.equal(binomial.answer,'2');
+});
+
+test('parenthesis lessons accept complete varied plans with checked claims',()=>{
+  const kinds=['transformExpression','transformPart','transformValue','transformClaim'];
+  for(const lessonId of ['HF-MAT-C-04-04','HF-MAT-C-04-05','HF-MAT-C-04-06']) {
+    const sequence=[...kinds,...kinds,kinds[3],kinds[3],kinds[0],kinds[0]];
+    const tasks=sequence.map((type,i)=>{
+      const values=lessonId.endsWith('04')?{factor:i%2?-2:3,coefficient:1+i%4,constant:i%3===0?-2:1+Math.floor(i/4)%4}:lessonId.endsWith('05')?{leading:2+i%7,inside:1+i%6,constant:i%2?-3:2}:{left:i%2?-2:2+Math.floor(i/2)%4,right:i%3?-3:3};
+      if(type==='transformPart') values.target=lessonId.endsWith('06')&&i===5?'x2':i%2?'x':'constant';
+      if(type==='transformValue') values.at=i%5-2;
+      if(type==='transformClaim') {const actual=polynomial.parse(require('../algebra-transform').compose(lessonId,'transformExpression',values).answer);values.claimX2=actual[2];values.claimX=actual[1];values.claimConstant=actual[0]+(i===9?0:1);}
+      return {type,title:`Parentesopgave ${i+1}`,values};
+    });
+    const raw={tasks,plan:tasks.map((task,i)=>({type:task.type,focus:`Undersøg ${task.type} ved omskrivning ${i+1}`}))};
+    const items=chapter.plannedItems(engine.lessonDetail(lessonId),raw,Array(12).fill(0));
+    assert.equal(items.length,12);
+    assert.notEqual(items[8].answer,items[9].answer);
+    assert(items.slice(10).every(item=>item.answerRule==='polynomial'));
+  }
+});
+test('parenthesis lessons replace a wrong symbolic answer with the same sign skill',async()=>{
+  const examples=[
+    ['HF-MAT-C-04-04',{factor:-2,coefficient:3,constant:-4}],
+    ['HF-MAT-C-04-05',{leading:5,inside:2,constant:-3}],
+    ['HF-MAT-C-04-06',{left:-2,right:3}]
+  ];
+  const key=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    for(const [lessonId,values] of examples) {
+      const first=chapter.compose(lessonId,{type:'transformExpression',title:'Omskriv udtrykket',values},0,0);
+      await storage.addExercise(first);
+      await chapter.ensureReplacement(engine.lessonDetail(lessonId),0,'transformExpression',first.id);
+      const next=await chapter.pick(lessonId,0,[first.id],'test');
+      assert(next);
+      assert.notEqual(next.answer,first.answer);
+      if(values.factor) assert.equal(Math.sign(next.values.factor),Math.sign(values.factor));
+      if(values.left) assert.equal(Math.sign(next.values.left),Math.sign(values.left));
+      if(values.constant) assert.equal(Math.sign(next.values.constant),Math.sign(values.constant));
+    }
+  } finally {process.env.qwen_apikey=key;}
+});
+test('substitution lesson keeps parentheses around negative values and checks every term',()=>{
+  const lessonId='HF-MAT-C-04-07',values={square:2,linear:3,constant:-4,at:-2};
+  const task=chapter.compose(lessonId,{type:'substituteValue',title:'Indsæt tallet',values},0,0);
+  assert.equal(task.answer,'-2');
+  assert.match(task.solution,/\(-2\)²/);
+  assert.equal(chapter.compose(lessonId,{type:'substituteTerm',title:'Beregn kvadratleddet',values:{...values,target:'square'}},1,0).answer,'8');
+  assert.equal(chapter.compose(lessonId,{type:'substituteTerm',title:'Beregn x-leddet',values:{...values,target:'linear'}},2,0).answer,'-6');
+  assert.equal(chapter.compose(lessonId,{type:'substituteClaim',title:'Kontrollér resultatet',values:{...values,claim:10}},8,0).answer,'Nej');
+  const negative=chapter.compose(lessonId,{type:'substituteTerm',title:'Beregn kvadratleddet',values:{square:-1,linear:4,constant:2,at:-3,target:'square'}},1,0);
+  assert.match(negative.prompt,/−x²/);
+  assert.doesNotMatch(negative.prompt,/−1x²|-1x²/);
+});
+
+test('substitution lesson accepts a varied full plan and replaces negative-value tasks',async()=>{
+  const lessonId='HF-MAT-C-04-07',sequence=['substituteValue','substituteTerm','substituteClaim','substituteValue','substituteTerm','substituteClaim','substituteValue','substituteTerm','substituteClaim','substituteClaim','substituteValue','substituteValue'];
+  const tasks=sequence.map((type,i)=>{const values={square:i%2?-1:2,linear:1+i%5,constant:-4+i%7,at:i%2?-2:3};if(type==='substituteTerm')values.target=i===1?'square':'linear';if(type==='substituteClaim'){const actual=values.square*values.at*values.at+values.linear*values.at+values.constant;values.claim=actual+(i===9?0:1);}return {type,title:`Indsættelse ${i+1}`,values};});
+  const raw={tasks,plan:tasks.map((task,i)=>({type:task.type,focus:`Undersøg ${task.type} ved indsættelse ${i+1}`}))};
+  const items=chapter.plannedItems(engine.lessonDetail(lessonId),raw,Array(12).fill(0));
+  assert.notEqual(items[8].answer,items[9].answer);
+  assert(items.slice(10).every(item=>item.input==='number'));
+  const first=chapter.compose(lessonId,{type:'substituteValue',title:'Indsæt tallet',values:{square:2,linear:3,constant:-4,at:-2}},0,0);
+  await storage.addExercise(first);
+  const key=process.env.qwen_apikey;
+  try {process.env.qwen_apikey='';await chapter.ensureReplacement(engine.lessonDetail(lessonId),0,'substituteValue',first.id);const next=await chapter.pick(lessonId,0,[first.id],'test');assert(next);assert.equal(Math.sign(next.values.at),-1);} finally {process.env.qwen_apikey=key;}
+});
+test('all seven algebra lessons are ready in the curriculum without opening later chapters',()=>{
+  const chapterFour=engine.curriculum.chapters.find(chapter=>chapter.id==='HF-MAT-C-04');
+  assert.equal(chapterFour.lessons.length,7);
+  assert(chapterFour.lessons.every(lesson=>chapter.ids.includes(lesson.id)));
+  assert(!chapter.ids.includes('HF-MAT-C-05-01'));
+});
 
 test('chapter answers come from checked values and reject mismatched content',()=>{
   const id='HF-MAT-C-01-01';
