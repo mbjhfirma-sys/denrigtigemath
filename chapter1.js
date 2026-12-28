@@ -632,9 +632,20 @@ async function ensureReasoning(lesson) {
   try { await task; } finally { pending.delete(key); }
 }
 async function generatePlanned(lesson,variants) {
-  const raw=await request(instruction(lesson),7500);
-  if (process.env.MATHHUB_CAPTURE_CANDIDATE==='1') require('node:fs').writeFileSync(`scratch/${lesson.id}-planned-response.json`,JSON.stringify(raw,null,2));
-  return plannedItems(lesson,raw,variants);
+  const prompt=instruction(lesson);
+  let issue;
+  for(let attempt=0;attempt<2;attempt++) {
+    let raw;
+    try {
+      raw=await request(attempt?`${prompt}\nDit forrige svar blev afvist: ${issue}. Ret planen og alle 12 opgaver. Returnér kun komplet JSON.`:prompt,7500);
+      const items=plannedItems(lesson,raw,variants);
+      if (process.env.MATHHUB_CAPTURE_CANDIDATE==='1') require('node:fs').writeFileSync(`scratch/${lesson.id}-planned-response.json`,JSON.stringify(raw,null,2));
+      return items;
+    } catch(error) {
+      if((!raw&&!(error instanceof SyntaxError))||attempt) throw error;
+      issue=String(error.message).slice(0,240);
+    }
+  }
 }
 async function ensureLesson(lesson) {
   if (!ids.includes(lesson.id)) fail('Unknown chapter lesson');

@@ -311,6 +311,26 @@ test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',a
     assert.equal(calls,2);
   } finally {global.fetch=original;}
 });
+test('one invalid Qwen plan is repaired before any of its exercises are stored',async()=>{
+  const lessonId='HF-MAT-C-03-07';
+  const kinds=['scientificCoefficient','scientificExponent','scientificValue','scientificClaim','scientificCoefficient','scientificExponent','scientificValue','scientificClaim','scientificClaim','scientificClaim','scientificValue','scientificValue'];
+  const tasks=kinds.map((type,i)=>({type,title:`Tierpotens ${i+1}`,values:{mantissa:`${2+i%7},${i%9+1}`,exponent:i%2?-(i%5+1):i%5+1,...(type==='scientificClaim'?{claimExponent:i===9?-(i%5+1):0}:{})}}));
+  const plan=tasks.map((task,i)=>({type:task.type,focus:`Undersøg tierpotensen i situation ${i+1}`}));
+  const original=global.fetch;
+  let calls=0;
+  try {
+    global.fetch=async (_url,options)=>{
+      calls++;
+      if(calls===2) assert.match(JSON.parse(options.body).messages[0].content,/forrige svar blev afvist/);
+      const content=JSON.stringify(calls===1?{plan:[],tasks:[]}:{plan,tasks});
+      return {ok:true,status:200,json:async()=>({choices:[{message:{content}}],usage:{prompt_tokens:100,completion_tokens:100,total_tokens:200}})};
+    };
+    await chapter.ensureLesson(engine.lessonDetail(lessonId));
+    assert.equal(calls,2);
+    assert.equal((await storage.slotVariants(lessonId,0)).length,1);
+    assert.equal((await storage.slotVariants(lessonId,11)).length,1);
+  } finally {global.fetch=original;}
+});
 test('the chapter rejects repetitive plans before storing exercises',()=>{
   const lesson=engine.lessonDetail('HF-MAT-C-01-01');
   const plan=Array.from({length:12},(_,i)=>({type:i<8?'classify':i<10?'compare':'classify',focus:`Undersøg tal ${i}`}));
