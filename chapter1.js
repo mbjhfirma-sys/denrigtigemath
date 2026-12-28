@@ -2,7 +2,9 @@
 const storage = require('./storage');
 const math = require('./math-expression');
 const roots = require('./roots');
-const ids = [...Array.from({length:7},(_,i)=>`HF-MAT-C-01-0${i+1}`),'HF-MAT-C-03-01','HF-MAT-C-03-02','HF-MAT-C-03-03','HF-MAT-C-03-04','HF-MAT-C-03-05'];
+const equations = require('./equations');
+const scientific = require('./scientific');
+const ids = [...Array.from({length:7},(_,i)=>`HF-MAT-C-01-0${i+1}`),...Array.from({length:7},(_,i)=>`HF-MAT-C-03-0${i+1}`)];
 const types = {
   'HF-MAT-C-01-01':['classify','compare'],
   'HF-MAT-C-01-02':['compare','calculate'],
@@ -15,7 +17,9 @@ const types = {
   'HF-MAT-C-03-02':['powerRule','calculate','claim'],
   'HF-MAT-C-03-03':['reciprocal','calculate','claim'],
   'HF-MAT-C-03-04':['rootExact','rootBounds','rootClaim'],
-  'HF-MAT-C-03-05':['rootExact','rootBounds','rootClaim']
+  'HF-MAT-C-03-05':['rootExact','rootBounds','rootClaim'],
+  'HF-MAT-C-03-06':['powerEquation','isolatePower','equationClaim'],
+  'HF-MAT-C-03-07':['scientificCoefficient','scientificExponent','scientificValue','scientificClaim']
 };
 const independentType = {
   'HF-MAT-C-01-01':'classify','HF-MAT-C-01-02':'calculate',
@@ -23,7 +27,8 @@ const independentType = {
   'HF-MAT-C-01-05':'calculate','HF-MAT-C-01-06':'convert',
   'HF-MAT-C-01-07':'round','HF-MAT-C-03-01':'calculate',
   'HF-MAT-C-03-02':'powerRule','HF-MAT-C-03-03':'calculate',
-  'HF-MAT-C-03-04':'rootExact','HF-MAT-C-03-05':'rootExact'
+  'HF-MAT-C-03-04':'rootExact','HF-MAT-C-03-05':'rootExact',
+  'HF-MAT-C-03-06':'powerEquation','HF-MAT-C-03-07':'scientificValue'
 };
 const typeExamples = {
   classify:{type:'classify',title:'Vælg talmængde',values:{value:'√2'}},
@@ -37,7 +42,14 @@ const typeExamples = {
   reciprocal:{type:'reciprocal',title:'Find den reciprokke værdi',values:{base:2,exponent:-3,target:'denominator'}},
   rootExact:{type:'rootExact',title:'Beregn roden',values:{degree:2,radicand:25}},
   rootBounds:{type:'rootBounds',title:'Indkreds roden',values:{degree:2,radicand:20,target:'lower'}},
-  rootClaim:{type:'rootClaim',title:'Kontrollér en rod',values:{degree:2,radicand:25,claim:-5}}
+  rootClaim:{type:'rootClaim',title:'Kontrollér en rod',values:{degree:2,radicand:25,claim:-5}},
+  powerEquation:{type:'powerEquation',title:'Løs potensligningen',values:{degree:2,coefficient:2,offset:3,radicand:16,target:'positive'}},
+  isolatePower:{type:'isolatePower',title:'Isolér potensen',values:{degree:2,coefficient:2,offset:3,radicand:16}},
+  equationClaim:{type:'equationClaim',title:'Kontrollér løsningen',values:{degree:2,coefficient:2,offset:3,radicand:16,claim:-4}},
+  scientificCoefficient:{type:'scientificCoefficient',title:'Find tallet foran tierpotensen',values:{mantissa:'3,6',exponent:6}},
+  scientificExponent:{type:'scientificExponent',title:'Find eksponenten',values:{mantissa:'3,6',exponent:6}},
+  scientificValue:{type:'scientificValue',title:'Skriv som decimaltal',values:{mantissa:'7,2',exponent:-4}},
+  scientificClaim:{type:'scientificClaim',title:'Kontrollér tierpotensen',values:{mantissa:'7,2',exponent:-4,claimExponent:4}}
 };
 const pending = new Map();
 const PLAN_VERSION = 5;
@@ -77,6 +89,11 @@ function reasonParts(lessonId,base) {
     const correct=explanation(base);
     return {prompt:`Hvorfor er påstanden om ${v.degree===2?'kvadratroden':v.degree===3?'kubikroden':'fjerderoden'} af ${shown(v.radicand)} ${base.answer==='Ja'?'rigtig':'forkert'}?`,
       options:[correct,'Rodtegnet betyder altid, at tallet under roden divideres med rodens orden.','Alle rødder har både en positiv og en negativ værdi.'],answer:correct};
+  }
+  if (base.objective==='equationClaim'||base.objective==='scientificClaim') {
+    const correct=explanation(base);
+    return {prompt:base.objective==='equationClaim'?'Hvordan kontrollerer du elevens løsning i den oprindelige ligning?':'Hvordan kontrollerer du elevens videnskabelige notation?',
+      options:[correct,'Man kan nøjes med at se på fortegnet og behøver ikke indsætte eller beregne værdien.','Alle forslag med en potens er rigtige, hvis tallet foran potensen er større end nul.'],answer:correct};
   }
   if (base.objective==='compare') {
     const left=shown(v.left),right=shown(v.right),relation=base.answer;
@@ -136,7 +153,7 @@ function compose(lessonId, raw, slot, variant) {
   if (!(types[lessonId].includes(type)||(type==='reason'&&[8,9].includes(slot)))||title.length<3||title.length>70||/[<>]/.test(title)||(slot>=10&&type==='claim')) fail('Invalid activity');
   let prompt,answer,input,options,visual,hint,solution;
   if (type==='reason') {
-    if (!['compare','calculate','claim','rootClaim'].includes(v.baseType)||!v.baseValues||typeof v.baseValues!=='object') fail('Invalid reasoning source');
+    if (!['compare','calculate','claim','rootClaim','equationClaim','scientificClaim'].includes(v.baseType)||!v.baseValues||typeof v.baseValues!=='object') fail('Invalid reasoning source');
     const base=compose(lessonId,{type:v.baseType,title:'Matematisk grundopgave',values:{...v.baseValues}},slot,variant);
     v.baseValues=base.values;
     ({prompt,answer,options}=reasonParts(lessonId,base));
@@ -155,6 +172,10 @@ function compose(lessonId, raw, slot, variant) {
     ({prompt,answer,input,visual,hint,solution}=composeReciprocal(v));
   } else if (['rootExact','rootBounds','rootClaim'].includes(type)) {
     ({prompt,answer,input,options,visual,hint,solution}=roots.compose(lessonId,type,v));
+  } else if (['powerEquation','isolatePower','equationClaim'].includes(type)) {
+    ({prompt,answer,input,options,visual,hint,solution}=equations.compose(type,v));
+  } else if (['scientificCoefficient','scientificExponent','scientificValue','scientificClaim'].includes(type)) {
+    ({prompt,answer,input,options,visual,hint,solution}=scientific.compose(type,v));
   } else if (type==='classify') {
     const value=normalizedNumber(v.value);v.value=value;answer=classify(value);input='choice';options=['Naturligt tal','Helt tal','Rationalt tal','Irrationalt tal'];
     prompt=`Hvilken er den mindste talmængde, som ${shown(value)} hører til?`;
@@ -221,6 +242,13 @@ function studentTitle(exercise) {
     rootExact:'Beregn roden',
     rootBounds:'Indkreds roden',
     rootClaim:'Kontrollér roden',
+    powerEquation:'Løs potensligningen',
+    isolatePower:'Isolér potensen',
+    equationClaim:'Kontrollér løsningen',
+    scientificCoefficient:'Find koefficienten',
+    scientificExponent:'Find eksponenten',
+    scientificValue:'Skriv som decimaltal',
+    scientificClaim:'Kontrollér tierpotensen',
     reason:'Forstå metoden'
   }[exercise.objective]||exercise.title;
 }
@@ -241,6 +269,7 @@ function explanation(exercise) {
   if (exercise.objective==='powerRule') return exercise.solution;
   if (exercise.objective==='reciprocal') return exercise.solution;
   if (['rootExact','rootBounds','rootClaim'].includes(exercise.objective)) return exercise.solution;
+  if (['powerEquation','isolatePower','equationClaim','scientificCoefficient','scientificExponent','scientificValue','scientificClaim'].includes(exercise.objective)) return exercise.solution;
   if (exercise.objective==='powerParts') return `${v.base}^${v.exponent} betyder ${Array(v.exponent).fill(v.base).join(' × ')} = ${v.base**v.exponent}. Grundtallet er ${v.base}; eksponenten er ${v.exponent}.`;
   if (exercise.objective==='classify') {
     const value=shown(v.value);
@@ -331,6 +360,8 @@ async function pick(lessonId,slot,seen,studentId) {
   const sameDetail=item=>{
     if (retryType==='round') return item.values.places===last.values.places;
     if (['rootExact','rootBounds','rootClaim'].includes(retryType)) return item.values.degree===last.values.degree&&(retryType!=='rootBounds'||item.values.target===last.values.target)&&(retryType!=='rootClaim'||(item.values.radicand<0&&item.values.degree%2===0)===(last.values.radicand<0&&last.values.degree%2===0));
+    if (['powerEquation','isolatePower','equationClaim'].includes(retryType)) return item.values.degree===last.values.degree&&(retryType!=='powerEquation'||item.values.target===last.values.target)&&(retryType!=='equationClaim'||(item.values.degree===2&&item.values.radicand<0)===(last.values.degree===2&&last.values.radicand<0));
+    if (retryType?.startsWith('scientific')) return Math.sign(item.values.exponent)===Math.sign(last.values.exponent);
     if (['powerParts','convert','powerRule','reciprocal'].includes(retryType)) return item.values.target===last.values.target&&(retryType!=='powerRule'||item.values.operation===last.values.operation)&&(retryType!=='reciprocal'||(item.values.exponent===0)===(last.values.exponent===0));
     return true;
   };
@@ -346,7 +377,42 @@ async function pick(lessonId,slot,seen,studentId) {
   return unseen[hash%unseen.length];
 }
 function instruction(lesson) {
-  return `Du er en dansk matematikunderviser. LAV FØRST en pædagogisk plan for 12 opgaver, og skriv DEREFTER opgaver der følger planen. Lektion: "${lesson.title}" i HF Matematik C. Manuskript: ${lesson.manuscript.slice(0,1600)}. Læringsmål: ${lesson.objectives}. Returnér KUN JSON som {"plan":[12 objekter med type og focus],"tasks":[12 objekter med type,title,values]}. Begge arrays skal have samme rækkefølge og type på hvert indeks. Focus er en konkret matematisk delfærdighed på dansk (5-90 tegn), ikke en generisk tekst som "beregn". Tilladte typer: ${types[lesson.id].join(', ')}. Position 0-7 er træning: hver tilladt type mindst ${types[lesson.id].length===2?3:2} gange; højst to ens typer i træk; mindst fem forskellige focus. Position 8-9 undersøger forståelse og bruger type ${types[lesson.id].at(-1)}. Position 10-11 er nye selvstændige opgaver med type ${independentType[lesson.id]}. Vælg forskellige matematiske værdier og varier fortegn, repræsentation og sværhedsgrad uden at gå ud over manuskriptet. Kontrakter: classify values={"value":"-3"} eller "3/4", "0,75", "√2", "√9"; compare values={"left":"-4","right":"-2"} eller "√3"; calculate values={"expression":"(2+3)*4"}; claim values={"expression":"2+3*4","claim":"20"}; convert values={"numerator":1,"denominator":4,"target":"percent" eller "decimal"}, nævner kun 2,4,5,8,10 og 0<tæller<nævner; round values={"value":"7,468","places":2}, positivt tal med 2-4 decimaler og places 0-2; powerParts values={"base":2,"exponent":3,"target":"base" eller "exponent" eller "value"}, grundtal 2-6 og eksponent 2-4; powerRule values={"base":2,"exponentA":3,"exponentB":2,"operation":"multiply" eller "divide" eller "nested","target":"exponent" eller "value"}, base 2-4, exponentA 1-4, exponentB 1-3, resultatets eksponent 1-6; reciprocal values={"base":2,"exponent":-3,"target":"value" eller "denominator"}, base 2-6, exponent -3 til 0, denominator kun ved negativ eksponent. Lektion 03-02: calculate/claim expression kun 2^3*2^2, 2^4/2^2, (2^3)^2, (2*3)^2 eller (2/3)^2; claim må også bruge (2+3)^2 til at kontrollere en forkert regel. Lektion 03-03: calculate/claim expression kun 2^0, 2^-3 eller (-2)^-3; claim kan være en brøk som 1/8 eller en forkert påstand som -1/8. Ved rødder: rootExact values={"degree":2,"radicand":25}, radicand skal være en eksakt hel rod. rootBounds values={"degree":2,"radicand":20,"target":"lower" eller "upper"}, positivt radicand uden heltalsrod. rootClaim values={"degree":2,"radicand":25,"claim":-5}, brug kun perfekte potenser eller negative tal under lige rod for at undersøge manglende reel værdi; mindst én sand og én falsk påstand på position 8-9. Lektion 03-04 bruger kun degree 2 og radicand 0-100 ved eksakt rod, også ikke-perfekte tal ved grænser. Lektion 03-05 bruger degree 3 eller 4; negative radicander kun ved degree 3, bortset fra falske påstande om lige rødder af negative tal. Brug små tal og gyldige regneudtryk. For talmængder: naturlige tal 1,2,..., nul er helt tal. Skriv ikke facit, spørgsmål, SVG eller kode: appen beregner facit og tegner figurer. Kun JSON.`;
+  const contracts={
+    classify:'value er et heltal, en simpel brøk, et decimaltal, π eller √2/√3/√9; naturlige tal starter ved 1',
+    compare:'left og right er små hele tal, brøker eller enkle kvadratrødder',
+    calculate:'expression er et kort regneudtryk med små tal',
+    claim:'expression er et kort regneudtryk; claim er elevens foreslåede tal',
+    convert:'numerator 1..denominator-1, denominator er 2,4,5,8 eller 10, target decimal eller percent',
+    round:'value er et positivt decimaltal med 2-4 decimaler; places er 0,1 eller 2',
+    powerParts:'base 2-6, exponent 2-4, target base, exponent eller value',
+    powerRule:'base 2-4, exponentA 1-4, exponentB 1-3, operation multiply/divide/nested, target exponent/value; sluteksponenten 1-6',
+    reciprocal:'base 2-6, exponent -3..0, target value/denominator; denominator kun ved negativ eksponent',
+    rootExact:'degree 2/3/4, radicand har en eksakt hel rod',
+    rootBounds:'degree 2/3, radicand er positivt uden heltalsrod, target lower eller upper',
+    rootClaim:'degree 2/3/4, radicand er en perfekt potens eller negativt under en lige rod, claim er et heltal -10..10',
+    powerEquation:'degree 2/3, coefficient 1..4, offset -10..10, radicand er et perfekt kvadrat 1,4,9,16,25,36 eller et kubiktal -125..125; degree 2 må også bruge -1..-10 for ingen reelle løsninger; target positive/negative/count ved degree 2 og only/count ved degree 3; ved negativt kvadrattal kun count',
+    isolatePower:'samme values som powerEquation uden target',
+    equationClaim:'samme values som isolatePower, plus claim som heltal -10..10',
+    scientificCoefficient:'mantissa er 1..9,99 med højst to decimaler, exponent er heltal -6..6 uden nul',
+    scientificExponent:'samme values som scientificCoefficient',
+    scientificValue:'samme values som scientificCoefficient',
+    scientificClaim:'samme values som scientificCoefficient, plus claimExponent -6..6'
+  };
+  const special={
+    'HF-MAT-C-03-02':'calculate/claim expression kun 2^3*2^2, 2^4/2^2, (2^3)^2, (2*3)^2 eller (2/3)^2; claim må også bruge (2+3)^2',
+    'HF-MAT-C-03-03':'calculate/claim expression kun 2^0, 2^-3 eller (-2)^-3; claim kan være 1/8 eller en forkert påstand som -1/8',
+    'HF-MAT-C-03-04':'degree er altid 2; rootExact radicand 0..100; rootBounds positive ikke-perfekte tal; skeln mellem rodtegnet og ligningen x²=a',
+    'HF-MAT-C-03-05':'degree er 3 eller 4; rootBounds bruger kun 3; negative radicander kun ved degree 3, bortset fra falske påstande om lige rødder af negative tal',
+    'HF-MAT-C-03-06':'ved x²=a>0 findes to løsninger; ved x²<0 ingen reelle; ved x³=a én reel',
+    'HF-MAT-C-03-07':'variér positive og negative eksponenter; i videnskabelig notation er 1 ≤ mantissa < 10'
+  };
+  const example=type=>{
+    if (lesson.id==='HF-MAT-C-03-05'&&type==='rootExact') return {degree:3,radicand:27};
+    if (lesson.id==='HF-MAT-C-03-05'&&type==='rootBounds') return {degree:3,radicand:10,target:'lower'};
+    if (lesson.id==='HF-MAT-C-03-05'&&type==='rootClaim') return {degree:4,radicand:81,claim:3};
+    return typeExamples[type].values;
+  };
+  return `Du er en dansk matematikunderviser. Brug kun lektionens manuskript og læringsmål. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,1600)}. Læringsmål: ${lesson.objectives}. Returnér KUN JSON som {"plan":[12 objekter med type og focus],"tasks":[12 objekter med type,title,values]}. Arrays følger samme rækkefølge og type. Focus er en konkret matematisk delfærdighed på dansk, 5-90 tegn; mindst fem forskellige focus. Tilladte typer: ${types[lesson.id].join(', ')}. Værdiformater: ${types[lesson.id].map(type=>`${type}: ${contracts[type]}; eksempel ${JSON.stringify(example(type))}`).join('; ')}. ${special[lesson.id]||''}. Position 0-7: hver type mindst ${types[lesson.id].length===2?3:2} gange, højst to ens typer i træk, og varier tal, fortegn og metode. Position 8-9: type ${types[lesson.id].at(-1)}, to forskellige værdier og én sand og én falsk påstand, når typen er en påstand. Position 10-11: nye selvstændige opgaver med type ${independentType[lesson.id]}. Skriv ikke facit, spørgsmål, SVG eller kode: appen beregner facit og tegner figurer. Kun JSON.`;
 }
 function plannedItems(lesson,raw,variants) {
   if (!Array.isArray(raw?.plan)||raw.plan.length!==12||!Array.isArray(raw.tasks)||raw.tasks.length!==12) fail('Qwen skal levere en plan og præcis 12 opgaver');
@@ -414,6 +480,29 @@ function plannedItems(lesson,raw,variants) {
     const changed=flipRootClaim(items[9])||flipRootClaim(items[8]);
     if (!changed) fail('Forståelsesopgaverne om rødder har for ens svar');
     items[changed.slot]=changed;
+  }
+  for (const kind of ['equationClaim','scientificClaim']) {
+    const claims=items.filter(item=>item.objective===kind);
+    const flip=old=>{
+      const values={...old.values};
+      if (kind==='equationClaim') {
+        const root=roots.root(values.degree,values.radicand);
+        if (root===null) return null;
+        values.claim=old.answer==='Ja'?(root===10?9:root+1):root;
+      } else values.claimExponent=old.answer==='Ja'?(values.exponent===6?5:values.exponent+1):values.exponent;
+      const adjusted=compose(lesson.id,{type:kind,title:old.title,values},old.slot,old.variant);
+      return {...adjusted,planVersion:PLAN_VERSION,planFocus:old.planFocus};
+    };
+    if (claims.length>=3&&new Set(claims.map(item=>item.answer)).size===1) {
+      const old=claims.find(item=>kind!=='equationClaim'||roots.root(item.values.degree,item.values.radicand)!==null);
+      if (!old) fail('Påstandene kan ikke varieres');
+      items[old.slot]=flip(old);
+    }
+    if (items[8].objective===kind&&items[9].objective===kind&&items[8].answer===items[9].answer) {
+      const changed=flip(items[9])||flip(items[8]);
+      if (!changed) fail('Forståelsesopgaverne har for ens svar');
+      items[changed.slot]=changed;
+    }
   }
   return items;
 }
@@ -501,14 +590,16 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
     }
     const first=previous.find(item=>item.objective===wanted)||typeExamples[wanted];
     let raw;
-    try { raw=await request(`Returnér KUN JSON som {"candidates":[3 objekter]}. Hvert objekt har type, title og values til en ny dansk matematikopgave. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,600)}. Brug præcis type ${wanted} i alle tre. Vælg andre værdier end ${JSON.stringify(previous.map(item=>item.values))}. Eksempel på format: ${JSON.stringify({type:wanted,title:first.title,values:first.values})}. Bevar samme delmål: ${JSON.stringify(skillValues)}. Ved rootExact, rootBounds og rootClaim bevar degree; ved rootBounds bevar target, og ved rootClaim bevar om den lige rod er af et negativt tal. Ved powerRule bevar operation og target, men skift tallene. Ved reciprocal bevar target og om eksponenten er nul eller negativ, men skift tallene. Ved powerParts skal target være ${skillValues?.target||'uændret'}, base 2-6 og exponent 2-4. Ved classify må value kun være et heltal mellem −20 og 20, en simpel brøk som 3/4, et decimaltal som 0,75, π eller en kvadratrod skrevet √2, √3 eller √9. Ved compare må left og right være tal mellem −20 og 20, brøker eller kvadratrødder. Ingen facit eller forklarende tekst.`,1600); }
+    try { raw=await request(`Returnér KUN JSON som {"candidates":[3 objekter]}. Hvert objekt har type, title og values til en ny dansk matematikopgave. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,600)}. Brug præcis type ${wanted} i alle tre. Vælg andre værdier end ${JSON.stringify(previous.map(item=>item.values))}. Eksempel på format: ${JSON.stringify({type:wanted,title:first.title,values:first.values})}. Bevar samme delmål: ${JSON.stringify(skillValues)}. Ved potensligninger bevar degree og ved powerEquation også target; ved scientific-opgaver bevar om exponent er positiv eller negativ. Ved rootExact, rootBounds og rootClaim bevar degree; ved rootBounds bevar target, og ved rootClaim bevar om den lige rod er af et negativt tal. Ved powerRule bevar operation og target, men skift tallene. Ved reciprocal bevar target og om eksponenten er nul eller negativ, men skift tallene. Ved powerParts skal target være ${skillValues?.target||'uændret'}, base 2-6 og exponent 2-4. Ved classify må value kun være et heltal mellem −20 og 20, en simpel brøk som 3/4, et decimaltal som 0,75, π eller en kvadratrod skrevet √2, √3 eller √9. Ved compare må left og right være tal mellem −20 og 20, brøker eller kvadratrødder. Ingen facit eller forklarende tekst.`,1600); }
     catch (error) { console.warn(`Chapter Qwen replacement unavailable: ${error.message}`); }
     let item;
     const sameRootSkill=proposed=>!['rootExact','rootBounds','rootClaim'].includes(wanted)||proposed.values.degree===skillValues?.degree&&(wanted!=='rootBounds'||proposed.values.target===skillValues?.target)&&(wanted!=='rootClaim'||(proposed.values.radicand<0&&proposed.values.degree%2===0)===(skillValues?.radicand<0&&skillValues?.degree%2===0));
+    const sameEquationSkill=proposed=>!['powerEquation','isolatePower','equationClaim'].includes(wanted)||proposed.values.degree===skillValues?.degree&&(wanted!=='powerEquation'||proposed.values.target===skillValues?.target)&&(wanted!=='equationClaim'||(proposed.values.degree===2&&proposed.values.radicand<0)===(skillValues?.degree===2&&skillValues?.radicand<0));
+    const sameScientificSkill=proposed=>!wanted.startsWith('scientific')||Math.sign(proposed.values.exponent)===Math.sign(skillValues?.exponent);
     for (const candidate of raw?.candidates|| (raw ? [raw] : [])) {
       try {
         const proposed=compose(lesson.id,candidate,slot,variant);
-        if (sameRootSkill(proposed)&&(!['powerParts','convert','powerRule','reciprocal'].includes(wanted)||proposed.values.target===skillValues?.target)&&(wanted!=='powerRule'||proposed.values.operation===skillValues?.operation)&&(wanted!=='reciprocal'||(proposed.values.exponent===0)===(skillValues?.exponent===0))&&(wanted!=='round'||proposed.values.places===skillValues?.places)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item=proposed; break; }
+        if (sameRootSkill(proposed)&&sameEquationSkill(proposed)&&sameScientificSkill(proposed)&&(!['powerParts','convert','powerRule','reciprocal'].includes(wanted)||proposed.values.target===skillValues?.target)&&(wanted!=='powerRule'||proposed.values.operation===skillValues?.operation)&&(wanted!=='reciprocal'||(proposed.values.exponent===0)===(skillValues?.exponent===0))&&(wanted!=='round'||proposed.values.places===skillValues?.places)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item=proposed; break; }
       } catch { /* Try the next candidate from the same bounded call. */ }
     }
     if (!item) {
@@ -522,12 +613,16 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
             if (['rootExact','rootBounds','rootClaim'].includes(wanted)) values.degree=skillValues?.degree??values.degree;
             if (wanted==='rootBounds') values.target=skillValues?.target??values.target;
             if (wanted==='rootClaim'&&(skillValues?.radicand<0&&skillValues?.degree%2===0)!==(values.radicand<0&&values.degree%2===0)) continue;
+            if (['powerEquation','isolatePower','equationClaim'].includes(wanted)) values.degree=skillValues?.degree??values.degree;
+            if (wanted==='powerEquation') values.target=skillValues?.target??values.target;
+            if (wanted==='equationClaim'&&(skillValues?.degree===2&&skillValues?.radicand<0)!==(values.degree===2&&values.radicand<0)) continue;
+            if (wanted.startsWith('scientific')&&Math.sign(skillValues?.exponent)!==Math.sign(values.exponent)) continue;
             if (['powerParts','convert','powerRule','reciprocal'].includes(wanted)) values.target=skillValues?.target||values.target;
             if (wanted==='powerRule') values.operation=skillValues?.operation||values.operation;
             if (wanted==='reciprocal'&&(skillValues?.exponent===0)!==(values.exponent===0)) values.exponent=skillValues?.exponent||-1;
             if (wanted==='round') values.places=skillValues?.places??values.places;
             const proposed=compose(lesson.id,{type:wanted,title:seed.title,values},slot,variant);
-            if (sameRootSkill(proposed)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {
+            if (sameRootSkill(proposed)&&sameEquationSkill(proposed)&&sameScientificSkill(proposed)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {
               item={...proposed,source:'ai-bank-remix'};break;
             }
           } catch { /* The other slot may have different phase rules. */ }

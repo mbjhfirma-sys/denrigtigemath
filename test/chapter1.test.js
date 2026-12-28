@@ -210,3 +210,28 @@ test('square and higher roots use exact checked values and explanatory claims',(
   assert.match(reason.answer,/-2/);
   assert.throws(()=>chapter.compose('HF-MAT-C-03-04',{type:'rootExact',title:'Ugyldig rod',values:{degree:2,radicand:-4}},0,0),/exact real/);
 });
+test('power equations isolate correctly and distinguish zero, one and two solutions',()=>{
+  const id='HF-MAT-C-03-06',make=(type,values,slot=0)=>chapter.compose(id,{type,title:'Løs potensligningen',values},slot,0);
+  const values={degree:2,coefficient:2,offset:3,radicand:16};
+  assert.equal(make('isolatePower',values).answer,'16');
+  assert.equal(make('powerEquation',{...values,target:'count'}).answer,'2');
+  assert.equal(make('powerEquation',{...values,target:'negative'}).answer,'-4');
+  assert.equal(make('equationClaim',{...values,claim:-4}).answer,'Ja');
+  assert.equal(make('equationClaim',{...values,claim:5}).answer,'Nej');
+  assert.equal(make('powerEquation',{degree:2,coefficient:1,offset:0,radicand:-8,target:'count'}).answer,'0');
+  assert.equal(make('powerEquation',{degree:3,coefficient:1,offset:0,radicand:-8,target:'only'}).answer,'-2');
+  assert.throws(()=>make('powerEquation',{...values,radicand:15,target:'positive'}),/outside lesson range/);
+});
+test('scientific notation keeps exact decimal values and checks exponent claims',()=>{
+  const id='HF-MAT-C-03-07',make=(type,values,slot=0)=>chapter.compose(id,{type,title:'Arbejd med tierpotenser',values},slot,0);
+  const large={mantissa:'3,6',exponent:6},small={mantissa:'7,2',exponent:-4};
+  assert.equal(make('scientificCoefficient',large).answer,'3,6');
+  assert.equal(make('scientificExponent',large).answer,'6');
+  assert.equal(make('scientificValue',large).answer,'3600000');
+  assert.equal(make('scientificValue',small).answer,'0,00072');
+  assert.equal(make('scientificClaim',{...small,claimExponent:4}).answer,'Nej');
+  assert.equal(make('scientificClaim',{...small,claimExponent:-4}).answer,'Ja');
+  assert.throws(()=>make('scientificValue',{mantissa:'12,5',exponent:3}),/Invalid scientific/);
+  const claim=make('scientificClaim',{...small,claimExponent:-4},8);
+  assert.equal(new Set(make('reason',{baseType:'scientificClaim',baseValues:claim.values},8).options).size,3);
+});
