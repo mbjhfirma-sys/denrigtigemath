@@ -6,12 +6,19 @@ const substituted=(a,b,x)=>`${a} × (${shown(x)})${b===0?'':` ${b<0?'−':'+'} $
 
 function compose(lessonId,type,v) {
   const {a,b,root}=v;
-  if(!integer(a,1,6)||!integer(b,-9,9)||!integer(root,-6,9)) throw new Error('Invalid linear equation values');
-  const c=a*root+b;
-  const display=equation(a,b,c);
-  const visual={kind:'linearBalance',a,b,c};
-  const simplify=b===0?'':`${b<0?`Læg ${Math.abs(b)} til`:`Træk ${b} fra`} på begge sider: ${a}x = ${shown(c-b)}. `;
-  const solution=`${display}. ${simplify}Divider med ${a}: x = ${shown(root)}. Kontrol: ${substituted(a,b,root)} = ${shown(c)}.`;
+  const form=v.form||'standard';
+  if(!integer(a,1,6)||!integer(b,-9,9)||!integer(root,form==='quotient'?-36:-6,form==='quotient'?36:9)) throw new Error('Invalid linear equation values');
+  if(lessonId==='HF-MAT-C-05-04'&&(a!==1||b===0||form!=='standard')||
+     lessonId==='HF-MAT-C-05-05'&&(a<2||b!==0||!['product','quotient'].includes(form)||form==='quotient'&&root%a!==0)||
+     lessonId==='HF-MAT-C-05-06'&&(a<2||b===0||form!=='standard')||
+     !['HF-MAT-C-05-04','HF-MAT-C-05-05','HF-MAT-C-05-06'].includes(lessonId)&&form!=='standard') throw new Error('Equation form does not match the lesson');
+  const c=form==='quotient'?root/a:a*root+b;
+  const display=form==='quotient'?`x ÷ ${a} = ${shown(c)}`:equation(a,b,c);
+  const visual={kind:'linearBalance',a,b,c,...(form==='standard'?{}:{form})};
+  const simplify=b===0?'':`${b<0?`Læg ${Math.abs(b)} til`:`Træk ${b} fra`} på begge sider: ${a===1?'x':`${a}x`} = ${shown(c-b)}. `;
+  const finish=a===1?b===0?`x står allerede alene: x = ${shown(root)}. `:'':`Divider med ${a}: x = ${shown(root)}. `;
+  const solution=form==='quotient'?`${display}. Gang begge sider med ${a}: x = ${shown(root)}. Kontrol: ${shown(root)} ÷ ${a} = ${shown(c)}.`:
+    `${display}. ${simplify}${finish}Kontrol: ${substituted(a,b,root)} = ${shown(c)}.`;
   if(type==='linearParts') {
     const targets=lessonId==='HF-MAT-C-05-01'?['left','right','unknown']:['a','b','c'];
     if(!targets.includes(v.target)) throw new Error('Invalid equation part');
@@ -30,11 +37,11 @@ function compose(lessonId,type,v) {
   if(type==='linearSolution') return {prompt:`Hvilken værdi af x gør ligningen ${display} sand?`,answer:String(root),input:'number',visual,
     hint:'Find det tal, der får venstresiden til at være lig med højresiden. Kontrollér ved indsættelse.',solution};
   if(type==='linearClaim') {
-    if(!integer(v.claim,-9,12)) throw new Error('Invalid claimed solution');
-    const left=a*v.claim+b,answer=left===c?'Ja':'Nej';
+    if(!integer(v.claim,lessonId==='HF-MAT-C-05-05'?-40:-9,lessonId==='HF-MAT-C-05-05'?40:12)) throw new Error('Invalid claimed solution');
+    const left=form==='quotient'?v.claim/a:a*v.claim+b,answer=v.claim===root?'Ja':'Nej';
     return {prompt:`En elev siger, at x = ${shown(v.claim)} er en løsning til ${display}. Har eleven ret?`,answer,input:'choice',options:['Ja','Nej'],visual,
       hint:'Sæt elevens tal ind for x. En løsning skal gøre begge sider lige store.',
-      solution:`Når x = ${shown(v.claim)}, er venstresiden ${substituted(a,b,v.claim)} = ${shown(left)}. Højresiden er ${shown(c)}. Påstanden er ${answer==='Ja'?'rigtig':'forkert'}.`};
+      solution:`Når x = ${shown(v.claim)}, er venstresiden ${form==='quotient'?`${shown(v.claim)} ÷ ${a}`:substituted(a,b,v.claim)} = ${form==='quotient'&&left%1!==0?`${v.claim}/${a}`:shown(left)}. Højresiden er ${shown(c)}. Påstanden er ${answer==='Ja'?'rigtig':'forkert'}.`};
   }
   if(type==='linearKind') {
     if(lessonId!=='HF-MAT-C-05-02'||![1,2].includes(v.degree)) throw new Error('Invalid equation degree');
@@ -44,7 +51,11 @@ function compose(lessonId,type,v) {
       solution:`${displayKind} er ${answer==='Ja'?'en førstegradsligning, fordi x står i første potens og koefficienten foran x ikke er nul':'ikke en førstegradsligning, fordi x² står i anden potens'}.`};
   }
   if(type==='linearBalance') {
-    if(lessonId!=='HF-MAT-C-05-03'||!['add','subtract','multiply','divide'].includes(v.operation)||!integer(v.amount,1,5)) throw new Error('Invalid balance operation');
+    if(!['HF-MAT-C-05-03','HF-MAT-C-05-04','HF-MAT-C-05-05','HF-MAT-C-05-06'].includes(lessonId)||!['add','subtract','multiply','divide'].includes(v.operation)||!integer(v.amount,1,lessonId==='HF-MAT-C-05-03'?5:9)) throw new Error('Invalid balance operation');
+    if(lessonId==='HF-MAT-C-05-04'||lessonId==='HF-MAT-C-05-06') {
+      if(v.operation!==(b<0?'add':'subtract')||v.amount!==Math.abs(b)) throw new Error('Use the inverse of the constant on both sides');
+    }
+    if(lessonId==='HF-MAT-C-05-05'&&(v.operation!==(form==='quotient'?'multiply':'divide')||v.amount!==a)) throw new Error('Use the inverse multiplication rule');
     if(v.operation==='divide'&&c%v.amount!==0) throw new Error('Division must have an exact answer');
     const rhs={add:c+v.amount,subtract:c-v.amount,multiply:c*v.amount,divide:c/v.amount}[v.operation];
     const action={add:`lægger ${v.amount} til`,subtract:`trækker ${v.amount} fra`,multiply:`ganger med ${v.amount}`,divide:`dividerer med ${v.amount}`}[v.operation];

@@ -232,6 +232,62 @@ test('equation retries preserve the same mathematical goal during a Qwen outage'
     }
   } finally {process.env.qwen_apikey=key;}
 });
+test('one and two step equations use the inverse operation and check both forms',()=>{
+  const task=(id,type,values)=>chapter.compose(id,{type,title:'Løs ligningen',values},0,0);
+  assert.equal(task('HF-MAT-C-05-04','linearSolution',{a:1,b:5,root:7}).answer,'7');
+  assert.equal(task('HF-MAT-C-05-04','linearBalance',{a:1,b:-4,root:10-2,operation:'add',amount:4}).answer,'8');
+  assert.throws(()=>task('HF-MAT-C-05-04','linearSolution',{a:2,b:5,root:7}),/does not match/);
+  assert.equal(task('HF-MAT-C-05-05','linearBalance',{a:4,b:0,root:5,form:'product',operation:'divide',amount:4}).answer,'5');
+  const quotient=task('HF-MAT-C-05-05','linearSolution',{a:3,b:0,root:6,form:'quotient'});
+  assert.match(quotient.prompt,/x ÷ 3 = 2/);
+  assert.equal(quotient.answer,'6');
+  assert.equal(task('HF-MAT-C-05-05','linearBalance',{a:3,b:0,root:6,form:'quotient',operation:'multiply',amount:3}).answer,'6');
+  assert.equal(task('HF-MAT-C-05-05','linearSolution',{a:3,b:0,root:24,form:'quotient'}).answer,'24');
+  assert.equal(task('HF-MAT-C-05-05','linearClaim',{a:3,b:0,root:24,form:'quotient',claim:24}).answer,'Ja');
+  assert.throws(()=>task('HF-MAT-C-05-05','linearSolution',{a:3,b:0,root:5,form:'quotient'}),/does not match/);
+  const two=task('HF-MAT-C-05-06','linearSolution',{a:3,b:7,root:5});
+  assert.equal(two.answer,'5');
+  assert.match(two.solution,/3x = 15/);
+  assert.equal(task('HF-MAT-C-05-06','linearBalance',{a:3,b:7,root:5,operation:'subtract',amount:7}).answer,'15');
+  assert.throws(()=>task('HF-MAT-C-05-06','linearBalance',{a:3,b:7,root:5,operation:'divide',amount:3}),/inverse/);
+});
+test('three calculation lessons accept varied Qwen plans with independent solutions',()=>{
+  for(const id of ['HF-MAT-C-05-04','HF-MAT-C-05-05','HF-MAT-C-05-06']) {
+    const kinds=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+    const tasks=kinds.map((type,i)=>{
+      const a=id.endsWith('04')?1:2+i%5;
+      const b=id.endsWith('05')?0:i%2?-3:4;
+      const form=id.endsWith('05')?(i%2?'quotient':'product'):undefined;
+      const root=form==='quotient'?a*(i>=10&&a<=4?2:1):1+i%8;
+      const operation=id.endsWith('05')?(form==='quotient'?'multiply':'divide'):(b<0?'add':'subtract');
+      const values={a,b,root,...(form?{form}:{}),...(type==='linearBalance'?{operation,amount:id.endsWith('05')?a:Math.abs(b)}:{}),...(type==='linearClaim'?{claim:i===9?root:0}:{})};
+      return {type,title:`Ligningsopgave ${i+1}`,values};
+    });
+    const raw={tasks,plan:tasks.map((task,i)=>({type:task.type,focus:`Løs ligningens delmål ${i+1}`}))};
+    const items=chapter.plannedItems(engine.lessonDetail(id),raw,Array(12).fill(0));
+    assert.equal(items.length,12);
+    assert(items.slice(10).every(item=>item.objective==='linearSolution'));
+    assert.notEqual(items[8].answer,items[9].answer);
+  }
+});
+test('a wrong multiplication or division answer gets a new problem in the same form',async()=>{
+  const lessonId='HF-MAT-C-05-05';
+  const key=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    for(const [slot,form,operation] of [[0,'product','divide'],[1,'quotient','multiply']]) {
+      const values={a:3,b:0,root:6,form,operation,amount:3};
+      const first=chapter.compose(lessonId,{type:'linearBalance',title:'Bevar balancen',values},slot,0);
+      await storage.addExercise(first);
+      await chapter.ensureReplacement(engine.lessonDetail(lessonId),slot,'linearBalance',first.id);
+      const next=await chapter.pick(lessonId,slot,[first.id],'student');
+      assert(next);
+      assert.equal(next.values.form,form);
+      assert.equal(next.values.operation,operation);
+      assert.notEqual(next.id,first.id);
+    }
+  } finally {process.env.qwen_apikey=key;}
+});
 
 test('chapter answers come from checked values and reject mismatched content',()=>{
   const id='HF-MAT-C-01-01';
