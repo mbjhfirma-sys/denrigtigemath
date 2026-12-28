@@ -27,7 +27,7 @@ async function notes(id) {
 async function saveNote(id, body) {
   const all = await notes(id);
   const { exerciseId, lessonId: noteLessonId, text } = body || {};
-  if (typeof exerciseId !== 'string' || !/^HF-MAT-C-0[12]-0[1-7]-\d+-\d+$/.test(exerciseId) || typeof text !== 'string' || text.length > 10000 || noteLessonId !== exerciseId.slice(0, 14)) fail('Ugyldig note.');
+  if (typeof exerciseId !== 'string' || !/^HF-MAT-C-\d{2}-\d{2}-\d+-\d+$/.test(exerciseId) || typeof text !== 'string' || text.length > 10000 || noteLessonId !== exerciseId.slice(0, 14)) fail('Ugyldig note.');
   const exercise = await storage.exercise(exerciseId);
   if (!exercise || exercise.lessonId !== noteLessonId) fail('Opgaven findes ikke.',404);
   if (text.trim()) all[exerciseId] = { exerciseId, lessonId: noteLessonId, title: exercise.title, prompt: exercise.prompt, text, updatedAt: new Date().toISOString() };

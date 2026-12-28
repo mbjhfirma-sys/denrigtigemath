@@ -187,3 +187,26 @@ test('negative and zero exponents stay within the manuscript and preserve signs'
   assert.equal(negative.answer,'-1/27');
   assert.throws(()=>chapter.compose(id,{type:'calculate',title:'Uden negativ eksponent',values:{expression:'3^2'}},2,0),/Nulte eller negative/);
 });
+test('square and higher roots use exact checked values and explanatory claims',()=>{
+  const cases=[
+    ['HF-MAT-C-03-04','rootExact',{degree:2,radicand:25},'5'],
+    ['HF-MAT-C-03-04','rootBounds',{degree:2,radicand:20,target:'lower'},'4'],
+    ['HF-MAT-C-03-04','rootClaim',{degree:2,radicand:25,claim:-5},'Nej'],
+    ['HF-MAT-C-03-05','rootExact',{degree:3,radicand:-64},'-4'],
+    ['HF-MAT-C-03-05','rootExact',{degree:4,radicand:81},'3'],
+    ['HF-MAT-C-03-05','rootClaim',{degree:4,radicand:-16,claim:2},'Nej']
+  ];
+  for(const [id,type,values,answer] of cases) {
+    const item=chapter.compose(id,{type,title:'Undersøg roden',values},0,0);
+    assert.equal(item.answer,answer);
+    assert.equal(item.visual.radicand,values.radicand);
+    assert.doesNotThrow(()=>chapter.validate(item));
+    assert.throws(()=>chapter.validate({...item,answer:'999'}),/disagrees/);
+  }
+  assert.doesNotMatch(chapter.compose('HF-MAT-C-03-05',{type:'rootExact',title:'Negativ kubikrod',values:{degree:3,radicand:-64}},0,1).prompt,/terning med dette rumfang/);
+  const claim=chapter.compose('HF-MAT-C-03-05',{type:'rootClaim',title:'Vurdér roden',values:{degree:3,radicand:-8,claim:-2}},8,0);
+  const reason=chapter.compose('HF-MAT-C-03-05',{type:'reason',title:'Forklar roden',values:{baseType:'rootClaim',baseValues:claim.values}},8,1);
+  assert.equal(new Set(reason.options).size,3);
+  assert.match(reason.answer,/-2/);
+  assert.throws(()=>chapter.compose('HF-MAT-C-03-04',{type:'rootExact',title:'Ugyldig rod',values:{degree:2,radicand:-4}},0,0),/exact real/);
+});

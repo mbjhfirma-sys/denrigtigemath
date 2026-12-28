@@ -175,7 +175,9 @@ Object.assign(extraLessons, {
   'HF-MAT-C-01-07': {title:'Afrunding og præcision',example:'7,468 ≈ 7,47',practice:'Afrund til ønsket præcision',reason:'Skeln mellem eksakt og tilnærmet',goals:['Afrund til decimaler','Brug ≈ ved tilnærmelse','Afrund først ved slutresultatet'],visual:{kind:'roundingLine',value:'7,468'},explanation:'Ved to decimaler beholder vi 4 og 6. Det næste ciffer er 8, så 6 rundes op til 7: 7,468 ≈ 7,47.'},
   'HF-MAT-C-03-01': {title:'Hvad er en potens?',example:'2^4 = 2 × 2 × 2 × 2 = 16',practice:'Grundtal, eksponent og værdi',reason:'Forstå gentagen multiplikation',goals:['Kend grundtal og eksponent','Skriv en potens som et produkt','Beregn enkle potenser'],visual:{kind:'powerModel',base:2,exponent:4},explanation:'I 2^4 er 2 grundtallet og 4 eksponenten. Det betyder, at fire 2-taller ganges sammen: 2 × 2 × 2 × 2 = 16.'},
   'HF-MAT-C-03-02': {title:'Potensregneregler',example:'2^3 × 2^2 = 2^5 = 32',practice:'Gang, dividér og opløft potenser',reason:'Forstå hvorfor eksponenterne ændres',goals:['Læg eksponenter sammen ved gange med samme grundtal','Træk eksponenter fra ved division med samme grundtal','Gang eksponenter, når en potens opløftes i en ny potens'],visual:{kind:'powerRule',base:2,exponentA:3,exponentB:2,operation:'multiply'},explanation:'Skriv 2^3 som tre totaller og 2^2 som to totaller. Når de ganges sammen, har vi fem faktorer med værdien 2. Derfor er 2^3 × 2^2 = 2^5 = 32.'},
-  'HF-MAT-C-03-03': {title:'Nulte og negative eksponenter',example:'2^−3 = 1/2^3 = 1/8',practice:'Beregn nulte og negative potenser',reason:'Forstå den reciprokke værdi',goals:['Forklar hvorfor a^0 = 1 når a ≠ 0','Skriv negative potenser som reciprokke brøker','Skeln mellem negativ eksponent og negativt resultat'],visual:{kind:'reciprocal',base:2,exponent:-3},explanation:'Hver gang eksponenten falder med én, dividerer vi værdien med grundtallet. Derfor er 2^0 = 1 og 2^−3 = 1/2^3 = 1/8. Minustegnet i eksponenten gør ikke svaret negativt.'}
+  'HF-MAT-C-03-03': {title:'Nulte og negative eksponenter',example:'2^−3 = (1/2)^3 = 1/8',practice:'Beregn nulte og negative potenser',reason:'Forstå den reciprokke værdi',goals:['Forklar hvorfor a^0 = 1 når a ≠ 0','Skriv negative potenser som reciprokke brøker','Skeln mellem negativ eksponent og negativt resultat'],visual:{kind:'reciprocal',base:2,exponent:-3},explanation:'Hver gang eksponenten falder med én, dividerer vi værdien med grundtallet. Derfor er 2^0 = 1 og 2^−3 = (1/2)^3 = 1/8. Minustegnet i eksponenten gør ikke svaret negativt.'},
+  'HF-MAT-C-03-04': {title:'Kvadratrødder',example:'√25 = 5, fordi 5^2 = 25',practice:'Find rødder og indkreds ikke-perfekte kvadrater',reason:'Skeln mellem kvadratrod og ligning',goals:['Forstå kvadratroden som ikke-negativ','Bestem sider ud fra areal','Indkreds rødder, der ikke er hele tal'],visual:{kind:'rootFigure',degree:2,radicand:25},explanation:'Et kvadrat med arealet 25 har sidelængden 5, fordi 5 × 5 = 25. Derfor er √25 = 5. Rodtegnet giver den ikke-negative værdi; ligningen x^2 = 25 har derimod to løsninger.'},
+  'HF-MAT-C-03-05': {title:'Kubikrødder og n-te rødder',example:'∛27 = 3, fordi 3^3 = 27',practice:'Find kubikrødder og fjerderødder',reason:'Forstå lige og ulige rødder',goals:['Bestem en terningkant ud fra rumfang','Beregn kubikrødder og fjerderødder','Skeln mellem lige og ulige rødder af negative tal'],visual:{kind:'rootFigure',degree:3,radicand:27},explanation:'En terning med rumfanget 27 har kanten 3, fordi 3 × 3 × 3 = 27. Derfor er ∛27 = 3. En kubikrod af et negativt tal kan også være negativ, mens en lige rod af et negativt tal ikke er reel.'}
 });
 function sectionPage() {
   const l = activeLesson();
@@ -229,6 +231,14 @@ function iconGrid(parts,filled,icon) {
   return `<svg class="mh-context-svg" viewBox="0 0 320 ${height}" role="img" aria-label="${filled} af ${parts} planlagte aktiviteter er gennemført"><rect x="4" y="4" width="312" height="${height-8}" rx="18" fill="#e8f6f7"/><text class="mh-context-title" x="18" y="28">${context[1]}</text>${Array.from({length:parts},(_,i)=>{const col=i%4,row=Math.floor(i/4),x=16+col*76,y=42+row*82,done=i<filled;return `<g><rect x="${x}" y="${y}" width="66" height="69" rx="11" fill="${done?'#d5f3e9':'#fff'}" stroke="${done?'#20a99a':'#b4d2dd'}" stroke-width="2"/><text class="mh-context-icon" x="${x+33}" y="${y+45}" text-anchor="middle" fill="${done?'#178b83':'#a3c4d0'}">${context[0]}</text><circle cx="${x+54}" cy="${y+11}" r="3" fill="${done?'#1bae9b':'#d7e8ee'}"/></g>`;}).join('')}</svg>`;
 }
 function svg(v) {
+  if(v?.kind==='rootFigure') {
+    const {degree,radicand}=v;
+    if(![2,3,4].includes(degree)||!Number.isInteger(radicand)||radicand< -125||radicand>144) return '';
+    if(degree===2) return `<svg viewBox="0 0 300 180" role="img" aria-label="Kvadrat med areal ${radicand} og ukendt sidelængde"><rect x="80" y="20" width="120" height="120" rx="8" fill="#e6f4f6" stroke="#145c83" stroke-width="3"/><text x="140" y="86" text-anchor="middle" fill="#145c83" font-size="19">A = ${radicand}</text><text x="140" y="166" text-anchor="middle" fill="#477084" font-size="16">side = ?</text></svg>`;
+    if(degree===3&&radicand<0) return `<svg viewBox="0 0 300 180" role="img" aria-label="Tre ens faktorer giver ${radicand}"><rect x="16" y="22" width="268" height="136" rx="18" fill="#e6f4f6" stroke="#9fd4dc"/><text x="150" y="58" text-anchor="middle" fill="#477084" font-size="14">TRE ENS FAKTORER</text><text x="150" y="103" text-anchor="middle" fill="#145c83" font-size="26">? × ? × ?</text><text x="150" y="137" text-anchor="middle" fill="#477084" font-size="18">= −${Math.abs(radicand)}</text></svg>`;
+    if(degree===3) return `<svg viewBox="45 8 210 162" role="img" aria-label="Terning med rumfang ${radicand} og ukendt kant"><path d="M90 62 L148 28 L211 62 L152 98 Z" fill="#d5f3e9" stroke="#145c83" stroke-width="2"/><path d="M90 62 L152 98 L152 157 L90 121 Z" fill="#e6f4f6" stroke="#145c83" stroke-width="2"/><path d="M152 98 L211 62 L211 121 L152 157 Z" fill="#c7e4eb" stroke="#145c83" stroke-width="2"/><text x="150" y="122" text-anchor="middle" fill="#145c83" font-size="16">V = ${radicand}</text><text x="76" y="146" fill="#477084" font-size="16">?</text></svg>`;
+    return `<svg viewBox="0 0 300 180" role="img" aria-label="Fjerderod af ${radicand} med ukendt værdi"><rect x="22" y="22" width="256" height="136" rx="18" fill="#e6f4f6" stroke="#9fd4dc"/><text x="150" y="66" text-anchor="middle" fill="#477084" font-size="15">FIRE ENS FAKTORER</text><text x="150" y="112" text-anchor="middle" fill="#145c83" font-size="27">? × ? × ? × ?</text><text x="150" y="140" text-anchor="middle" fill="#477084" font-size="15">${radicand}</text></svg>`;
+  }
   if(v?.kind==='powerRule') {
     const {base,exponentA,exponentB,operation}=v;
     if(!Number.isInteger(base)||base<2||base>4||!Number.isInteger(exponentA)||exponentA<1||exponentA>4||!Number.isInteger(exponentB)||exponentB<1||exponentB>3||!['multiply','divide','nested'].includes(operation)) return '';
@@ -265,7 +275,19 @@ function svg(v) {
   return '';
 }
 function mathFrac(n,d) { return `<math xmlns="http://www.w3.org/1998/Math/MathML" class="mh-inline-fraction" aria-label="${esc(n)} over ${esc(d)}"><mfrac><mtext>${esc(n)}</mtext><mtext>${esc(d)}</mtext></mfrac></math>`; }
-function mathText(value) { return esc(value).replace(/(?<![\w])((?:\d*)x|x\s*\+\s*\d+|[-]?\d+)\s*\/\s*((?:\d*)x|\d+)(?![\w])/gi,(_,n,d)=>mathFrac(n,d)).replace(/(?<![\w])(\d+)\^([−-]?\d+)(?![\w])/g,(_,base,power)=>`<math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="${base} i ${power}. potens"><msup><mn>${base}</mn><mn>${power}</mn></msup></math>`); }
+function mathText(value) {
+  return esc(value).replace(/−/g,'-')
+    .replace(/\((-?\d+)\s*([*×/+÷])\s*(-?\d+)\)\^(-?\d+)/g,(_,a,op,b,power)=>{
+      const symbol=op==='*'?'×':op==='/'?'÷':op;
+      const base=op==='/'?`<mfrac><mn>${a}</mn><mn>${b}</mn></mfrac>`:`<mn>${a}</mn><mo>${symbol}</mo><mn>${b}</mn>`;
+      return `<math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="(${a} ${symbol} ${b}) i ${power}. potens"><msup><mrow><mo>(</mo>${base}<mo>)</mo></mrow><mn>${power}</mn></msup></math>`;
+    })
+    .replace(/\((-?\d+)\)\^(-?\d+)/g,(_,base,power)=>`<math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="(${base}) i ${power}. potens"><msup><mrow><mo>(</mo><mn>${base}</mn><mo>)</mo></mrow><mn>${power}</mn></msup></math>`)
+    .replace(/(?<![\w])((?:\d*)x|x\s*\+\s*\d+|[-]?\d+)\s*\/\s*((?:\d*)x|\d+)(?![\w])/gi,(_,n,d)=>mathFrac(n,d))
+    .replace(/(?<![\w])(\d+)\^([-]?\d+)(?![\w])/g,(_,base,power)=>`<math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="${base} i ${power}. potens"><msup><mn>${base}</mn><mn>${power}</mn></msup></math>`)
+    .replace(/(?<![\w])x\^([-]?\d+)(?![\w])/gi,(_,power)=>`<math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="x i ${power}. potens"><msup><mi>x</mi><mn>${power}</mn></msup></math>`)
+    .replace(/\*/g,'×').replace(/-(?=\d)/g,'−');
+}
 function answerPreview(value) {
   const expression=String(value||'').trim();
   if (/^\d*\s*\*?\s*x\s*(?:\/\s*\d+)?$/i.test(expression)) return `<div class="mh-answer-preview"><span>DIT UDTRYK</span><strong>${mathText(expression)}</strong></div>`;
