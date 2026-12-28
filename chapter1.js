@@ -672,6 +672,18 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
       const proposed=compose(lesson.id,{type:wanted,title:first.title,values:{expression,claim:alternate}},slot,variant);
       if (!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) item={...proposed,source:'ai-bank-remix'};
     }
+    if (!item && wanted.startsWith('variable')) {
+      const base=skillValues||first.values;
+      for (let shift=1;shift<=26;shift++) {
+        const price=5+(base.price-5+shift)%26;
+        const values={...base,price};
+        if (wanted==='variableClaim') values.claim=base.claim===base.price*base.trips+base.fee?price*base.trips+base.fee:price*base.trips+base.fee+1;
+        try {
+          const proposed=compose(lesson.id,{type:wanted,title:first.title,values},slot,variant);
+          if (!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item={...proposed,source:'ai-bank-remix'};break; }
+        } catch { /* Try another bounded value from the checked source. */ }
+      }
+    }
     if (!item) fail('Der findes endnu ingen anden valideret opgave til dette mål');
     await storage.addExercise(item);
   })();

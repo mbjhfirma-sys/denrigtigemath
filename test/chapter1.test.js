@@ -77,6 +77,20 @@ test('variable lesson accepts a varied twelve-task plan with two reasoning check
     assert.equal(reason.input,'choice');
   }
 });
+test('variable lesson replaces an incorrect answer without Qwen',async()=>{
+  const id='HF-MAT-C-04-01';
+  const first=chapter.compose(id,{type:'variableRole',title:'Find bogstavets rolle',values:{price:10,fee:0,trips:2,target:'variable'}},0,0);
+  await storage.addExercise(first);
+  const key=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    await chapter.ensureReplacement(engine.lessonDetail(id),0,'variableRole',first.id);
+    const next=await chapter.pick(id,0,[first.id],'test');
+    assert(next);
+    assert.equal(next.values.target,'variable');
+    assert.notEqual(next.values.price,first.values.price);
+  } finally { process.env.qwen_apikey=key; }
+});
 test('understanding asks for a mathematical reason and keeps the reason after a mistake',()=>{
   const task=chapter.compose('HF-MAT-C-01-02',{type:'reason',title:'Forklar tallinjen',values:{baseType:'calculate',baseValues:{expression:'-6+4'}}},8,0);
   assert.equal(task.input,'choice');
