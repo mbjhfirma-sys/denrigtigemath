@@ -198,6 +198,10 @@ async function hint(id, selectedLessonId = lessonId) {
 }
 function grade(e, answer) {
   if (e.input === 'choice') return String(answer).trim() === e.answer;
+  if (e.answerRule === 'polynomial') {
+    try { return require('./polynomial').equivalent(answer,e.answer); }
+    catch { return false; }
+  }
   if (e.input === 'expression') {
     const written=String(answer).trim().toLowerCase().replace(/\s|\*/g,'');
     if (e.objective === 'simplify') return written === e.answer;
@@ -231,7 +235,10 @@ async function check(id, body) {
     try { MathhubMath.evaluate(body.answer); }
     catch (error) { fail(error.message); }
   }
-  if (e.input === 'expression' && !/^(\d*)\s*\*?\s*x\s*(?:\/\s*\d+)?$/i.test(body.answer.trim())) fail('Skriv udtrykket som en brøk med x, fx 2x/3.');
+  if (e.answerRule === 'polynomial') {
+    try { require('./polynomial').parse(body.answer); }
+    catch (error) { fail(error.message); }
+  } else if (e.input === 'expression' && !/^(\d*)\s*\*?\s*x\s*(?:\/\s*\d+)?$/i.test(body.answer.trim())) fail('Skriv udtrykket som en brøk med x, fx 2x/3.');
   const correct = grade(e, body.answer);
   const priorWrong = await storage.wrongOnSlot(id, s.index, selectedLessonId);
   const independent = s.phase === 'independent' && priorWrong === 0;

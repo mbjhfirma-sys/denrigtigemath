@@ -5,7 +5,8 @@ const roots = require('./roots');
 const equations = require('./equations');
 const scientific = require('./scientific');
 const algebra = require('./algebra');
-const ids = [...Array.from({length:7},(_,i)=>`HF-MAT-C-01-0${i+1}`),...Array.from({length:7},(_,i)=>`HF-MAT-C-03-0${i+1}`),'HF-MAT-C-04-01'];
+const algebraIntro = require('./algebra-intro');
+const ids = [...Array.from({length:7},(_,i)=>`HF-MAT-C-01-0${i+1}`),...Array.from({length:7},(_,i)=>`HF-MAT-C-03-0${i+1}`),...Array.from({length:3},(_,i)=>`HF-MAT-C-04-0${i+1}`)];
 const types = {
   'HF-MAT-C-01-01':['classify','compare'],
   'HF-MAT-C-01-02':['compare','calculate'],
@@ -21,7 +22,9 @@ const types = {
   'HF-MAT-C-03-05':['rootExact','rootBounds','rootClaim'],
   'HF-MAT-C-03-06':['powerEquation','isolatePower','equationClaim'],
   'HF-MAT-C-03-07':['scientificCoefficient','scientificExponent','scientificValue','scientificClaim'],
-  'HF-MAT-C-04-01':['variableRole','variableValue','variableUnknown','variableClaim']
+  'HF-MAT-C-04-01':['variableRole','variableValue','variableUnknown','variableClaim'],
+  'HF-MAT-C-04-02':['expressionForm','expressionPart','expressionValue','expressionClaim'],
+  'HF-MAT-C-04-03':['reduceExpression','reducePart','reduceValue','reduceClaim']
 };
 const independentType = {
   'HF-MAT-C-01-01':'classify','HF-MAT-C-01-02':'calculate',
@@ -31,7 +34,8 @@ const independentType = {
   'HF-MAT-C-03-02':'powerRule','HF-MAT-C-03-03':'calculate',
   'HF-MAT-C-03-04':'rootExact','HF-MAT-C-03-05':'rootExact',
   'HF-MAT-C-03-06':'powerEquation','HF-MAT-C-03-07':'scientificValue',
-  'HF-MAT-C-04-01':'variableUnknown'
+  'HF-MAT-C-04-01':'variableUnknown',
+  'HF-MAT-C-04-02':'expressionForm','HF-MAT-C-04-03':'reduceExpression'
 };
 const typeExamples = {
   classify:{type:'classify',title:'Vælg talmængde',values:{value:'√2'}},
@@ -56,7 +60,15 @@ const typeExamples = {
   variableRole:{type:'variableRole',title:'Find bogstavets rolle',values:{price:12,fee:20,trips:4,target:'variable'}},
   variableValue:{type:'variableValue',title:'Beregn prisen',values:{price:12,fee:20,trips:4}},
   variableUnknown:{type:'variableUnknown',title:'Find antallet af ture',values:{price:12,fee:20,trips:4}},
-  variableClaim:{type:'variableClaim',title:'Kontrollér prisen',values:{price:12,fee:20,trips:4,claim:68}}
+  variableClaim:{type:'variableClaim',title:'Kontrollér prisen',values:{price:12,fee:20,trips:4,claim:68}},
+  expressionForm:{type:'expressionForm',title:'Skriv et udtryk',values:{bags:3,loose:5,inside:4}},
+  expressionPart:{type:'expressionPart',title:'Find et led',values:{bags:3,loose:5,inside:4,target:'coefficient'}},
+  expressionValue:{type:'expressionValue',title:'Beregn værdien',values:{bags:3,loose:5,inside:4}},
+  expressionClaim:{type:'expressionClaim',title:'Kontrollér udtrykket',values:{bags:3,loose:5,inside:4,claim:17}},
+  reduceExpression:{type:'reduceExpression',title:'Saml ens led',values:{first:4,second:2,loose:7,change:-3,inside:2}},
+  reducePart:{type:'reducePart',title:'Find leddet',values:{first:4,second:2,loose:7,change:-3,inside:2,target:'coefficient'}},
+  reduceValue:{type:'reduceValue',title:'Beregn værdien',values:{first:4,second:2,loose:7,change:-3,inside:2}},
+  reduceClaim:{type:'reduceClaim',title:'Kontrollér reduktionen',values:{first:4,second:2,loose:7,change:-3,inside:2,claimCoefficient:6,claimConstant:4}}
 };
 const pending = new Map();
 const PLAN_VERSION = 5;
@@ -92,9 +104,10 @@ function rounded(value, places) {
 }
 function reasonParts(lessonId,base) {
   const v=base.values;
-  if (base.objective==='variableClaim') {
+  if (['variableClaim','expressionClaim','reduceClaim'].includes(base.objective)) {
     const correct=explanation(base);
-    return {prompt:'Hvordan kontrollerer du elevens pris for busturene?',options:[correct,'Man lægger kun prisen pr. tur og antallet af ture sammen.','Oprettelsesgebyret skal ganges med antallet af ture.'],answer:correct};
+    const prompt=base.objective==='variableClaim'?'Hvordan kontrollerer du elevens pris for busturene?':base.objective==='expressionClaim'?'Hvordan kontrollerer du værdien af det algebraiske udtryk?':'Hvordan kontrollerer du reduktionen af ens led?';
+    return {prompt,options:[correct,'Man lægger alle tal og bogstaver sammen som om de var ens led.','Det er nok at se på ét af leddene; resten behøver ikke kontrolleres.'],answer:correct};
   }
   if (base.objective==='rootClaim') {
     const correct=explanation(base);
@@ -162,9 +175,9 @@ function compose(lessonId, raw, slot, variant) {
   if (!ids.includes(lessonId)||!Number.isInteger(slot)||slot<0||slot>11||!Number.isInteger(variant)||variant<0||variant>10000) fail('Invalid lesson exercise');
   const type=raw?.type, v=raw?.values||{}, title=String(raw?.title||'').trim();
   if (!(types[lessonId].includes(type)||(type==='reason'&&[8,9].includes(slot)))||title.length<3||title.length>70||/[<>]/.test(title)||(slot>=10&&type==='claim')) fail('Invalid activity');
-  let prompt,answer,input,options,visual,hint,solution;
+  let prompt,answer,input,answerRule,options,visual,hint,solution;
   if (type==='reason') {
-    if (!['compare','calculate','claim','rootClaim','equationClaim','scientificClaim','variableClaim'].includes(v.baseType)||!v.baseValues||typeof v.baseValues!=='object') fail('Invalid reasoning source');
+    if (!['compare','calculate','claim','rootClaim','equationClaim','scientificClaim','variableClaim','expressionClaim','reduceClaim'].includes(v.baseType)||!v.baseValues||typeof v.baseValues!=='object') fail('Invalid reasoning source');
     const base=compose(lessonId,{type:v.baseType,title:'Matematisk grundopgave',values:{...v.baseValues}},slot,variant);
     v.baseValues=base.values;
     ({prompt,answer,options}=reasonParts(lessonId,base));
@@ -189,6 +202,8 @@ function compose(lessonId, raw, slot, variant) {
     ({prompt,answer,input,options,visual,hint,solution}=scientific.compose(type,v));
   } else if (['variableRole','variableValue','variableUnknown','variableClaim'].includes(type)) {
     ({prompt,answer,input,options,visual,hint,solution}=algebra.compose(type,v));
+  } else if (['expressionForm','expressionPart','expressionValue','expressionClaim','reduceExpression','reducePart','reduceValue','reduceClaim'].includes(type)) {
+    ({prompt,answer,input,answerRule,options,visual,hint,solution}=algebraIntro.compose(lessonId,type,v));
   } else if (type==='classify') {
     const value=normalizedNumber(v.value);v.value=value;answer=classify(value);input='choice';options=['Naturligt tal','Helt tal','Rationalt tal','Irrationalt tal'];
     prompt=`Hvilken er den mindste talmængde, som ${shown(value)} hører til?`;
@@ -233,12 +248,13 @@ function compose(lessonId, raw, slot, variant) {
     visual={kind:'roundingLine',value};hint='Se på det første ciffer, du ikke beholder. Er det 5 eller større, runder du op.';
     solution=`${value} ≈ ${answer} ved den ønskede afrunding.`;
   }
-  return {id:`${lessonId}-${slot}-${variant}`,lessonId,slot,variant,source:'ai',status:'validated',model:'qwen3.8-flash',objective:type,values:v,title,prompt,answer,input,options,visual,hint,solution,misconception:hint,difficulty:slot<4?1:slot<8?2:3};
+  return {id:`${lessonId}-${slot}-${variant}`,lessonId,slot,variant,source:'ai',status:'validated',model:'qwen3.8-flash',objective:type,values:v,title,prompt,answer,input,answerRule,options,visual,hint,solution,misconception:hint,difficulty:slot<4?1:slot<8?2:3};
 }
 function validate(draft) {
   const expected=compose(draft?.lessonId,{type:draft?.objective,title:draft?.title,values:draft?.values},draft?.slot,draft?.variant);
   for (const key of ['id','prompt','answer','input','solution']) if (draft[key]!==expected[key]) fail(`Chapter exercise ${key} disagrees with checked mathematics`);
   if (JSON.stringify(draft.visual)!==JSON.stringify(expected.visual)) fail('Chapter diagram disagrees with values');
+  if (draft.answerRule!==expected.answerRule) fail('Chapter answer rule disagrees with checked mathematics');
   return draft;
 }
 function studentTitle(exercise) {
@@ -266,6 +282,8 @@ function studentTitle(exercise) {
     variableValue:'Beregn prisen',
     variableUnknown:'Find antallet af ture',
     variableClaim:'Kontrollér prisen',
+    expressionForm:'Skriv et udtryk',expressionPart:'Find udtrykkets dele',expressionValue:'Beregn værdien',expressionClaim:'Kontrollér værdien',
+    reduceExpression:'Saml ens led',reducePart:'Find et led',reduceValue:'Beregn værdien',reduceClaim:'Kontrollér reduktionen',
     reason:'Forstå metoden'
   }[exercise.objective]||exercise.title;
 }
@@ -286,7 +304,7 @@ function explanation(exercise) {
   if (exercise.objective==='powerRule') return exercise.solution;
   if (exercise.objective==='reciprocal') return exercise.solution;
   if (['rootExact','rootBounds','rootClaim'].includes(exercise.objective)) return exercise.solution;
-  if (['powerEquation','isolatePower','equationClaim','scientificCoefficient','scientificExponent','scientificValue','scientificClaim','variableRole','variableValue','variableUnknown','variableClaim'].includes(exercise.objective)) return exercise.solution;
+  if (['powerEquation','isolatePower','equationClaim','scientificCoefficient','scientificExponent','scientificValue','scientificClaim','variableRole','variableValue','variableUnknown','variableClaim','expressionForm','expressionPart','expressionValue','expressionClaim','reduceExpression','reducePart','reduceValue','reduceClaim'].includes(exercise.objective)) return exercise.solution;
   if (exercise.objective==='powerParts') return `${v.base}^${v.exponent} betyder ${Array(v.exponent).fill(v.base).join(' × ')} = ${v.base**v.exponent}. Grundtallet er ${v.base}; eksponenten er ${v.exponent}.`;
   if (exercise.objective==='classify') {
     const value=shown(v.value);
@@ -381,6 +399,8 @@ async function pick(lessonId,slot,seen,studentId) {
     if (retryType?.startsWith('scientific')) return Math.sign(item.values.exponent)===Math.sign(last.values.exponent);
     if (retryType==='variableRole') return item.values.target===last.values.target;
     if (retryType==='variableClaim') return item.answer===last.answer;
+    if (['expressionPart','reducePart'].includes(retryType)) return item.values.target===last.values.target;
+    if (['expressionClaim','reduceClaim'].includes(retryType)) return item.answer===last.answer;
     if (['powerParts','convert','powerRule','reciprocal'].includes(retryType)) return item.values.target===last.values.target&&(retryType!=='powerRule'||item.values.operation===last.values.operation)&&(retryType!=='reciprocal'||(item.values.exponent===0)===(last.values.exponent===0));
     return true;
   };
@@ -419,7 +439,15 @@ function instruction(lesson) {
     variableRole:'price 5..30, fee 0..50, trips 1..12, target variable/constant/unknown',
     variableValue:'price 5..30, fee 0..50, trips 1..12',
     variableUnknown:'samme values som variableValue',
-    variableClaim:'samme values som variableValue, plus claim 0..500; skift mellem korrekt og forkert påstand'
+    variableClaim:'samme values som variableValue, plus claim 0..500; skift mellem korrekt og forkert påstand',
+    expressionForm:'bags 2..7, loose 1..9, inside 1..8',
+    expressionPart:'samme values som expressionForm, plus target coefficient/constant/terms',
+    expressionValue:'samme values som expressionForm',
+    expressionClaim:'samme values som expressionForm, plus claim 0..100; varier rigtige og forkerte påstande',
+    reduceExpression:'first og second 1..8, loose 1..9, change -8..8, inside 1..6',
+    reducePart:'samme values som reduceExpression, plus target coefficient/constant',
+    reduceValue:'samme values som reduceExpression',
+    reduceClaim:'samme values som reduceExpression, plus claimCoefficient -12..16 og claimConstant -16..17; varier rigtige og forkerte påstande'
   };
   const special={
     'HF-MAT-C-03-02':'calculate/claim expression kun 2^3*2^2, 2^4/2^2, (2^3)^2, (2*3)^2 eller (2/3)^2; claim må også bruge (2+3)^2',
@@ -428,7 +456,9 @@ function instruction(lesson) {
     'HF-MAT-C-03-05':'degree er 3 eller 4; rootBounds bruger kun 3; negative radicander kun ved degree 3, bortset fra falske påstande om lige rødder af negative tal',
     'HF-MAT-C-03-06':'ved x²=a>0 findes to løsninger; ved x²<0 ingen reelle; ved x³=a én reel',
     'HF-MAT-C-03-07':'variér positive og negative eksponenter; i videnskabelig notation er 1 ≤ mantissa < 10',
-    'HF-MAT-C-04-01':'hold t som antal busture; variér mellem at forstå variabel, konstant og ubekendt samt at beregne pris eller finde antal ture. Gebyr er fast, ikke pr. tur.'
+    'HF-MAT-C-04-01':'hold t som antal busture; variér mellem at forstå variabel, konstant og ubekendt samt at beregne pris eller finde antal ture. Gebyr er fast, ikke pr. tur.',
+    'HF-MAT-C-04-02':'Skriv algebraiske udtryk med x fra poser og løse kugler. Skeln mellem led, koefficient og konstant. Bland symbolske svar og værdiberegning.',
+    'HF-MAT-C-04-03':'Saml kun ens x-led og konstante led. Bland selvstændig reduktion, koefficienter, beregning og fejl i påstande.'
   };
   const example=type=>{
     if (lesson.id==='HF-MAT-C-03-05'&&type==='rootExact') return {degree:3,radicand:27};
@@ -505,7 +535,7 @@ function plannedItems(lesson,raw,variants) {
     if (!changed) fail('Forståelsesopgaverne om rødder har for ens svar');
     items[changed.slot]=changed;
   }
-  for (const kind of ['equationClaim','scientificClaim','variableClaim']) {
+  for (const kind of ['equationClaim','scientificClaim','variableClaim','expressionClaim','reduceClaim']) {
     const claims=items.filter(item=>item.objective===kind);
     const flip=old=>{
       const values={...old.values};
@@ -514,7 +544,9 @@ function plannedItems(lesson,raw,variants) {
         if (root===null) return null;
         values.claim=old.answer==='Ja'?(root===10?9:root+1):root;
       } else if (kind==='scientificClaim') values.claimExponent=old.answer==='Ja'?(values.exponent===6?5:values.exponent+1):values.exponent;
-      else values.claim=old.answer==='Ja'?(values.claim===500?499:values.claim+1):values.price*values.trips+values.fee;
+      else if(kind==='variableClaim') values.claim=old.answer==='Ja'?(values.claim===500?499:values.claim+1):values.price*values.trips+values.fee;
+      else if(kind==='expressionClaim') values.claim=old.answer==='Ja'?values.bags*values.inside+values.loose+1:values.bags*values.inside+values.loose;
+      else {values.claimCoefficient=values.first+values.second;const actual=values.loose+values.change;values.claimConstant=actual+(old.answer==='Ja'?(actual===17?-1:1):0);}
       const adjusted=compose(lesson.id,{type:kind,title:old.title,values},old.slot,old.variant);
       return {...adjusted,planVersion:PLAN_VERSION,planFocus:old.planFocus};
     };
@@ -622,10 +654,12 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
     const sameEquationSkill=proposed=>!['powerEquation','isolatePower','equationClaim'].includes(wanted)||proposed.values.degree===skillValues?.degree&&(wanted!=='powerEquation'||proposed.values.target===skillValues?.target)&&(wanted!=='equationClaim'||(proposed.values.degree===2&&proposed.values.radicand<0)===(skillValues?.degree===2&&skillValues?.radicand<0));
     const sameScientificSkill=proposed=>!wanted.startsWith('scientific')||Math.sign(proposed.values.exponent)===Math.sign(skillValues?.exponent);
     const sameVariableSkill=proposed=>wanted!=='variableRole'&&wanted!=='variableClaim'||(wanted!=='variableRole'||proposed.values.target===skillValues?.target)&&(wanted!=='variableClaim'||(proposed.values.claim===proposed.values.price*proposed.values.trips+proposed.values.fee)===(skillValues?.claim===skillValues?.price*skillValues?.trips+skillValues?.fee));
+    const algebraTruth=active?.answer||(['expressionClaim','reduceClaim'].includes(wanted)?compose(lesson.id,{type:wanted,title:first.title,values:skillValues},slot,variant).answer:null);
+    const sameAlgebraSkill=proposed=>!['expressionPart','reducePart','expressionClaim','reduceClaim'].includes(wanted)||(['expressionPart','reducePart'].includes(wanted)?proposed.values.target===skillValues?.target:proposed.answer===algebraTruth);
     for (const candidate of raw?.candidates|| (raw ? [raw] : [])) {
       try {
         const proposed=compose(lesson.id,candidate,slot,variant);
-        if (sameRootSkill(proposed)&&sameEquationSkill(proposed)&&sameScientificSkill(proposed)&&sameVariableSkill(proposed)&&(!['powerParts','convert','powerRule','reciprocal'].includes(wanted)||proposed.values.target===skillValues?.target)&&(wanted!=='powerRule'||proposed.values.operation===skillValues?.operation)&&(wanted!=='reciprocal'||(proposed.values.exponent===0)===(skillValues?.exponent===0))&&(wanted!=='round'||proposed.values.places===skillValues?.places)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item=proposed; break; }
+        if (sameRootSkill(proposed)&&sameEquationSkill(proposed)&&sameScientificSkill(proposed)&&sameVariableSkill(proposed)&&sameAlgebraSkill(proposed)&&(!['powerParts','convert','powerRule','reciprocal'].includes(wanted)||proposed.values.target===skillValues?.target)&&(wanted!=='powerRule'||proposed.values.operation===skillValues?.operation)&&(wanted!=='reciprocal'||(proposed.values.exponent===0)===(skillValues?.exponent===0))&&(wanted!=='round'||proposed.values.places===skillValues?.places)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item=proposed; break; }
       } catch { /* Try the next candidate from the same bounded call. */ }
     }
     if (!item) {
@@ -645,12 +679,15 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
             if (wanted.startsWith('scientific')&&Math.sign(skillValues?.exponent)!==Math.sign(values.exponent)) continue;
             if (wanted==='variableRole') values.target=skillValues?.target||values.target;
             if (wanted==='variableClaim') values.claim=skillValues?.claim===skillValues?.price*skillValues?.trips+skillValues?.fee?values.price*values.trips+values.fee:(values.price*values.trips+values.fee===values.claim?values.claim+1:values.claim);
+            if (['expressionPart','reducePart'].includes(wanted)) values.target=skillValues?.target||values.target;
+            if (wanted==='expressionClaim') values.claim=active?.answer==='Ja'?values.bags*values.inside+values.loose:values.bags*values.inside+values.loose+1;
+            if (wanted==='reduceClaim') { values.claimCoefficient=values.first+values.second;const actual=values.loose+values.change;values.claimConstant=actual+(active?.answer==='Ja'?0:actual===17?-1:1); }
             if (['powerParts','convert','powerRule','reciprocal'].includes(wanted)) values.target=skillValues?.target||values.target;
             if (wanted==='powerRule') values.operation=skillValues?.operation||values.operation;
             if (wanted==='reciprocal'&&(skillValues?.exponent===0)!==(values.exponent===0)) values.exponent=skillValues?.exponent||-1;
             if (wanted==='round') values.places=skillValues?.places??values.places;
             const proposed=compose(lesson.id,{type:wanted,title:seed.title,values},slot,variant);
-            if (sameRootSkill(proposed)&&sameEquationSkill(proposed)&&sameScientificSkill(proposed)&&sameVariableSkill(proposed)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {
+            if (sameRootSkill(proposed)&&sameEquationSkill(proposed)&&sameScientificSkill(proposed)&&sameVariableSkill(proposed)&&sameAlgebraSkill(proposed)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {
               item={...proposed,source:'ai-bank-remix'};break;
             }
           } catch { /* The other slot may have different phase rules. */ }
@@ -682,6 +719,25 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
           const proposed=compose(lesson.id,{type:wanted,title:first.title,values},slot,variant);
           if (!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) { item={...proposed,source:'ai-bank-remix'};break; }
         } catch { /* Try another bounded value from the checked source. */ }
+      }
+    }
+    if (!item && ['expressionForm','expressionPart','expressionValue','expressionClaim','reduceExpression','reducePart','reduceValue','reduceClaim'].includes(wanted)) {
+      const base=skillValues||first.values;
+      for(let shift=1;shift<=54;shift++) {
+        const values={...base};
+        if(wanted.startsWith('expression')) {
+          values.bags=2+(base.bags-2+shift)%6;
+          values.loose=1+(base.loose-1+Math.floor(shift/6))%9;
+          if(wanted==='expressionClaim') values.claim=algebraTruth==='Ja'?values.bags*values.inside+values.loose:values.bags*values.inside+values.loose+1;
+        } else {
+          values.first=1+(base.first-1+shift)%8;
+          values.loose=1+(base.loose-1+Math.floor(shift/8))%9;
+          if(wanted==='reduceClaim') {values.claimCoefficient=values.first+values.second;const actual=values.loose+values.change;values.claimConstant=actual+(algebraTruth==='Ja'?0:actual===17?-1:1);}
+        }
+        try {
+          const proposed=compose(lesson.id,{type:wanted,title:first.title,values},slot,variant);
+          if(sameAlgebraSkill(proposed)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {item={...proposed,source:'ai-bank-remix'};break;}
+        } catch { /* Continue with another bounded variation. */ }
       }
     }
     if (!item) fail('Der findes endnu ingen anden valideret opgave til dette mål');

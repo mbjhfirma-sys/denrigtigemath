@@ -11,6 +11,73 @@ process.env.qwen_apikey='synthetic-key';
 const chapter=require('../chapter1');
 const engine=require('../engine');
 const storage=require('../storage');
+const polynomial=require('../polynomial');
+
+test('introductory algebra checks equivalent expressions exactly',()=>{
+  assert(polynomial.equivalent('3x+5','x+x+x+5'));
+  assert(polynomial.equivalent('4x+7+2x-3','6x+4'));
+  assert(polynomial.equivalent('2(x+3)','2x+6'));
+  assert(polynomial.equivalent('x²','x*x'));
+  assert(!polynomial.equivalent('3x+5','8x'));
+  assert.throws(()=>polynomial.parse('x^3'),/højst x²|Kun potenser/);
+  assert.throws(()=>polynomial.parse('x/2'),/Brug hele tal/);
+});
+
+test('algebraic expressions and reduction accept student-written equivalent answers',()=>{
+  const first=chapter.compose('HF-MAT-C-04-02',{type:'expressionForm',title:'Skriv et udtryk',values:{bags:3,loose:5,inside:4}},0,0);
+  const second=chapter.compose('HF-MAT-C-04-03',{type:'reduceExpression',title:'Saml ens led',values:{first:4,second:2,loose:7,change:-3,inside:2}},0,0);
+  assert.equal(first.answer,'3x + 5');
+  assert.equal(second.answer,'6x + 4');
+  assert.equal(first.answerRule,'polynomial');
+  assert(engine.grade(first,'x+x+x+5'));
+  assert(engine.grade(second,'2(3x+2)'));
+  assert(!engine.grade(second,'6x + 7'));
+  assert.throws(()=>engine.validate({...second,answerRule:undefined}),/answer rule/);
+  assert.equal(chapter.compose('HF-MAT-C-04-02',{type:'expressionValue',title:'Beregn værdien',values:{bags:3,loose:5,inside:4}},1,0).answer,'17');
+  assert.equal(chapter.compose('HF-MAT-C-04-03',{type:'reducePart',title:'Find det konstante led',values:{first:4,second:2,loose:7,change:-3,inside:2,target:'constant'}},1,0).answer,'4');
+});
+test('both algebra lessons accept varied complete plans with reasoning and independent work',()=>{
+  for(const [lessonId,kinds] of [
+    ['HF-MAT-C-04-02',['expressionForm','expressionPart','expressionValue','expressionClaim']],
+    ['HF-MAT-C-04-03',['reduceExpression','reducePart','reduceValue','reduceClaim']]
+  ]) {
+    const sequence=[...kinds,...kinds,kinds[3],kinds[3],kinds[0],kinds[0]];
+    const tasks=sequence.map((type,i)=>{
+      const values=lessonId.endsWith('02')?{bags:2+i%6,loose:1+i%9,inside:2+i%5}:{first:1+i%8,second:2+i%6,loose:1+i%9,change:i%2?-3:2,inside:2+i%4};
+      if(type==='expressionPart') values.target=i%2?'coefficient':'constant';
+      if(type==='reducePart') values.target=i%2?'constant':'coefficient';
+      if(type==='expressionClaim') values.claim=values.bags*values.inside+values.loose+(i===9?0:1);
+      if(type==='reduceClaim') {values.claimCoefficient=values.first+values.second;values.claimConstant=values.loose+values.change+(i===9?0:1);}
+      return {type,title:`Algebraopgave ${i+1}`,values};
+    });
+    const raw={tasks,plan:tasks.map((task,i)=>({type:task.type,focus:`Undersøg ${task.type} i eksempel ${i+1}`}))};
+    const lesson=engine.lessonDetail(lessonId),items=chapter.plannedItems(lesson,raw,Array(12).fill(0));
+    assert.equal(items.length,12);
+    assert.notEqual(items[8].answer,items[9].answer);
+    assert(items.slice(10).every(item=>item.input==='expression'));
+    for(const slot of [8,9]) assert.equal(chapter.compose(lessonId,{type:'reason',title:'Forklar svaret',values:{baseType:kinds[3],baseValues:items[slot].values}},slot,1).input,'choice');
+  }
+});
+test('symbolic algebra replacements keep the same target during a Qwen outage',async()=>{
+  const examples=[
+    ['HF-MAT-C-04-02','expressionForm',{bags:3,loose:5,inside:4}],
+    ['HF-MAT-C-04-03','reducePart',{first:4,second:2,loose:7,change:-3,inside:2,target:'constant'}]
+  ];
+  const key=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    for(const [lessonId,type,values] of examples) {
+      const first=chapter.compose(lessonId,{type,title:'Testopgave i algebra',values},0,0);
+      await storage.addExercise(first);
+      await chapter.ensureReplacement(engine.lessonDetail(lessonId),0,type,first.id);
+      const next=await chapter.pick(lessonId,0,[first.id],'algebra-test');
+      assert(next);
+      assert.equal(next.objective,type);
+      if(values.target) assert.equal(next.values.target,values.target);
+      assert.notDeepEqual(next.values,values);
+    }
+  } finally {process.env.qwen_apikey=key;}
+});
 
 test('chapter answers come from checked values and reject mismatched content',()=>{
   const id='HF-MAT-C-01-01';
