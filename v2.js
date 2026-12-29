@@ -1,7 +1,7 @@
 const root = document.querySelector('#app');
 const demoId = localStorage.getItem('mathhub-demo-id') || crypto.randomUUID();
 localStorage.setItem('mathhub-demo-id', demoId);
-const ui = { data: null, detail: null, preview: null, route: location.hash.slice(1).split('/')[0] || 'dashboard', chapter: 'HF-MAT-C-02', lesson: 'HF-MAT-C-02-01', answer: '', selection: [], hint: '', busy: false, error: '', replacementReady: false, notes: {}, noteOpen: false, noteSaveTimers: {}, search: '', menu: false, calcOpen: false, calcExpression: '' };
+const ui = { data: null, detail: null, preview: null, route: location.hash.slice(1).split('/')[0] || 'dashboard', chapter: 'HF-MAT-C-02', lesson: 'HF-MAT-C-02-01', answer: '', selection: [], hint: '', busy: false, error: '', replacementReady: false, notes: {}, noteOpen: false, noteSaveTimers: {}, search: '', menu: false, calcOpen: false, calcExpression: '', casCommand: '', casResult: '', casBusy: false, casOpen: false };
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const phaseLabels = { video:'Video', example:'Løst eksempel', practice:'Udforsk og løs', understanding:'Forstå hvorfor', independent:'Vis hvad du kan', done:'Færdig' };
@@ -116,12 +116,26 @@ function calculateIntoAnswer() {
   ui.calcExpression=ui.data?.exercise?.input==='fraction' && !result.value.includes('/') ? `${result.value}/1` : result.value;
   syncCalculatorAnswer();
 }
+function casTool() {
+  return `<details class="mh-cas-tool" ${ui.casOpen?'open':''}><summary>CAS · løs en ligning</summary><label for="mh-cas-input">Ligning og ubekendt</label><input id="mh-cas-input" type="text" autocomplete="off" spellcheck="false" value="${esc(ui.casCommand)}" placeholder="Solve(3x + 7 = 22, x)"/><button type="button" data-cas-solve ${ui.casBusy?'disabled':''}>${ui.casBusy?'Løser…':'Kør Solve'}</button><div class="mh-cas-result" aria-live="polite">${ui.casResult}</div><small>Understøtter lineære ligninger og enkle ligninger med x². Kontrollér selv løsningen i den oprindelige ligning.</small></details>`;
+}
+async function solveInCas() {
+  if (ui.casBusy) return;
+  ui.casBusy = true;
+  ui.casResult = 'Løser…';
+  render();
+  try {
+    const result = await api('/api/cas/solve', { command: ui.casCommand });
+    ui.casResult = result.kind === 'all' ? 'Alle reelle tal er løsninger.' : result.kind === 'none' ? 'Ingen reelle løsninger.' : `Løsning${result.solutions.length > 1 ? 'er' : ''}: ${result.solutions.map(value=>`x = ${mathText(value)}`).join(' eller ')}`;
+  } catch (error) { ui.casResult = esc(error.message); }
+  finally { ui.casBusy = false; render(); root.querySelector('.mh-cas-result')?.scrollIntoView({block:'end'}); }
+}
 function calculator() {
   if (ui.route !== 'lesson') return '';
   const result = calculatorResult();
   const note=calculatorAnswerActive() ? ui.data.exercise.answerRule==='exactFraction' ? 'Det du skriver, overføres direkte. = ændrer ikke den krævede brøkform.' : 'Det du skriver, står også i opgavens svarfelt.' : 'Brug +, −, ×, ÷, parenteser og brøker.';
   const keys = ['C','(',')','⌫','7','8','9','÷','4','5','6','×','1','2','3','−','0',',','/','+','^','='];
-  return `${ui.calcOpen?'':`<button class="mh-calc-launch" data-calc-toggle aria-expanded="false" aria-controls="mh-calculator"><span aria-hidden="true">▦</span>Lommeregner</button>`}${ui.calcOpen?`<section class="mh-calc-panel" id="mh-calculator" role="dialog" aria-modal="false" aria-label="Lommeregner"><div class="mh-calc-head"><strong>Lommeregner</strong><button data-calc-close aria-label="Luk lommeregner">×</button></div><label for="mh-calc-input">Regneudtryk</label><input id="mh-calc-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="${esc(ui.calcExpression)}" placeholder="1/2 + 1/4" /><div class="mh-calc-result" aria-live="polite">${result.html}</div><div class="mh-calc-keys">${keys.map(key=>`<button class="${key==='='?'equals':''} ${'÷×−+^/'.includes(key)?'operator':''}" data-calc-key="${key}" aria-label="${key==='⌫'?'Slet sidste tegn':key==='C'?'Ryd':key==='='?'Beregn':key}">${key}</button>`).join('')}</div><small>${note}</small></section>`:''}`;
+  return `${ui.calcOpen?'':`<button class="mh-calc-launch" data-calc-toggle aria-expanded="false" aria-controls="mh-calculator"><span aria-hidden="true">▦</span>Lommeregner</button>`}${ui.calcOpen?`<section class="mh-calc-panel" id="mh-calculator" role="dialog" aria-modal="false" aria-label="Lommeregner"><div class="mh-calc-head"><strong>Lommeregner</strong><button data-calc-close aria-label="Luk lommeregner">×</button></div><label for="mh-calc-input">Regneudtryk</label><input id="mh-calc-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="${esc(ui.calcExpression)}" placeholder="1/2 + 1/4" /><div class="mh-calc-result" aria-live="polite">${result.html}</div><div class="mh-calc-keys">${keys.map(key=>`<button class="${key==='='?'equals':''} ${'÷×−+^/'.includes(key)?'operator':''}" data-calc-key="${key}" aria-label="${key==='⌫'?'Slet sidste tegn':key==='C'?'Ryd':key==='='?'Beregn':key}">${key}</button>`).join('')}</div><small>${note}</small>${casTool()}</section>`:''}`;
 }
 function shell(content) {
   const nav = [['dashboard','Min side','⌂'],['curriculum','Pensum','▦'],['notes','Noter','✎']];
@@ -509,6 +523,10 @@ function render() {
   root.querySelectorAll('[data-calc-key]').forEach(x=>x.addEventListener('click',()=>{const key=x.dataset.calcKey;if(key==='C')ui.calcExpression='';else if(key==='⌫')ui.calcExpression=ui.calcExpression.slice(0,-1);else if(key==='=')calculateIntoAnswer();else ui.calcExpression+=key;syncCalculatorAnswer();render();root.querySelector('#mh-calc-input')?.focus();}));
   root.querySelector('#mh-calc-input')?.addEventListener('input',ev=>{ui.calcExpression=ev.target.value;syncCalculatorAnswer();root.querySelector('.mh-calc-result').innerHTML=calculatorResult().html;});
   root.querySelector('#mh-calc-input')?.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();calculateIntoAnswer();render();root.querySelector('#mh-calc-input')?.focus();}if(ev.key==='Escape'){ui.calcOpen=false;render();}});
+  root.querySelector('.mh-cas-tool')?.addEventListener('toggle',ev=>{ui.casOpen=ev.target.open;});
+  root.querySelector('#mh-cas-input')?.addEventListener('input',ev=>{ui.casCommand=ev.target.value;});
+  root.querySelector('#mh-cas-input')?.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();solveInCas();}});
+  root.querySelector('[data-cas-solve]')?.addEventListener('click',solveInCas);
   root.querySelector('#chapter-search')?.addEventListener('input',ev=>{ui.search=ev.target.value;const cursor=ev.target.selectionStart;render();const field=root.querySelector('#chapter-search');field.focus();field.setSelectionRange(cursor,cursor);});
   root.querySelector('[data-advance]')?.addEventListener('click',()=>mutate('/api/advance'));
   root.querySelector('[data-hint]')?.addEventListener('click',()=>mutate('/api/hint'));
