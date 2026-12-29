@@ -20,3 +20,14 @@ test('same contract applies half of base times perpendicular height to triangles
   assert.equal(compose('linearSolution',values).answer,'20');
   assert.throws(()=>compose('linearSolution',{...values,width:7}));
 });
+test('one inverse contract isolates height in both area formulas',()=>{
+  const rectangle={shape:'rectangle',width:6,height:4};
+  const triangle={shape:'triangle',width:12,height:5};
+  assert.equal(compose('linearSolution',rectangle).answer,'24');
+  assert.equal(require('../area-formulas').composeInverse('linearBalance',{...rectangle,target:'formula'}).answer,'h = A/b');
+  assert.equal(require('../area-formulas').composeInverse('linearSolution',rectangle).answer,'4');
+  assert.equal(require('../area-formulas').composeInverse('linearBalance',{...triangle,target:'step'}).answer,'Gang med 2');
+  assert.equal(require('../area-formulas').composeInverse('linearBalance',{...triangle,target:'formula'}).answer,'h = 2A/g');
+  assert.equal(require('../area-formulas').composeInverse('linearSolution',triangle).answer,'5');
+  assert.equal(require('../area-formulas').composeInverse('linearClaim',{...triangle,claim:6}).answer,'Nej');
+});

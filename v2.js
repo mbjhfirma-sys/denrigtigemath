@@ -218,6 +218,8 @@ Object.assign(extraLessons, {
   ,'HF-MAT-C-05-13': {title:'Opstilling af ligninger ud fra tekst',example:'25x + 40 = 140 → x = 4 timer',practice:'Oversæt tekst til ligning og løs den',reason:'Kontrollér resultat og enhed',goals:['Vælg en ubekendt med tydelig betydning','Skeln mellem fast beløb og beløb pr. enhed','Løs og fortolk resultatet'],visual:{kind:'wordEquation',context:'rental',a:25,b:40,total:140},explanation:'Lad x være antal timer. 25 kr. pr. time giver 25x, og oprettelsen koster 40 kr. Derfor er 25x + 40 = 140. Træk 40 fra, divider med 25, og få x = 4 timer. Kontrol: 25 × 4 + 40 = 140.'}
   ,'HF-MAT-C-06-01': {title:'Hvad er en formel?',example:'A = b × h → 4 m × 3 m = 12 m²',practice:'Læs og anvend arealformlen',reason:'Forstå variable og enheder',goals:['Forklar A, b og h','Brug A = b × h','Angiv areal i kvadratenheder'],visual:{kind:'areaShape',shape:'rectangle',width:4,height:3,unit:'m'},explanation:'Formlen A = b × h gælder for alle rektangler. Her er bredden 4 m og højden 3 m, så A = 4 × 3 = 12 m². Bogstaverne viser størrelser, der kan ændre sig.'}
   ,'HF-MAT-C-06-02': {title:'Indsættelse i formler',example:'A = (g × h)/2 → (8 cm × 5 cm)/2 = 20 cm²',practice:'Indsæt mål i trekantens arealformel',reason:'Forklar hvorfor vi dividerer med to',goals:['Find grundlinje og vinkelret højde','Indsæt i A = (g × h)/2','Skriv svaret i cm²'],visual:{kind:'areaShape',shape:'triangle',width:8,height:5,unit:'cm'},explanation:'En trekant er halvdelen af et parallelogram med samme grundlinje og højde. Derfor er A = (g × h)/2. Med g = 8 cm og h = 5 cm bliver arealet 20 cm².'}
+  ,'HF-MAT-C-06-03': {title:'Isolering af en variabel',example:'A = b × h → h = A/b → 24/6 = 4 m',practice:'Isolér og beregn højden',reason:'Kontrollér ved at gange tilbage',goals:['Brug samme operation på begge sider','Isolér h som A/b','Kontrollér længde og enhed'],visual:{kind:'areaShape',shape:'rectangle',width:6,height:4,unit:'m',unknownHeight:true},explanation:'Når A = b × h, divideres begge sider med b, som ikke må være nul. Så er h = A/b. Med A = 24 m² og b = 6 m fås h = 4 m. Kontrol: 6 × 4 = 24.'}
+  ,'HF-MAT-C-06-04': {title:'Formler med brøker',example:'A = (g × h)/2 → h = 2A/g → 60/12 = 5 cm',practice:'Fjern brøken og isolér højden',reason:'Forklar de to omskrivningstrin',goals:['Gang med 2 på begge sider','Divider med grundlinjen','Kontrollér højden i originalformlen'],visual:{kind:'areaShape',shape:'triangle',width:12,height:5,unit:'cm',unknownHeight:true},explanation:'Når A = (g × h)/2, ganges begge sider først med 2. Derefter divideres med g, som ikke må være nul. Altså h = 2A/g. Med A = 30 cm² og g = 12 cm fås h = 5 cm.'}
 });
 function sectionPage() {
   const l = activeLesson();
@@ -274,8 +276,9 @@ function svg(v) {
   if(v?.kind==='areaShape') {
     const {shape,width,height,unit}=v;
     if(!['rectangle','triangle'].includes(shape)||![width,height].every(Number.isInteger)||width<2||width>16||height<2||height>10||!['m','cm'].includes(unit)) return '';
-    const figure=shape==='rectangle'?'<rect x="55" y="38" width="205" height="115" rx="3" fill="#d5f3e9" stroke="#126388" stroke-width="3"/>':'<polygon points="55,153 260,153 158,38" fill="#d5f3e9" stroke="#126388" stroke-width="3"/><line x1="158" y1="38" x2="158" y2="153" stroke="#df8756" stroke-width="2" stroke-dasharray="6 4"/>';
-    return `<svg viewBox="0 0 310 205" role="img" aria-label="${shape==='rectangle'?'Rektangel':'Trekant'} med grundlinje eller bredde ${width} ${unit} og højde ${height} ${unit}"><rect x="5" y="5" width="300" height="195" rx="18" fill="#e6f4f6"/>${figure}<text x="158" y="179" text-anchor="middle" fill="#145c83" font-size="16">${width} ${unit}</text><text x="279" y="100" fill="#145c83" font-size="16">${height} ${unit}</text></svg>`;
+    const scale=Math.min(190/width,110/height),w=Math.round(width*scale),h=Math.round(height*scale),x=Math.round((310-w)/2),top=155-h;
+    const figure=shape==='rectangle'?`<rect x="${x}" y="${top}" width="${w}" height="${h}" rx="3" fill="#d5f3e9" stroke="#126388" stroke-width="3"/>`:`<polygon points="${x},155 ${x+w},155 155,${top}" fill="#d5f3e9" stroke="#126388" stroke-width="3"/><line x1="155" y1="${top}" x2="155" y2="155" stroke="#df8756" stroke-width="2" stroke-dasharray="6 4"/>`;
+    return `<svg viewBox="0 0 310 205" role="img" aria-label="${shape==='rectangle'?'Rektangel':'Trekant'} med grundlinje eller bredde ${width} ${unit} og ${v.unknownHeight?'ukendt højde':`højde ${height} ${unit}`}"><rect x="5" y="5" width="300" height="195" rx="18" fill="#e6f4f6"/>${figure}<text x="155" y="179" text-anchor="middle" fill="#145c83" font-size="16">${width} ${unit}</text><text x="${x+w+8}" y="${Math.round(top+h/2)}" fill="#145c83" font-size="16">${v.unknownHeight?'h = ?':`${height} ${unit}`}</text></svg>`;
   }
   if(v?.kind==='wordEquation') {
     const {context,a,b,total}=v;
@@ -441,7 +444,9 @@ function mathText(value) {
     .replace(/(?<![\w])x\^([-]?\d+)(?![\w])/gi,(_,power)=>`<math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="x i ${power}. potens"><msup><mi>x</mi><mn>${power}</mn></msup></math>`)
     .replace(/\*/g,'×').replace(/-(?=\s*\d)/g,'−')
     .replace(/\(g × h\)\/2/g,()=>mathFrac('g × h','2'))
-    .replace(/\((\d+) × (\d+)\)\/2/g,(_,a,b)=>mathFrac(`${a} × ${b}`,'2'));
+    .replace(/\((\d+) × (\d+)\)\/2/g,(_,a,b)=>mathFrac(`${a} × ${b}`,'2'))
+    .replace(/2A\/g/g,()=>mathFrac('2A','g'))
+    .replace(/A\/b/g,()=>mathFrac('A','b'));
 }
 function answerPreview(value) {
   const expression=String(value||'').trim();

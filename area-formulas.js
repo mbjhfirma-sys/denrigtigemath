@@ -23,4 +23,28 @@ function compose(type,v) {
   }
   throw new Error('Ugyldig arealopgave');
 }
-module.exports={compose};
+function composeInverse(type,v) {
+  const {shape,width,height}=v;
+  if(!['rectangle','triangle'].includes(shape)||shape==='rectangle'&&(!integer(width,2,12)||!integer(height,2,9))||shape==='triangle'&&(!integer(width,4,16)||width%2||!integer(height,2,10))) throw new Error('Ugyldige mål til formelomskrivning');
+  const rectangle=shape==='rectangle';
+  const area=rectangle?width*height:width*height/2;
+  const unit=rectangle?'m':'cm',unitSquare=rectangle?'m²':'cm²';
+  const formula=rectangle?'h = A/b':'h = 2A/g';
+  const visual={kind:'areaShape',shape,width,height,unit,unknownHeight:true};
+  const solution=rectangle?`A = b × h. Divider begge sider med b, som ikke er nul: h = A/b = ${area}/${width} = ${height} ${unit}.`:`A = (g × h)/2. Gang begge sider med 2 og divider med g, som ikke er nul: h = 2A/g = 2 × ${area}/${width} = ${height} ${unit}.`;
+  if(type==='linearBalance') {
+    if(!['step','formula','unit'].includes(v.target)) throw new Error('Delfærdighed for isolation mangler');
+    if(v.target==='step') return rectangle?{prompt:'I formlen A = b × h vil du isolere h. Hvilken regneoperation udfører du på begge sider?',answer:'Divider med b',input:'choice',options:['Divider med b','Træk b fra','Gang med b'],visual,hint:'h er ganget med b. Brug den modsatte regneart.',solution}:{prompt:'I formlen A = (g × h)/2 vil du isolere h. Hvad gør du først for at fjerne brøken?',answer:'Gang med 2',input:'choice',options:['Gang med 2','Divider med 2','Træk 2 fra'],visual,hint:'Halvdelen ophæves ved at gange hele ligningen med 2.',solution};
+    if(v.target==='formula') return {prompt:`Højden h skal stå alene i ${rectangle?'A = b × h':'A = (g × h)/2'}. Hvilken omskrevet formel er rigtig?`,answer:formula,input:'choice',options:[formula,rectangle?'h = A × b':'h = A/g',rectangle?'h = A - b':'h = 2Ag'],visual,hint:rectangle?'Divider med bredden på begge sider.':'Gang først med 2, og divider derefter med grundlinjen.',solution};
+    return {prompt:`Arealet er angivet i ${unitSquare}, og bredden eller grundlinjen er i ${unit}. Hvilken enhed får højden?`,answer:unit,input:'choice',options:[unit,unitSquare,rectangle?'cm':'m'],visual,hint:'Areal divideret med længde giver en længde.',solution:`${unitSquare} divideret med ${unit} giver ${unit}.`};
+  }
+  if(type==='linearSolution') return {prompt:`${rectangle?`Et rektangel har areal ${area} m² og bredde ${width} m.`:`En trekant har areal ${area} cm² og grundlinje ${width} cm.`} Bestem den ukendte højde h. Skriv kun tallet.`,answer:String(height),input:'number',visual,hint:rectangle?'Brug h = A/b.':'Brug h = 2A/g.',solution};
+  if(type==='linearClaim') {
+    if(!integer(v.claim,1,12)) throw new Error('Ugyldig påstået højde');
+    const candidateArea=rectangle?width*v.claim:width*v.claim/2;
+    const answer=candidateArea===area?'Ja':'Nej';
+    return {prompt:`${rectangle?`Et rektangel har areal ${area} m² og bredde ${width} m.`:`En trekant har areal ${area} cm² og grundlinje ${width} cm.`} En elev siger, at højden er ${v.claim} ${unit}. Passer det?`,answer,input:'choice',options:['Ja','Nej'],visual,hint:rectangle?'Gang den foreslåede højde med bredden.':'Tag halvdelen af grundlinje gange den foreslåede højde.',solution:`Med h = ${v.claim} ${unit} bliver arealet ${candidateArea} ${unitSquare}. Det oplyste areal er ${area} ${unitSquare}. Svaret er ${answer.toLowerCase()}.`};
+  }
+  throw new Error('Ugyldig isoleringsopgave');
+}
+module.exports={compose,composeInverse};

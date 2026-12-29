@@ -619,24 +619,25 @@ test('a wrong ticket answer gets a new ticket problem with the same goal',async(
     chapter.validate(next);
   } finally {process.env.qwen_apikey=key;}
 });
-test('one checked area plan works for rectangle and triangle manuscripts',async()=>{
+test('one checked area plan works for four area and inverse manuscripts',async()=>{
   const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
-  for(const [lessonId,shape] of [['HF-MAT-C-06-01','rectangle'],['HF-MAT-C-06-02','triangle']]) {
+  for(const [lessonId,shape] of [['HF-MAT-C-06-01','rectangle'],['HF-MAT-C-06-02','triangle'],['HF-MAT-C-06-03','rectangle'],['HF-MAT-C-06-04','triangle']]) {
+    const inverse=['HF-MAT-C-06-03','HF-MAT-C-06-04'].includes(lessonId);
     let calls=0;
     const model=async prompt=>{
       calls++;
       const start=Number(prompt.match(/position (\d+)-/)[1])-1;
       return {tasks:Array.from({length:4},(_,index)=>{
         const slot=start+index,width=shape==='rectangle'?2+slot:4+2*(slot%7),height=2+slot%7;
-        const area=shape==='rectangle'?width*height:width*height/2;
-        return {type:sequence[slot],title:`Areal trin ${slot+1}`,focus:`Undersøg areal i trin ${slot+1}`,values:{shape,width,height,target:slot===3?'unit':'formula',claim:slot===9?area+1:area}};
+        const answer=inverse?height:shape==='rectangle'?width*height:width*height/2;
+        return {type:sequence[slot],title:`Areal trin ${slot+1}`,focus:`Undersøg areal i trin ${slot+1}`,values:{shape,width,height,target:slot===3?'unit':'formula',claim:slot===9?answer+1:answer}};
       })};
     };
     const items=await chapter.generateSmallBatches(engine.lessonDetail(lessonId),Array(12).fill(0),model);
     assert.equal(calls,3);
     assert.equal(items.length,12);
-    assert.equal(items[0].values.target,'meaning');
-    assert.equal(items[3].values.target,'unit');
+    assert.equal(items[0].values.target,inverse?'step':'meaning');
+    assert.equal(items[3].values.target,inverse?'formula':'unit');
     assert.equal(items[8].answer,'Ja');
     assert.equal(items[9].answer,'Nej');
     items.forEach(chapter.validate);
