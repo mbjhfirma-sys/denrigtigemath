@@ -46,7 +46,7 @@ const server = http.createServer(async (req, res) => {
       for await (const chunk of req) { raw += chunk; if (raw.length > 14000) throw Object.assign(new Error('Request too large'), { status: 413 }); }
       const body = raw ? JSON.parse(raw) : {};
       if (url.pathname === '/api/cas/solve') {
-        try { return reply(res, 200, cas.runSolve(body.command)); }
+        try { return reply(res, 200, cas.runSolve(body?.command)); }
         catch (error) { return reply(res, 400, { error: error.message }); }
       }
       const handlers = { '/api/advance': () => engine.advance(id, body.lessonId), '/api/hint': () => engine.hint(id, body.lessonId), '/api/check': () => engine.check(id, body), '/api/next': () => engine.next(id, body.lessonId), '/api/notes': () => engine.saveNote(id, body) };
