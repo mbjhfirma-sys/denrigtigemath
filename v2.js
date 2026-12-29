@@ -251,7 +251,7 @@ function iconGrid(parts,filled,icon) {
 function svg(v) {
   if(v?.kind==='linearBothSides') {
     const {a,b,d,e}=v;
-    if(![a,b,d,e].every(Number.isInteger)||a<2||a>6||d<1||d>=a||b===0||Math.abs(b)>9||Math.abs(e)>65||v.operation&&v.operation!=='subtractX'||v.amount!==undefined&&v.amount!==d) return '';
+    if(![a,b,d,e].every(Number.isInteger)||a<1||a>6||d<1||d>a||b===0||Math.abs(b)>9||Math.abs(e)>65||a===d&&v.operation||v.operation&&v.operation!=='subtractX'||v.amount!==undefined&&v.amount!==d) return '';
     const label=(n,k)=>`${n===1?'':n}x${k===0?'':` ${k<0?'−':'+'} ${Math.abs(k)}`}`;
     const left=label(a,b),right=label(d,e);
     return `<svg viewBox="0 0 310 210" role="img" aria-label="Ligning med ${left} på venstre side og ${right} på højre side"><rect x="5" y="5" width="300" height="200" rx="18" fill="#e6f4f6"/><text x="155" y="29" text-anchor="middle" fill="#477084" font-size="13">x PÅ BEGGE SIDER</text><line x1="155" y1="70" x2="155" y2="165" stroke="#145c83" stroke-width="4"/><line x1="35" y1="119" x2="275" y2="119" stroke="#145c83" stroke-width="5"/><rect x="18" y="80" width="121" height="60" rx="12" fill="#fff" stroke="#a8d1d8"/><rect x="171" y="80" width="121" height="60" rx="12" fill="#fff" stroke="#a8d1d8"/><text x="78" y="117" text-anchor="middle" fill="#145c83" font-size="18">${left}</text><text x="231" y="117" text-anchor="middle" fill="#145c83" font-size="18">${right}</text><text x="155" y="185" text-anchor="middle" fill="#477084" font-size="13">${v.operation?`TRÆK ${d===1?'x':`${d}x`} FRA BEGGE SIDER`:'VENSTRE = HØJRE'}</text></svg>`;

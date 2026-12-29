@@ -319,16 +319,18 @@ test('one repeated equation in a small batch receives a checked new value',async
     const start=Number(prompt.match(/position (\d+)-/)[1])-1;
     const tasks=sequence.slice(start,start+4).map((type,index)=>{
       const slot=start+index,a=3+slot%4,d=1+slot%2,root=slot%8-2;
-      return {type,title:`Ligning ${slot+1}`,focus:`Undersøg matematisk trin ${slot+1}`,values:{a,b:slot%2?3:-2,d,root,
-        ...(type==='linearBalance'?{operation:'subtractX',amount:d}:{}),
-        ...(type==='linearClaim'?{claim:slot===9?root:0}:{})}};
+      const values=slot===8||slot===9?{a,b:slot===8?2:-2,d:a,claim:slot%5,mode:slot===8?'identity':'contradiction'}:
+        {a,b:slot%2?3:-2,d,root,...(type==='linearBalance'?{operation:'subtractX',amount:d}:{}),...(type==='linearClaim'?{claim:0}:{})};
+      return {type,title:`Ligning ${slot+1}`,focus:`Undersøg matematisk trin ${slot+1}`,values};
     });
     if(start===4) tasks[0].values={...tasks[0].values,...{a:3,b:-2,d:1,root:-2}};
+    if(start===4) tasks[1].type='linearSolution';
     return {tasks};
   };
   const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
   assert.equal(calls,3);
   assert.equal(items[4].adjustedValues,true);
+  assert.equal(items[5].adjustedType,true);
   assert.equal(items[4].title,'Løs ligningen');
   assert.equal(new Set(items.slice(0,8).map(x=>`${x.values.a}:${x.values.b}:${x.values.d}:${x.values.root}`)).size,8);
   items.forEach(chapter.validate);
@@ -345,6 +347,12 @@ test('both-sides equations derive the right side, subtraction step and checked s
   assert.match(solution.solution,/2x = 18/);
   assert.equal(task('linearClaim',{...base,claim:9}).answer,'Ja');
   assert.equal(task('linearClaim',{...base,claim:8}).answer,'Nej');
+  const all=task('linearClaim',{a:3,b:2,d:3,claim:8,mode:'identity'});
+  const none=task('linearClaim',{a:3,b:2,d:3,claim:8,mode:'contradiction'});
+  assert.equal(all.answer,'Ja');
+  assert.match(all.solution,/alle reelle tal/);
+  assert.equal(none.answer,'Nej');
+  assert.match(none.solution,/ingen løsning/);
   assert.throws(()=>task('linearBalance',{...base,operation:'subtractX',amount:2}),/Subtract/);
   assert.throws(()=>task('linearSolution',{...base,d:5}),/Invalid both-sides/);
 });
@@ -357,9 +365,9 @@ test('a Qwen batch plan for both-sides equations keeps all twelve tasks varied',
     const start=Number(prompt.match(/position (\d+)-/)[1])-1;
     return {tasks:sequence.slice(start,start+4).map((type,index)=>{
       const slot=start+index,a=3+slot%4,d=1+slot%2,root=slot%8-2;
-      return {type,title:`Ligning ${slot+1}`,focus:`Saml x-led og kontrollér trin ${slot+1}`,values:{a,b:slot%2?3:-2,d,root,
-        ...(type==='linearBalance'?{operation:'subtractX',amount:d}:{}),
-        ...(type==='linearClaim'?{claim:slot===9?root:0}:{})}};
+      const values=slot===8||slot===9?{a,b:slot===8?2:-2,d:a,claim:slot%5,mode:slot===8?'identity':'contradiction'}:
+        {a,b:slot%2?3:-2,d,root,...(type==='linearBalance'?{operation:'subtractX',amount:d}:{}),...(type==='linearClaim'?{claim:0}:{})};
+      return {type,title:`Ligning ${slot+1}`,focus:`Saml x-led og kontrollér trin ${slot+1}`,values};
     })};
   };
   const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
@@ -368,6 +376,24 @@ test('a Qwen batch plan for both-sides equations keeps all twelve tasks varied',
   assert(items.every(item=>item.visual.kind==='linearBothSides'));
   assert.equal(new Set(items.slice(0,8).map(item=>`${item.values.a}:${item.values.b}:${item.values.d}:${item.values.root}`)).size,8);
   items.forEach(chapter.validate);
+});
+test('special equation cases keep their meaning after a wrong answer',async()=>{
+  const lessonId='HF-MAT-C-05-07';
+  const originalKey=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    for(const [slot,mode] of [[8,'identity'],[9,'contradiction']]) {
+      const first=chapter.compose(lessonId,{type:'linearClaim',title:'Kontrollér ligningen',values:{a:3,b:2,d:3,claim:4,mode}},slot,50);
+      await storage.addExercise(first);
+      await chapter.ensureReplacement(engine.lessonDetail(lessonId),slot,'linearClaim',first.id);
+      const next=await chapter.pick(lessonId,slot,[first.id],'special-case-student');
+      assert(next);
+      assert.equal(next.values.mode,mode);
+      assert.equal(next.answer,first.answer);
+      assert.notEqual(next.id,first.id);
+      chapter.validate(next);
+    }
+  } finally {process.env.qwen_apikey=originalKey;}
 });
 test('a wrong multiplication or division answer gets a new problem in the same form',async()=>{
   const lessonId='HF-MAT-C-05-05';

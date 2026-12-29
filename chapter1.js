@@ -452,7 +452,7 @@ async function pick(lessonId,slot,seen,studentId) {
     if (retryType==='substituteClaim') return item.answer===last.answer&&Math.sign(item.values.at)===Math.sign(last.values.at);
     if (retryType==='substituteValue') return Math.sign(item.values.at)===Math.sign(last.values.at);
     if (retryType==='linearParts') return item.values.target===last.values.target;
-    if (retryType==='linearKind'||retryType==='linearClaim') return item.answer===last.answer&&item.values.form===last.values.form;
+    if (retryType==='linearKind'||retryType==='linearClaim') return item.answer===last.answer&&item.values.form===last.values.form&&item.values.mode===last.values.mode;
     if (retryType==='linearBalance') return item.values.operation===last.values.operation&&item.values.form===last.values.form;
     if (retryType==='linearSolution') return item.values.form===last.values.form;
     if (['powerParts','convert','powerRule','reciprocal'].includes(retryType)) return item.values.target===last.values.target&&(retryType!=='powerRule'||item.values.operation===last.values.operation)&&(retryType!=='reciprocal'||(item.values.exponent===0)===(last.values.exponent===0));
@@ -572,6 +572,7 @@ function plannedItems(lesson,raw,variants) {
     catch(error) { fail(`Opgave ${slot+1}: ${error.message}; data ${JSON.stringify(task?.values).slice(0,150)}`); }
   });
   if(lesson.id.startsWith('HF-MAT-C-05-')) {
+    if(lesson.id==='HF-MAT-C-05-07'&&(items[8].values.mode!=='identity'||items[9].values.mode!=='contradiction')) fail('Forståelsesdelen skal undersøge alle og ingen løsninger');
     if(lesson.id==='HF-MAT-C-05-06') {
       const seen=new Set();let repaired=0;
       for(let slot=0;slot<8;slot++) {
@@ -727,25 +728,34 @@ const twoStepSequence=['linearBalance','linearSolution','linearClaim','linearBal
 const equationKey=values=>`${values.a}:${values.b}:${values.d||''}:${values.root}`;
 async function generateSmallBatches(lesson,variants,requestBatch=request) {
   if(!['HF-MAT-C-05-06','HF-MAT-C-05-07'].includes(lesson.id)) fail('Small-batch generation is not configured for this lesson');
-  const plan=[],tasks=[],seen=new Set(),adjustedSlots=new Set();
-  for(let start=0;start<12;start+=4) {
-    const required=twoStepSequence.slice(start,start+4);
-    const valuesContract=lesson.id==='HF-MAT-C-05-07'?'Alle værdier: a=2..6, d=1..5, a>d, b=-9..-1 eller 1..9, root=-6..9, claim=-9..12 ved linearClaim. Ligningen er ax+b=dx+e, og appen beregner e=(a-d)*root+b. Ved linearBalance: operation=subtractX og amount=d; spørgsmålet handler om koefficienten a-d efter at have trukket dx fra på begge sider. Eksempel values: {"a":5,"b":-1,"d":3,"root":9,"operation":"subtractX","amount":3}.': 'Alle værdier: a=2..6, b=-9..-1 eller 1..9 (ALDRIG 0), root=-6..9, claim=-9..12 ved linearClaim. Højresiden er a*root+b. Ved linearBalance: operation=subtract hvis b>0, ellers add; amount=|b|. Eksempel values: {"a":3,"b":7,"root":5,"operation":"subtract","amount":7}.';
-    const prompt=`Du er dansk matematikunderviser. Læringsmål: ${lesson.objectives}. Manuskript: ${lesson.manuscript.slice(0,1100)}. Lav præcis FIRE forskellige opgaver til position ${start+1}-${start+4}. Returnér KUN JSON som {"tasks":[{"type":"linearBalance","title":"kort dansk titel","focus":"konkret matematisk delfærdighed","values":{}}]}. Type-rækkefølgen er PRÆCIS ${JSON.stringify(required)}. Hver opgave har kun type,title,focus,values. ${valuesContract} Ved linearClaim er claim en foreslået løsning, som kan være rigtig eller forkert. Første otte opgaver skal have forskellige (a,b,${lesson.id==='HF-MAT-C-05-07'?'d,':''}root). Tidligere brugte kombinationer: ${JSON.stringify([...seen])}. Giv fire forskellige konkrete focus, 5-90 tegn. Ingen facit, SVG eller løsninger; appen beregner dem.`;
+  const plan=[],tasks=[],seen=new Set(),adjustedSlots=new Set(),adjustedTypes=new Set(),derivedSlots=new Set();
+  for(const start of lesson.id==='HF-MAT-C-05-07'?[0,4,10]:[0,4,8]) {
+    if(start===10) for(const [slot,sourceSlot,mode] of [[8,2,'identity'],[9,5,'contradiction']]) {
+      const base=tasks[sourceSlot].values;
+      tasks.push({type:'linearClaim',title:'Undersøg ligningens løsninger',values:{a:base.a,b:base.b,d:base.a,claim:base.claim,mode}});
+      plan.push({type:'linearClaim',focus:mode==='identity'?'Forklar hvorfor alle tal opfylder ligningen':'Forklar hvorfor ingen tal opfylder ligningen'});
+      derivedSlots.add(slot);
+    }
+    const required=twoStepSequence.slice(start,start+(start===10?2:4));
+    const valuesContract=lesson.id==='HF-MAT-C-05-07'?'a=2..6, d=1..5, a>d, b=-9..-1 eller 1..9, root=-6..9, claim=-9..12 ved linearClaim. Ligningen er ax+b=dx+e, og appen beregner e=(a-d)*root+b. Ved linearBalance: operation=subtractX og amount=d. Eksempel values: {"a":5,"b":-1,"d":3,"root":9,"operation":"subtractX","amount":3}. Lav kun ligninger med præcis én løsning; appen står selv for specialtilfælde.': 'a=2..6, b=-9..-1 eller 1..9 (ALDRIG 0), root=-6..9, claim=-9..12 ved linearClaim. Højresiden er a*root+b. Ved linearBalance: operation=subtract hvis b>0, ellers add; amount=|b|. Eksempel values: {"a":3,"b":7,"root":5,"operation":"subtract","amount":7}.';
+    const prompt=`Du er dansk matematikunderviser. Læringsmål: ${lesson.objectives}. Manuskript: ${lesson.manuscript.slice(0,1100)}. Lav præcis ${required.length===2?'TO':'FIRE'} forskellige opgaver til position ${start+1}-${start+required.length}. Returnér KUN JSON som {"tasks":[{"type":"linearBalance","title":"kort dansk titel","focus":"konkret matematisk delfærdighed","values":{}}]}. Type-rækkefølgen er PRÆCIS ${JSON.stringify(required)}. Hver opgave har kun type,title,focus,values. Alle værdier: ${valuesContract} Ved linearClaim er claim en foreslået løsning, som kan være rigtig eller forkert. Første otte opgaver skal have forskellige (a,b,${lesson.id==='HF-MAT-C-05-07'?'d,':''}root). Tidligere brugte kombinationer: ${JSON.stringify([...seen])}. Giv ${required.length} forskellige konkrete focus, 5-90 tegn. Ingen facit, SVG eller løsninger; appen beregner dem.`;
     let issue,accepted=false;
     for(let attempt=0;attempt<2;attempt++) {
       let raw;
       try {
         raw=await requestBatch(attempt?`${prompt}\nForrige svar blev afvist: ${issue}. Ret kun disse fire opgaver.`:prompt,2400);
-        if(!Array.isArray(raw?.tasks)||raw.tasks.length!==4) fail('Qwen skal levere præcis fire opgaver');
-        const groupSeen=new Set(seen),proposed=[],adjustedInGroup=[];
+        if(!Array.isArray(raw?.tasks)||raw.tasks.length!==required.length) fail(`Qwen skal levere præcis ${required.length} opgaver`);
+        const groupSeen=new Set(seen),proposed=[],adjustedInGroup=[],adjustedTypeInGroup=[];
+        const taskSeen=new Set(tasks.map((existing,index)=>{const checked=compose(lesson.id,existing,index,variants[index]);return `${checked.objective}:${JSON.stringify(checked.values)}`;}));
         let adjusted=0;
         for(const [index,original] of raw.tasks.entries()) {
           const slot=start+index;
-          if(original?.type!==required[index]) fail(`Opgave ${slot+1} har forkert type`);
+          if(!original||typeof original!=='object') fail(`Opgave ${slot+1} mangler data`);
           const focus=String(original.focus||'').trim();
           if(focus.length<5||focus.length>90||/[<>]/.test(focus)) fail(`Opgave ${slot+1} mangler et konkret fokus`);
-          let task=original,item=compose(lesson.id,task,slot,variants[slot]);
+          let task=original;
+          if(task.type!==required[index]) {task={...task,type:required[index],title:'Løs ligningen'};adjustedTypeInGroup.push(slot);}
+          let item=compose(lesson.id,task,slot,variants[slot]);
           if(slot<8&&groupSeen.has(equationKey(item.values))) {
             if(++adjusted>1) fail(`Opgave ${slot+1} gentager en ligning`);
             let repair;
@@ -761,7 +771,23 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
             if(!repair) fail(`Opgave ${slot+1} kunne ikke varieres sikkert`);
             ({task,item}=repair);adjustedInGroup.push(slot);
           }
+          const signature=checked=>`${checked.objective}:${JSON.stringify(checked.values)}`;
+          if(taskSeen.has(signature(item))) {
+            let repair;
+            for(const shift of [1,-1,2,-2,3,-3,4,-4]) {
+              const values={...task.values,root:task.values.root+shift};
+              if(task.type==='linearClaim') values.claim+=shift;
+              const candidate={...task,title:'Løs ligningen',values};
+              try {
+                const checked=compose(lesson.id,candidate,slot,variants[slot]);
+                if(!taskSeen.has(signature(checked))&&(slot>=8||!groupSeen.has(equationKey(checked.values)))&&(task.type!=='linearClaim'||checked.answer===item.answer)) {repair={task:candidate,item:checked};break;}
+              } catch { /* Stay within validated ranges. */ }
+            }
+            if(!repair) fail(`Opgave ${slot+1} gentager en tidligere opgave`);
+            ({task,item}=repair);adjustedInGroup.push(slot);
+          }
           if(slot<8) groupSeen.add(equationKey(item.values));
+          taskSeen.add(signature(item));
           proposed.push({task,focus,item});
         }
         for(const entry of proposed) {
@@ -769,6 +795,7 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
           if(tasks.length<=8) seen.add(equationKey(entry.item.values));
         }
         adjustedInGroup.forEach(slot=>adjustedSlots.add(slot));
+        adjustedTypeInGroup.forEach(slot=>adjustedTypes.add(slot));
         accepted=true;break;
       } catch(error) {
         if(!raw&&!(error instanceof SyntaxError)) throw error;
@@ -778,7 +805,7 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
     }
     if(!accepted) fail('Qwen kunne ikke levere en gyldig opgavegruppe');
   }
-  return plannedItems(lesson,{plan,tasks},variants).map((item,slot)=>adjustedSlots.has(slot)?{...item,adjustedValues:true}:item);
+  return plannedItems(lesson,{plan,tasks},variants).map((item,slot)=>({...item,...(adjustedSlots.has(slot)?{adjustedValues:true}:{}),...(adjustedTypes.has(slot)?{adjustedType:true}:{}),...(derivedSlots.has(slot)?{source:'ai-derived',derivedValues:true}:{})}));
 }
 async function ensureLesson(lesson) {
   if (!ids.includes(lesson.id)) fail('Unknown chapter lesson');
@@ -857,6 +884,7 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
     const linearTruth=active?.answer||(['linearClaim','linearKind'].includes(wanted)?compose(lesson.id,{type:wanted,title:first.title,values:skillValues},slot,variant).answer:null);
     const sameLinearSkill=proposed=>!wanted.startsWith('linear')||
       proposed.values.form===skillValues?.form&&
+      (wanted!=='linearClaim'||proposed.values.mode===skillValues?.mode)&&
       (wanted!=='linearParts'||proposed.values.target===skillValues?.target)&&
       (!['linearClaim','linearKind'].includes(wanted)||proposed.answer===linearTruth)&&
       (wanted!=='linearBalance'||proposed.values.operation===skillValues?.operation);
@@ -977,6 +1005,17 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
         try {
           const proposed=compose(lesson.id,{type:wanted,title:first.title,values},slot,variant);
           if(sameSubstitutionSkill(proposed)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {item={...proposed,source:'ai-bank-remix'};break;}
+        } catch { /* Continue with another bounded variation. */ }
+      }
+    }
+    if (!item && lesson.id==='HF-MAT-C-05-07'&&wanted==='linearClaim'&&skillValues?.mode) {
+      const base=skillValues;
+      for(let shift=1;shift<=40;shift++) {
+        const a=1+(base.a+shift)%6;
+        const values={...base,a,d:a,b:Math.sign(base.b)*(1+(Math.abs(base.b)-1+Math.floor(shift/6))%9),claim:-9+(base.claim+9+shift)%22};
+        try {
+          const proposed=compose(lesson.id,{type:wanted,title:'Kontrollér ligningen',values},slot,variant);
+          if(sameLinearSkill(proposed)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {item={...proposed,source:'ai-bank-remix'};break;}
         } catch { /* Continue with another bounded variation. */ }
       }
     }

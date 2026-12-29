@@ -72,6 +72,15 @@ function compose(lessonId,type,v) {
 }
 function bothSides(type,v) {
   const {a,b,d,root}=v;
+  if(v.mode!==undefined) {
+    if(type!=='linearClaim'||!['identity','contradiction'].includes(v.mode)||!integer(a,1,6)||d!==a||!integer(b,-9,9)||b===0||!integer(v.claim,-9,12)) throw new Error('Invalid special equation values');
+    const e=b+(v.mode==='contradiction'?1:0),display=`${leftSide(a,b)} = ${leftSide(d,e)}`;
+    const visual={kind:'linearBothSides',a,b,d,e};
+    const answer=v.mode==='identity'?'Ja':'Nej';
+    return {prompt:`En elev foreslår x = ${shown(v.claim)} som løsning til ${display}. Er forslaget rigtigt?`,answer,input:'choice',options:['Ja','Nej'],visual,
+      hint:`Træk ${a===1?'x':`${a}x`} fra på begge sider. Hvad står der så tilbage?`,
+      solution:`Når x-leddene fjernes fra ${display}, står ${shown(b)} = ${shown(e)}. ${answer==='Ja'?'Det er altid sandt, så alle reelle tal er løsninger.':'Det er aldrig sandt, så ligningen har ingen løsning.'}`};
+  }
   if(!integer(a,2,6)||!integer(d,1,5)||a<=d||!integer(b,-9,9)||b===0||!integer(root,-6,9)) throw new Error('Invalid both-sides equation values');
   const e=(a-d)*root+b;
   const left=leftSide(a,b),right=leftSide(d,e),display=`${left} = ${right}`;
