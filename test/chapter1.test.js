@@ -585,6 +585,40 @@ test('a wrong square CAS answer gets a new square equation',async()=>{
     chapter.validate(next);
   } finally {process.env.qwen_apikey=key;}
 });
+test('word problems keep the fixed fee and use both manuscript contexts',async()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-05-13');
+  const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  let calls=0;
+  const model=async prompt=>{
+    calls++;
+    const start=Number(prompt.match(/position (\d+)-/)[1])-1;
+    return {tasks:Array.from({length:4},(_,index)=>{
+      const slot=start+index,tickets=slot%2===1,root=tickets?25+slot*5:1+slot%9;
+      return {type:sequence[slot],title:`Tekstopgave ${slot+1}`,focus:`Oversæt og fortolk trin ${slot+1}`,values:{context:tickets?'tickets':'rental',a:tickets?4:25,b:tickets?20:40,root,claim:slot===9?root+5:root}};
+    })};
+  };
+  const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
+  assert.equal(calls,3);
+  assert.equal(items.length,12);
+  assert.equal(items[8].answer,'Ja');
+  assert.equal(items[9].answer,'Nej');
+  assert.deepEqual(items.slice(0,8).map(item=>item.values.context),['rental','tickets','rental','tickets','rental','tickets','rental','tickets']);
+  items.forEach(chapter.validate);
+});
+test('a wrong ticket answer gets a new ticket problem with the same goal',async()=>{
+  const lessonId='HF-MAT-C-05-13',slot=1,key=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    const first=chapter.compose(lessonId,{type:'linearSolution',title:'Find billetprisen',values:{context:'tickets',a:4,b:20,root:60}},slot,70);
+    await storage.addExercise(first);
+    await chapter.ensureReplacement(engine.lessonDetail(lessonId),slot,'linearSolution',first.id);
+    const next=await chapter.pick(lessonId,slot,[first.id],'ticket-replacement-student');
+    assert(next);
+    assert.equal(next.values.context,'tickets');
+    assert.notEqual(next.values.root,60);
+    chapter.validate(next);
+  } finally {process.env.qwen_apikey=key;}
+});
 test('a wrong multiplication or division answer gets a new problem in the same form',async()=>{
   const lessonId='HF-MAT-C-05-05';
   const key=process.env.qwen_apikey;
