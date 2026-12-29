@@ -228,8 +228,8 @@ async function check(id, body) {
   await assign(s, selectedLessonId, id);
   if (s.feedback) fail('Answer already checked');
   if (body.exerciseId !== s.assignedId) fail('The active exercise has changed', 409);
-  if (typeof body.answer !== 'string' || body.answer.length > 120 || !body.answer.trim()) fail('Skriv et svar.');
   const e = await storage.exercise(s.assignedId);
+  if (typeof body.answer !== 'string' || body.answer.length > (e.input==='choice'?500:120) || !body.answer.trim()) fail('Skriv et svar.');
   if (e.input === 'number' || e.input === 'fraction') {
     if (e.input === 'fraction' && !/[\/÷]/.test(body.answer)) fail('Skriv svaret som en brøk eller et udtryk med brøker.');
     try { MathhubMath.evaluate(body.answer); }

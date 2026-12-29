@@ -428,6 +428,77 @@ test('Qwen batches for parenthesis equations yield twelve checked tasks',async()
   assert.equal(new Set(items.slice(0,8).map(item=>`${item.values.a}:${item.values.inside}:${item.values.d}:${item.values.root}`)).size,8);
   items.forEach(chapter.validate);
 });
+test('fraction equations clear every term with the least common denominator',()=>{
+  const id='HF-MAT-C-05-09';
+  const task=(type,values)=>chapter.compose(id,{type,title:'Løs ligningen',values},0,0);
+  const sum={form:'sum',p:2,q:3,root:12};
+  assert.equal(task('linearBalance',{...sum,operation:'clear'}).answer,'5');
+  assert.equal(task('linearSolution',sum).answer,'12');
+  assert.match(task('linearSolution',sum).solution,/3x \+ 2x = 60/);
+  const constants={form:'constants',p:4,q:6,k:2,root:12};
+  assert.equal(task('linearBalance',{...constants,operation:'clear'}).answer,'24');
+  assert.match(task('linearSolution',constants).solution,/3x \+ 24 = 2x \+ 36/);
+  assert.equal(task('linearClaim',{...constants,claim:12}).answer,'Ja');
+  assert.equal(task('linearClaim',{...constants,claim:8}).answer,'Nej');
+  assert.throws(()=>task('linearSolution',{...sum,p:3,q:3}),/Invalid fraction/);
+  assert.throws(()=>task('linearBalance',{...sum,operation:'multiply'}),/Clear/);
+});
+test('Qwen batches for fraction equations cover both manuscript forms',async()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-05-09');
+  const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  let calls=0;
+  const model=async prompt=>{
+    calls++;
+    const start=Number(prompt.match(/position (\d+)-/)[1])-1;
+    return {tasks:sequence.slice(start,start+4).map((type,index)=>{
+      const slot=start+index,form=slot%2?'constants':'sum',root=slot-5;
+      return {type,title:`Brøkligning ${slot+1}`,focus:`Fjern nævnerne i trin ${slot+1}`,values:{form,p:2+slot%3,q:5+slot%2,...(slot===5?{e:3}: {root}),...(form==='constants'?{k:2}:{}),...(type==='linearBalance'?{operation:'clear'}:{}),...(type==='linearClaim'?{claim:root}:{})}};
+    })};
+  };
+  const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
+  assert.equal(calls,3);
+  assert.equal(items.length,12);
+  assert.equal(new Set(items.slice(0,8).map(item=>item.values.form)).size,2);
+  assert.equal(items[5].values.root,0);
+  assert.equal(items[5].values.e,undefined);
+  items.forEach(chapter.validate);
+});
+test('checking a solution evaluates both sides of the original equation',()=>{
+  const id='HF-MAT-C-05-10';
+  const task=(type,values)=>chapter.compose(id,{type,title:'Kontrollér',values},0,0);
+  const standard={form:'standard',a:4,b:-3,root:5,claim:5};
+  assert.equal(task('linearBalance',standard).answer,'17');
+  assert.equal(task('linearSolution',standard).answer,'17');
+  assert.equal(task('linearClaim',standard).answer,'Ja');
+  assert.equal(task('linearClaim',{...standard,claim:4}).answer,'Nej');
+  const both={form:'both',a:3,b:2,d:2,root:7,claim:7};
+  assert.equal(task('linearBalance',both).answer,'23');
+  assert.equal(task('linearSolution',both).answer,'23');
+  const parentheses={form:'parentheses',a:2,inside:3,root:5,claim:8};
+  assert.equal(task('linearBalance',parentheses).answer,'22');
+  assert.equal(task('linearSolution',parentheses).answer,'16');
+  assert.equal(task('linearClaim',parentheses).answer,'Nej');
+  assert.throws(()=>task('linearClaim',{...both,d:3}),/Invalid right-hand/);
+});
+test('Qwen batches for solution checking cover three original equation forms',async()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-05-10');
+  const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearClaim','linearClaim'];
+  let calls=0;
+  const model=async prompt=>{
+    calls++;
+    const start=Number(prompt.match(/position (\d+)-/)[1])-1;
+    return {tasks:sequence.slice(start,start+4).map((type,index)=>{
+      const slot=start+index,form=['standard','both','parentheses'][slot%3],a=2+slot%4,root=slot-5,claim=root+(slot%2);
+      const values={form,a,root,claim,...(form==='parentheses'?{inside:2}: {b:slot%2?3:-2}),...(form==='both'?{d:1}:{})};
+      return {type,title:`Kontrol ${slot+1}`,focus:`Beregn begge sider i trin ${slot+1}`,values};
+    })};
+  };
+  const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
+  assert.equal(calls,3);
+  assert.equal(items.length,12);
+  assert.equal(new Set(items.slice(0,8).map(item=>item.values.form)).size,3);
+  items.forEach(chapter.validate);
+});
 test('a wrong multiplication or division answer gets a new problem in the same form',async()=>{
   const lessonId='HF-MAT-C-05-05';
   const key=process.env.qwen_apikey;
