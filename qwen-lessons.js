@@ -4,5 +4,6 @@ module.exports = [
   ...Array.from({ length: 7 }, (_, i) => `HF-MAT-C-03-0${i + 1}`),
   ...Array.from({ length: 7 }, (_, i) => `HF-MAT-C-04-0${i + 1}`),
   ...Array.from({ length: 9 }, (_, i) => `HF-MAT-C-05-0${i + 1}`),
-  'HF-MAT-C-05-10'
+  'HF-MAT-C-05-10',
+  'HF-MAT-C-05-11'
 ];

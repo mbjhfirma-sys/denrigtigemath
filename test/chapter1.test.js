@@ -499,6 +499,58 @@ test('Qwen batches for solution checking cover three original equation forms',as
   assert.equal(new Set(items.slice(0,8).map(item=>item.values.form)).size,3);
   items.forEach(chapter.validate);
 });
+test('graph equations use the x-coordinate and distinguish intersecting and parallel lines',()=>{
+  const id='HF-MAT-C-05-11';
+  const task=(type,values)=>chapter.compose(id,{type,title:'Aflæs grafen',values},0,0);
+  const base={a:2,b:1,d:1,root:3};
+  assert.equal(task('linearBalance',{...base,probe:0}).answer,'1');
+  const solved=task('linearSolution',base);
+  assert.equal(solved.answer,'3');
+  assert.match(solved.solution,/\(3; 7\)/);
+  assert.equal(solved.visual.kind,'linearGraph');
+  assert.equal(task('linearClaim',{...base,claim:3}).answer,'Ja');
+  assert.equal(task('linearClaim',{...base,claim:4}).answer,'Nej');
+  const all=task('linearClaim',{a:2,b:1,d:2,claim:0,mode:'coincident'});
+  const none=task('linearClaim',{a:2,b:1,d:2,claim:0,mode:'parallel'});
+  assert.equal(all.answer,'Ja');
+  assert.equal(none.answer,'Nej');
+  assert.match(all.solution,/Alle x-værdier/);
+  assert.match(none.solution,/ingen løsning/);
+  assert.throws(()=>task('linearSolution',{...base,d:2}),/Invalid graph/);
+});
+test('Qwen graph batches include checked parallel and coincident understanding',async()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-05-11');
+  const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  let calls=0;
+  const model=async prompt=>{
+    calls++;
+    const start=Number(prompt.match(/position (\d+)-/)[1])-1;
+    return {tasks:sequence.slice(start,start+4).map((type,index)=>{
+      const slot=start+index,a=1+slot%3,d=a-1,root=-3+slot%7,b=-3+slot%7;
+      return {type,title:`Graf ${slot+1}`,focus:`Aflæs skæringen i trin ${slot+1}`,values:{a,b,d,root,...(type==='linearBalance'?{probe:0}:{}),...(type==='linearClaim'?{claim:root}:{})}};
+    })};
+  };
+  const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
+  assert.equal(calls,3);
+  assert.equal(items.length,12);
+  assert.equal(items[8].values.mode,'coincident');
+  assert.equal(items[9].values.mode,'parallel');
+  items.forEach(chapter.validate);
+});
+test('a wrong graph explanation gets a fresh explanation for the same special case',async()=>{
+  const lessonId='HF-MAT-C-05-11',slot=8,key=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    const first=chapter.compose(lessonId,{type:'reason',title:'Forklar metoden',values:{baseType:'linearClaim',baseValues:{a:2,b:1,d:2,claim:0,mode:'coincident'}}},slot,80);
+    await storage.addExercise(first);
+    await chapter.ensureReplacement(engine.lessonDetail(lessonId),slot,'reason',first.id);
+    const next=await chapter.pick(lessonId,slot,[first.id],'graph-reason-student');
+    assert(next);
+    assert.equal(next.values.baseValues.mode,'coincident');
+    assert.notEqual(next.id,first.id);
+    chapter.validate(next);
+  } finally {process.env.qwen_apikey=key;}
+});
 test('a wrong multiplication or division answer gets a new problem in the same form',async()=>{
   const lessonId='HF-MAT-C-05-05';
   const key=process.env.qwen_apikey;

@@ -6,9 +6,9 @@ test('all curriculum lessons are reported without claiming unproven Qwen calls',
   const result = audit();
   assert.equal(result.summary.curriculum, 287);
   assert.equal(result.lessons.length, new Set(result.lessons.map(item => item.id)).size);
-  assert.equal(result.summary.qwenContracts, 31);
+  assert.equal(result.summary.qwenContracts, 32);
   assert.equal(result.summary.liveQwenCallsProven, 0);
-  assert(result.lessons.find(item => item.id === 'HF-MAT-C-05-10').status === 'qwen-contract-no-complete-bank');
+  assert(result.lessons.find(item => item.id === 'HF-MAT-C-05-11').status === 'qwen-contract-no-complete-bank');
 });
 
 test('a Qwen bank needs twelve mathematically valid slots', () => {
