@@ -287,6 +287,29 @@ test('a few repeated two-step equations are replaced with checked values',()=>{
   assert.equal(new Set(result.slice(0,8).map(x=>`${x.values.a}:${x.values.b}:${x.values.root}`)).size,8);
   chapter.validate(result[3]);
 });
+test('small Qwen batches retry only the invalid group and yield a complete checked plan',async()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-05-06');
+  const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  let calls=0;
+  const model=async prompt=>{
+    calls++;
+    const start=Number(prompt.match(/position (\d+)-/)[1])-1;
+    const tasks=sequence.slice(start,start+4).map((type,index)=>{
+      const slot=start+index,b=slot%2?3:-4,root=slot%8-2;
+      const values={a:2+slot%4,b,root,
+        ...(type==='linearBalance'?{operation:b<0?'add':'subtract',amount:Math.abs(b)}:{}),
+        ...(type==='linearClaim'?{claim:slot===9?root:0}:{})};
+      return {type,title:`Ligning ${slot+1}`,focus:`Undersøg matematisk trin ${slot+1}`,values};
+    });
+    if(calls===1) tasks[1].values={...tasks[0].values};
+    return {tasks};
+  };
+  const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
+  assert.equal(calls,4);
+  assert.equal(items.length,12);
+  assert.equal(new Set(items.slice(0,8).map(x=>`${x.values.a}:${x.values.b}:${x.values.root}`)).size,8);
+  items.forEach(chapter.validate);
+});
 test('a wrong multiplication or division answer gets a new problem in the same form',async()=>{
   const lessonId='HF-MAT-C-05-05';
   const key=process.env.qwen_apikey;

@@ -704,6 +704,7 @@ async function ensureReasoning(lesson) {
   try { await task; } finally { pending.delete(key); }
 }
 async function generatePlanned(lesson,variants) {
+  if(lesson.id==='HF-MAT-C-05-06') return generateSmallBatches(lesson,variants);
   const prompt=instruction(lesson);
   let issue;
   for(let attempt=0;attempt<2;attempt++) {
@@ -718,6 +719,44 @@ async function generatePlanned(lesson,variants) {
       issue=String(error.message).slice(0,240);
     }
   }
+}
+const twoStepSequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+const equationKey=values=>`${values.a}:${values.b}:${values.root}`;
+async function generateSmallBatches(lesson,variants,requestBatch=request) {
+  if(lesson.id!=='HF-MAT-C-05-06') fail('Small-batch generation is not configured for this lesson');
+  const plan=[],tasks=[],seen=new Set();
+  for(let start=0;start<12;start+=4) {
+    const required=twoStepSequence.slice(start,start+4);
+    const prompt=`Du er dansk matematikunderviser. Læringsmål: ${lesson.objectives}. Manuskript: ${lesson.manuscript.slice(0,1100)}. Lav præcis FIRE forskellige opgaver til position ${start+1}-${start+4}. Returnér KUN JSON som {"tasks":[{"type":"linearBalance","title":"kort dansk titel","focus":"konkret matematisk delfærdighed","values":{"a":3,"b":7,"root":5,"operation":"subtract","amount":7}}]}. Type-rækkefølgen er PRÆCIS ${JSON.stringify(required)}. Hver opgave har kun type,title,focus,values. Alle værdier: a=2..6, b=-9..-1 eller 1..9 (ALDRIG 0), root=-6..9, claim=-9..12 ved linearClaim. Højresiden er a*root+b. Ved linearBalance: operation=subtract hvis b>0, ellers add; amount=|b|. Ved linearClaim er claim en foreslået løsning, som kan være rigtig eller forkert. Første otte opgaver skal have forskellige (a,b,root). Tidligere brugte kombinationer: ${JSON.stringify([...seen])}. Giv fire forskellige konkrete focus, 5-90 tegn. Ingen facit, SVG eller løsninger; appen beregner dem.`;
+    let issue,accepted=false;
+    for(let attempt=0;attempt<2;attempt++) {
+      let raw;
+      try {
+        raw=await requestBatch(attempt?`${prompt}\nForrige svar blev afvist: ${issue}. Ret kun disse fire opgaver.`:prompt,2400);
+        if(!Array.isArray(raw?.tasks)||raw.tasks.length!==4) fail('Qwen skal levere præcis fire opgaver');
+        const proposed=raw.tasks.map((task,index)=>{
+          const slot=start+index;
+          if(task?.type!==required[index]) fail(`Opgave ${slot+1} har forkert type`);
+          const focus=String(task.focus||'').trim();
+          if(focus.length<5||focus.length>90||/[<>]/.test(focus)) fail(`Opgave ${slot+1} mangler et konkret fokus`);
+          const item=compose(lesson.id,task,slot,variants[slot]);
+          if(slot<8&&(seen.has(equationKey(item.values))||raw.tasks.slice(0,index).some(other=>other.values&&equationKey(other.values)===equationKey(item.values)))) fail(`Opgave ${slot+1} gentager en ligning`);
+          return {task,focus,item};
+        });
+        for(const entry of proposed) {
+          plan.push({type:entry.task.type,focus:entry.focus});tasks.push(entry.task);
+          if(tasks.length<=8) seen.add(equationKey(entry.item.values));
+        }
+        accepted=true;break;
+      } catch(error) {
+        if(!raw&&!(error instanceof SyntaxError)) throw error;
+        if(attempt) throw error;
+        issue=String(error.message).slice(0,240);
+      }
+    }
+    if(!accepted) fail('Qwen kunne ikke levere en gyldig opgavegruppe');
+  }
+  return plannedItems(lesson,{plan,tasks},variants);
 }
 async function ensureLesson(lesson) {
   if (!ids.includes(lesson.id)) fail('Unknown chapter lesson');
@@ -938,4 +977,4 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
   pending.set(key,task);
   try { await task; } finally { pending.delete(key); }
 }
-module.exports={ids,types,compose,validate,studentTitle,studentVisual,explanation,wrongFeedback,ensureLesson,improveLesson,plannedItems,ensureReplacement,pick,classify,rounded};
+module.exports={ids,types,compose,validate,studentTitle,studentVisual,explanation,wrongFeedback,ensureLesson,improveLesson,plannedItems,generateSmallBatches,ensureReplacement,pick,classify,rounded};
