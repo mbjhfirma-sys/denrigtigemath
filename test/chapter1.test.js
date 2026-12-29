@@ -395,6 +395,39 @@ test('special equation cases keep their meaning after a wrong answer',async()=>{
     }
   } finally {process.env.qwen_apikey=originalKey;}
 });
+test('parenthesis equations expand both terms and check the original equation',()=>{
+  const id='HF-MAT-C-05-08',base={a:3,inside:2,d:4,root:-5};
+  const task=(type,values)=>chapter.compose(id,{type,title:'Løs ligningen',values},0,0);
+  const step=task('linearBalance',{...base,operation:'expand'});
+  assert.equal(step.answer,'6');
+  assert.match(step.prompt,/3\(x \+ 2\) = 4x \+ 11/);
+  assert.equal(step.visual.kind,'linearParentheses');
+  const result=task('linearSolution',base);
+  assert.equal(result.answer,'-5');
+  assert.match(result.solution,/−x = 5/);
+  assert.equal(task('linearClaim',{...base,claim:-5}).answer,'Ja');
+  assert.equal(task('linearClaim',{...base,claim:-4}).answer,'Nej');
+  assert.throws(()=>task('linearSolution',{...base,d:3}),/Invalid parenthesis/);
+  assert.throws(()=>task('linearBalance',{...base,operation:'subtract'}),/Expand/);
+});
+test('Qwen batches for parenthesis equations yield twelve checked tasks',async()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-05-08');
+  const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  let calls=0;
+  const model=async prompt=>{
+    calls++;
+    const start=Number(prompt.match(/position (\d+)-/)[1])-1;
+    return {tasks:sequence.slice(start,start+4).map((type,index)=>{
+      const slot=start+index,a=2+slot%4,d=slot%5===a?0:slot%5,inside=slot%2?2:-2,root=slot-3;
+      return {type,title:`Ligning ${slot+1}`,focus:`Undersøg parentestrin ${slot+1}`,values:{a,inside,d,root,...(type==='linearBalance'?{operation:'expand'}:{}),...(type==='linearClaim'?{claim:root}:{})}};
+    })};
+  };
+  const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
+  assert.equal(calls,3);
+  assert.equal(items.length,12);
+  assert.equal(new Set(items.slice(0,8).map(item=>`${item.values.a}:${item.values.inside}:${item.values.d}:${item.values.root}`)).size,8);
+  items.forEach(chapter.validate);
+});
 test('a wrong multiplication or division answer gets a new problem in the same form',async()=>{
   const lessonId='HF-MAT-C-05-05';
   const key=process.env.qwen_apikey;

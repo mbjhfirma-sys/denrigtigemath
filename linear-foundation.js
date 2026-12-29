@@ -6,6 +6,7 @@ const substituted=(a,b,x)=>`${a} × (${shown(x)})${b===0?'':` ${b<0?'−':'+'} $
 
 function compose(lessonId,type,v) {
   if(lessonId==='HF-MAT-C-05-07') return bothSides(type,v);
+  if(lessonId==='HF-MAT-C-05-08') return withParentheses(type,v);
   const {a,b,root}=v;
   const form=v.form||'standard';
   const rootMin=form==='quotient'?-36:lessonId==='HF-MAT-C-05-04'?-20:-6;
@@ -69,6 +70,36 @@ function compose(lessonId,type,v) {
       solution:`Højresiden var ${shown(c)}. Når du ${action} på begge sider, bliver højresiden ${shown(rhs)}. Samme operation på venstresiden bevarer løsningen.`};
   }
   throw new Error('Invalid linear equation task');
+}
+function withParentheses(type,v) {
+  const {a,inside,d,root}=v;
+  if(!integer(a,2,5)||!integer(inside,-5,5)||inside===0||!integer(d,0,4)||a===d||!integer(root,-6,9)) throw new Error('Invalid parenthesis equation values');
+  const expanded=a*inside,e=(a-d)*root+expanded;
+  const signedX=n=>n===1?'x':n===-1?'−x':`${shown(n)}x`;
+  const signedSide=(n,c)=>`${signedX(n)}${c===0?'':` ${c<0?'−':'+'} ${Math.abs(c)}`}`;
+  const inner=`x ${inside<0?'−':'+'} ${Math.abs(inside)}`;
+  const rhs=leftSide(d,e).replace(/^0x/,'');
+  const display=`${a}(${inner}) = ${d===0?shown(e):rhs}`;
+  const visual={kind:'linearParentheses',a,inside,d,e,...(type==='linearBalance'?{operation:'expand'}:{})};
+  const expandedDisplay=`${leftSide(a,expanded)} = ${d===0?shown(e):rhs}`;
+  const moveX=d===0?expandedDisplay:`${signedSide(a-d,expanded)} = ${shown(e)}`;
+  const isolated=`${signedX(a-d)} = ${shown(e-expanded)}`;
+  const solution=`${display}. Gang ${a} på begge led i parentesen: ${expandedDisplay}. ${d===0?'':`Træk ${d}x fra på begge sider: ${moveX}. `}${expanded<0?`Læg ${Math.abs(expanded)} til`:`Træk ${expanded} fra`} på begge sider: ${isolated}. Divider med ${shown(a-d)}: x = ${shown(root)}. Kontrol: ${a} × (${shown(root)} ${inside<0?'−':'+'} ${Math.abs(inside)}) = ${shown(d*root+e)}.`;
+  if(type==='linearBalance') {
+    if(v.operation!=='expand') throw new Error('Expand both terms in the parentheses');
+    return {prompt:`Når du ganger ind i parentesen i ${display}, hvilket konstant led får venstresiden?`,answer:String(expanded),input:'number',visual,
+      hint:`Gang ${a} med både x og ${shown(inside)}.`,solution:`${a} × (${shown(inside)}) = ${shown(expanded)}. Derfor bliver venstresiden ${leftSide(a,expanded)}.`};
+  }
+  if(type==='linearSolution') return {prompt:`Løs ligningen ${display}. Hvilken værdi har x?`,answer:String(root),input:'number',visual,
+    hint:'Gang først ind i parentesen. Saml derefter x-led og tal på hver sin side.',solution};
+  if(type==='linearClaim') {
+    if(!integer(v.claim,-9,12)) throw new Error('Invalid claimed solution');
+    const lhs=a*(v.claim+inside),right=d*v.claim+e,answer=lhs===right?'Ja':'Nej';
+    return {prompt:`En elev foreslår x = ${shown(v.claim)} som løsning til ${display}. Er forslaget rigtigt?`,answer,input:'choice',options:['Ja','Nej'],visual,
+      hint:'Sæt tallet ind i den oprindelige ligning. Beregn parentesen før du ganger.',
+      solution:`Ved x = ${shown(v.claim)} giver venstresiden ${a} × (${shown(v.claim+inside)}) = ${shown(lhs)} og højresiden ${shown(right)}. ${answer==='Ja'?'De er ens.':'De er forskellige.'}`};
+  }
+  throw new Error('Invalid parenthesis equation task');
 }
 function bothSides(type,v) {
   const {a,b,d,root}=v;
