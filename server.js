@@ -4,6 +4,7 @@ const path = require('node:path');
 const engine = require('./engine');
 const stock = require('./ai_stock');
 const chapter1 = require('./chapter1');
+const cas = require('./cas-solve');
 const port = Number(process.env.PORT || 3000);
 const root = __dirname;
 const files = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/v2.css': ['v2.css', 'text/css; charset=utf-8'], '/math-expression.js': ['math-expression.js', 'text/javascript; charset=utf-8'], '/v2.js': ['v2.js', 'text/javascript; charset=utf-8'] };
@@ -44,6 +45,10 @@ const server = http.createServer(async (req, res) => {
       let raw = '';
       for await (const chunk of req) { raw += chunk; if (raw.length > 14000) throw Object.assign(new Error('Request too large'), { status: 413 }); }
       const body = raw ? JSON.parse(raw) : {};
+      if (url.pathname === '/api/cas/solve') {
+        try { return reply(res, 200, cas.runSolve(body.command)); }
+        catch (error) { return reply(res, 400, { error: error.message }); }
+      }
       const handlers = { '/api/advance': () => engine.advance(id, body.lessonId), '/api/hint': () => engine.hint(id, body.lessonId), '/api/check': () => engine.check(id, body), '/api/next': () => engine.next(id, body.lessonId), '/api/notes': () => engine.saveNote(id, body) };
       if (!handlers[url.pathname]) return reply(res, 404, { error: 'Not found' });
       if (url.pathname === '/api/next') {
