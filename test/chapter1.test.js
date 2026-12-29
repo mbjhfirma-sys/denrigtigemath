@@ -301,13 +301,72 @@ test('small Qwen batches retry only the invalid group and yield a complete check
         ...(type==='linearClaim'?{claim:slot===9?root:0}:{})};
       return {type,title:`Ligning ${slot+1}`,focus:`Undersøg matematisk trin ${slot+1}`,values};
     });
-    if(calls===1) tasks[1].values={...tasks[0].values};
+    if(calls===1) tasks[1].values.b=0;
     return {tasks};
   };
   const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
   assert.equal(calls,4);
   assert.equal(items.length,12);
   assert.equal(new Set(items.slice(0,8).map(x=>`${x.values.a}:${x.values.b}:${x.values.root}`)).size,8);
+  items.forEach(chapter.validate);
+});
+test('one repeated equation in a small batch receives a checked new value',async()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-05-07');
+  const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  let calls=0;
+  const model=async prompt=>{
+    calls++;
+    const start=Number(prompt.match(/position (\d+)-/)[1])-1;
+    const tasks=sequence.slice(start,start+4).map((type,index)=>{
+      const slot=start+index,a=3+slot%4,d=1+slot%2,root=slot%8-2;
+      return {type,title:`Ligning ${slot+1}`,focus:`Undersøg matematisk trin ${slot+1}`,values:{a,b:slot%2?3:-2,d,root,
+        ...(type==='linearBalance'?{operation:'subtractX',amount:d}:{}),
+        ...(type==='linearClaim'?{claim:slot===9?root:0}:{})}};
+    });
+    if(start===4) tasks[0].values={...tasks[0].values,...{a:3,b:-2,d:1,root:-2}};
+    return {tasks};
+  };
+  const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
+  assert.equal(calls,3);
+  assert.equal(items[4].adjustedValues,true);
+  assert.equal(items[4].title,'Løs ligningen');
+  assert.equal(new Set(items.slice(0,8).map(x=>`${x.values.a}:${x.values.b}:${x.values.d}:${x.values.root}`)).size,8);
+  items.forEach(chapter.validate);
+});
+test('both-sides equations derive the right side, subtraction step and checked solution',()=>{
+  const id='HF-MAT-C-05-07',base={a:5,b:-1,d:3,root:9};
+  const task=(type,values)=>chapter.compose(id,{type,title:'Løs ligningen',values},0,0);
+  const step=task('linearBalance',{...base,operation:'subtractX',amount:3});
+  assert.equal(step.answer,'2');
+  assert.match(step.prompt,/5x − 1 = 3x \+ 17/);
+  assert.equal(step.visual.kind,'linearBothSides');
+  const solution=task('linearSolution',base);
+  assert.equal(solution.answer,'9');
+  assert.match(solution.solution,/2x = 18/);
+  assert.equal(task('linearClaim',{...base,claim:9}).answer,'Ja');
+  assert.equal(task('linearClaim',{...base,claim:8}).answer,'Nej');
+  assert.throws(()=>task('linearBalance',{...base,operation:'subtractX',amount:2}),/Subtract/);
+  assert.throws(()=>task('linearSolution',{...base,d:5}),/Invalid both-sides/);
+});
+test('a Qwen batch plan for both-sides equations keeps all twelve tasks varied',async()=>{
+  const id='HF-MAT-C-05-07',lesson=engine.lessonDetail(id);
+  const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  let calls=0;
+  const model=async prompt=>{
+    calls++;
+    const start=Number(prompt.match(/position (\d+)-/)[1])-1;
+    return {tasks:sequence.slice(start,start+4).map((type,index)=>{
+      const slot=start+index,a=3+slot%4,d=1+slot%2,root=slot%8-2;
+      return {type,title:`Ligning ${slot+1}`,focus:`Saml x-led og kontrollér trin ${slot+1}`,values:{a,b:slot%2?3:-2,d,root,
+        ...(type==='linearBalance'?{operation:'subtractX',amount:d}:{}),
+        ...(type==='linearClaim'?{claim:slot===9?root:0}:{})}};
+    })};
+  };
+  const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),model);
+  assert.equal(calls,3);
+  assert.equal(items.length,12);
+  assert(items.every(item=>item.visual.kind==='linearBothSides'));
+  assert.equal(new Set(items.slice(0,8).map(item=>`${item.values.a}:${item.values.b}:${item.values.d}:${item.values.root}`)).size,8);
   items.forEach(chapter.validate);
 });
 test('a wrong multiplication or division answer gets a new problem in the same form',async()=>{

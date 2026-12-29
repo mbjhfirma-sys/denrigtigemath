@@ -5,6 +5,7 @@ const equation=(a,b,c,degree=1)=>`${leftSide(a,b,degree)} = ${shown(c)}`;
 const substituted=(a,b,x)=>`${a} × (${shown(x)})${b===0?'':` ${b<0?'−':'+'} ${Math.abs(b)}`}`;
 
 function compose(lessonId,type,v) {
+  if(lessonId==='HF-MAT-C-05-07') return bothSides(type,v);
   const {a,b,root}=v;
   const form=v.form||'standard';
   const rootMin=form==='quotient'?-36:lessonId==='HF-MAT-C-05-04'?-20:-6;
@@ -68,5 +69,32 @@ function compose(lessonId,type,v) {
       solution:`Højresiden var ${shown(c)}. Når du ${action} på begge sider, bliver højresiden ${shown(rhs)}. Samme operation på venstresiden bevarer løsningen.`};
   }
   throw new Error('Invalid linear equation task');
+}
+function bothSides(type,v) {
+  const {a,b,d,root}=v;
+  if(!integer(a,2,6)||!integer(d,1,5)||a<=d||!integer(b,-9,9)||b===0||!integer(root,-6,9)) throw new Error('Invalid both-sides equation values');
+  const e=(a-d)*root+b;
+  const left=leftSide(a,b),right=leftSide(d,e),display=`${left} = ${right}`;
+  const rightX=d===1?'x':`${d}x`;
+  const visual={kind:'linearBothSides',a,b,d,e,...(type==='linearBalance'?{operation:'subtractX',amount:d}:{})};
+  const afterX=`${leftSide(a-d,b)} = ${shown(e)}`;
+  const afterConstant=`${a-d===1?'':a-d}x = ${shown(e-b)}`;
+  const solution=`${display}. Træk ${rightX} fra på begge sider: ${afterX}. ${b<0?`Læg ${Math.abs(b)} til`:`Træk ${b} fra`} på begge sider: ${afterConstant}. ${a-d===1?`Så er x = ${shown(root)}.`:`Divider med ${a-d}: x = ${shown(root)}.`} Kontrol: ${shown(a*root+b)} = ${shown(d*root+e)}.`;
+  if(type==='linearBalance') {
+    if(v.operation!=='subtractX'||v.amount!==d) throw new Error('Subtract the right-hand x term on both sides');
+    return {prompt:`Du trækker ${rightX} fra på begge sider af ${display}. Hvilket tal står nu foran x på venstresiden?`,answer:String(a-d),input:'number',visual,
+      hint:`Træk koefficienten foran x på højresiden fra koefficienten på venstresiden.`,
+      solution:`${a}x − ${rightX} = ${a-d===1?'':a-d}x. Efter samme operation på begge sider står ${afterX}.`};
+  }
+  if(type==='linearSolution') return {prompt:`Løs ligningen ${display}. Hvilken værdi har x?`,answer:String(root),input:'number',visual,
+    hint:`Saml x-leddene på én side ved at trække ${rightX} fra på begge sider. Fjern derefter det konstante led.`,solution};
+  if(type==='linearClaim') {
+    if(!integer(v.claim,-9,12)) throw new Error('Invalid claimed solution');
+    const lhs=a*v.claim+b,rhs=d*v.claim+e,answer=lhs===rhs?'Ja':'Nej';
+    return {prompt:`En elev foreslår x = ${shown(v.claim)} som løsning til ${display}. Er forslaget rigtigt?`,answer,input:'choice',options:['Ja','Nej'],visual,
+      hint:'Sæt tallet ind på begge sider af den oprindelige ligning og sammenlign værdierne.',
+      solution:`Ved x = ${shown(v.claim)} er venstresiden ${shown(lhs)} og højresiden ${shown(rhs)}. ${lhs===rhs?'De er ens, så forslaget passer.':'De er forskellige, så forslaget passer ikke.'}`};
+  }
+  throw new Error('Invalid both-sides task');
 }
 module.exports={compose};

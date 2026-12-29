@@ -38,7 +38,8 @@ const types = {
   'HF-MAT-C-05-03':['linearBalance','linearSolution','linearClaim'],
   'HF-MAT-C-05-04':['linearBalance','linearSolution','linearClaim'],
   'HF-MAT-C-05-05':['linearBalance','linearSolution','linearClaim'],
-  'HF-MAT-C-05-06':['linearBalance','linearSolution','linearClaim']
+  'HF-MAT-C-05-06':['linearBalance','linearSolution','linearClaim'],
+  'HF-MAT-C-05-07':['linearBalance','linearSolution','linearClaim']
 };
 const independentType = {
   'HF-MAT-C-01-01':'classify','HF-MAT-C-01-02':'calculate',
@@ -53,7 +54,7 @@ const independentType = {
   'HF-MAT-C-04-04':'transformExpression','HF-MAT-C-04-05':'transformExpression','HF-MAT-C-04-06':'transformExpression',
   'HF-MAT-C-04-07':'substituteValue',
   'HF-MAT-C-05-01':'linearSolution','HF-MAT-C-05-02':'linearSolution','HF-MAT-C-05-03':'linearBalance',
-  'HF-MAT-C-05-04':'linearSolution','HF-MAT-C-05-05':'linearSolution','HF-MAT-C-05-06':'linearSolution'
+  'HF-MAT-C-05-04':'linearSolution','HF-MAT-C-05-05':'linearSolution','HF-MAT-C-05-06':'linearSolution','HF-MAT-C-05-07':'linearSolution'
 };
 const typeExamples = {
   classify:{type:'classify',title:'Vælg talmængde',values:{value:'√2'}},
@@ -509,7 +510,7 @@ function instruction(lesson) {
     substituteTerm:'samme values som substituteValue, plus target square/linear',
     substituteClaim:'samme values som substituteValue, plus claim -200..200; varier rigtige og forkerte påstande',
     linearParts:'a 1..6, b -9..9, root -6..9; target left/right/unknown i lektion 05-01 og a/b/c i lektion 05-02; højresiden beregnes som a*root+b',
-    linearSolution:'a 1..6, b -9..9, root -6..9; højresiden beregnes som a*root+b. I lektion 05-04 må root være -20..20. I lektion 05-05 kræves b=0 og form product eller quotient; ved quotient må root være -36..36 og skal være delelig med a, fx x ÷ 3 = 8 giver root 24',
+    linearSolution:'a 1..6, b -9..9, root -6..9; højresiden beregnes som a*root+b. I lektion 05-04 må root være -20..20. I lektion 05-05 kræves b=0 og form product eller quotient; ved quotient må root være -36..36 og skal være delelig med a, fx x ÷ 3 = 8 giver root 24. I lektion 05-07 kræves a=2..6, d=1..5, a>d, b=-9..-1 eller 1..9 og root=-6..9; højresiden er dx+e, hvor e=(a-d)*root+b',
     linearClaim:'samme værdier som linearSolution, plus claim -9..12, eller -21..21 i lektion 05-04, eller -40..40 i lektion 05-05; varier rigtige og forkerte påstande',
     linearKind:'samme værdier som linearSolution, plus degree 1 eller 2; varier førstegrads- og andengradsligninger',
     linearBalance:'samme værdier som linearSolution, plus operation add/subtract/multiply/divide og amount; i 05-03 amount 1..5, ellers den modsatte operation til b eller a. Ved divide skal højresiden være delelig med amount'
@@ -533,10 +534,12 @@ function instruction(lesson) {
     'HF-MAT-C-05-03':'Udfør samme operation på begge sider. Ved division må divisor aldrig være nul. Vælg kun delelige tal ved opgaver med division.',
     'HF-MAT-C-05-04':'Brug kun a=1 og b forskellig fra nul. Ved linearBalance: er b positiv, træk b fra; er b negativ, læg |b| til. amount er |b|. Variér begge fortegn.',
     'HF-MAT-C-05-05':'Brug a=2..6, b=0, form product eller quotient. Ved product er ligningen ax=c og linearBalance dividerer med a; ved quotient er den x ÷ a=c og linearBalance ganger med a. amount=a. Ved quotient skal root være delelig med a og kan være op til 36, som i x ÷ 3 = 8 med root 24. Variér begge former.',
-    'HF-MAT-C-05-06':'Hvert af de 12 tasks skal have a=2..6, b fra -9..-1 eller 1..9 (ALDRIG 0), root -6..9 og form standard eller udelad form. De første OTTE tasks skal have OTTE forskellige kombinationer af (a,b,root); genbrug aldrig samme ligning til forskellige typer. Løs i to trin: fjern b på begge sider, divider derefter med a. Ved linearBalance skal operation være subtract når b>0 og add når b<0, og amount=|b|. Kontrollér disse krav for ALLE 12 tasks før du svarer.'
+    'HF-MAT-C-05-06':'Hvert af de 12 tasks skal have a=2..6, b fra -9..-1 eller 1..9 (ALDRIG 0), root -6..9 og form standard eller udelad form. De første OTTE tasks skal have OTTE forskellige kombinationer af (a,b,root); genbrug aldrig samme ligning til forskellige typer. Løs i to trin: fjern b på begge sider, divider derefter med a. Ved linearBalance skal operation være subtract når b>0 og add når b<0, og amount=|b|. Kontrollér disse krav for ALLE 12 tasks før du svarer.',
+    'HF-MAT-C-05-07':'Begge sider indeholder x: ax+b=dx+e. Vælg a>d. Ved linearBalance skal operation være subtractX og amount=d, så koefficienten foran x på venstresiden bliver a-d. Brug forskellige ligninger.'
   };
   const example=type=>{
     if(lesson.id==='HF-MAT-C-05-01'&&type==='linearParts') return {a:1,b:3,root:4,target:'left'};
+    if(lesson.id==='HF-MAT-C-05-07'&&type.startsWith('linear')) return {a:5,b:-1,d:3,root:9,...(type==='linearBalance'?{operation:'subtractX',amount:3}:{}),...(type==='linearClaim'?{claim:9}:{})};
     if(['HF-MAT-C-05-04','HF-MAT-C-05-05','HF-MAT-C-05-06'].includes(lesson.id)&&type.startsWith('linear')) {
       const base=lesson.id==='HF-MAT-C-05-04'?{a:1,b:3,root:4}:lesson.id==='HF-MAT-C-05-05'?{a:3,b:0,root:6,form:'quotient'}:{a:3,b:2,root:4};
       return {...base,...(type==='linearBalance'?{operation:lesson.id==='HF-MAT-C-05-05'?'multiply':'subtract',amount:lesson.id==='HF-MAT-C-05-05'?3:base.b}:{}) ,...(type==='linearClaim'?{claim:base.root}:{})};
@@ -591,7 +594,7 @@ function plannedItems(lesson,raw,variants) {
         items[slot]=replacement;seen.add(key(replacement));
       }
     }
-    const equations=items.slice(0,8).map(item=>`${item.values.a}:${item.values.b}:${item.values.root}:${item.values.degree||1}:${item.values.form||'standard'}`);
+    const equations=items.slice(0,8).map(item=>`${item.values.a}:${item.values.b}:${item.values.d||''}:${item.values.root}:${item.values.degree||1}:${item.values.form||'standard'}`);
     if(new Set(equations).size!==equations.length) fail('Qwen gentog den samme ligning i flere øveopgaver; brug nye a, b eller root for hvert trin');
     if(lesson.id==='HF-MAT-C-05-05'&&new Set(items.slice(0,8).map(item=>item.values.form)).size<2) fail('Brug både multiplikation og division i ligningsopgaverne');
   }
@@ -704,7 +707,7 @@ async function ensureReasoning(lesson) {
   try { await task; } finally { pending.delete(key); }
 }
 async function generatePlanned(lesson,variants) {
-  if(lesson.id==='HF-MAT-C-05-06') return generateSmallBatches(lesson,variants);
+  if(['HF-MAT-C-05-06','HF-MAT-C-05-07'].includes(lesson.id)) return generateSmallBatches(lesson,variants);
   const prompt=instruction(lesson);
   let issue;
   for(let attempt=0;attempt<2;attempt++) {
@@ -721,32 +724,51 @@ async function generatePlanned(lesson,variants) {
   }
 }
 const twoStepSequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
-const equationKey=values=>`${values.a}:${values.b}:${values.root}`;
+const equationKey=values=>`${values.a}:${values.b}:${values.d||''}:${values.root}`;
 async function generateSmallBatches(lesson,variants,requestBatch=request) {
-  if(lesson.id!=='HF-MAT-C-05-06') fail('Small-batch generation is not configured for this lesson');
-  const plan=[],tasks=[],seen=new Set();
+  if(!['HF-MAT-C-05-06','HF-MAT-C-05-07'].includes(lesson.id)) fail('Small-batch generation is not configured for this lesson');
+  const plan=[],tasks=[],seen=new Set(),adjustedSlots=new Set();
   for(let start=0;start<12;start+=4) {
     const required=twoStepSequence.slice(start,start+4);
-    const prompt=`Du er dansk matematikunderviser. Læringsmål: ${lesson.objectives}. Manuskript: ${lesson.manuscript.slice(0,1100)}. Lav præcis FIRE forskellige opgaver til position ${start+1}-${start+4}. Returnér KUN JSON som {"tasks":[{"type":"linearBalance","title":"kort dansk titel","focus":"konkret matematisk delfærdighed","values":{"a":3,"b":7,"root":5,"operation":"subtract","amount":7}}]}. Type-rækkefølgen er PRÆCIS ${JSON.stringify(required)}. Hver opgave har kun type,title,focus,values. Alle værdier: a=2..6, b=-9..-1 eller 1..9 (ALDRIG 0), root=-6..9, claim=-9..12 ved linearClaim. Højresiden er a*root+b. Ved linearBalance: operation=subtract hvis b>0, ellers add; amount=|b|. Ved linearClaim er claim en foreslået løsning, som kan være rigtig eller forkert. Første otte opgaver skal have forskellige (a,b,root). Tidligere brugte kombinationer: ${JSON.stringify([...seen])}. Giv fire forskellige konkrete focus, 5-90 tegn. Ingen facit, SVG eller løsninger; appen beregner dem.`;
+    const valuesContract=lesson.id==='HF-MAT-C-05-07'?'Alle værdier: a=2..6, d=1..5, a>d, b=-9..-1 eller 1..9, root=-6..9, claim=-9..12 ved linearClaim. Ligningen er ax+b=dx+e, og appen beregner e=(a-d)*root+b. Ved linearBalance: operation=subtractX og amount=d; spørgsmålet handler om koefficienten a-d efter at have trukket dx fra på begge sider. Eksempel values: {"a":5,"b":-1,"d":3,"root":9,"operation":"subtractX","amount":3}.': 'Alle værdier: a=2..6, b=-9..-1 eller 1..9 (ALDRIG 0), root=-6..9, claim=-9..12 ved linearClaim. Højresiden er a*root+b. Ved linearBalance: operation=subtract hvis b>0, ellers add; amount=|b|. Eksempel values: {"a":3,"b":7,"root":5,"operation":"subtract","amount":7}.';
+    const prompt=`Du er dansk matematikunderviser. Læringsmål: ${lesson.objectives}. Manuskript: ${lesson.manuscript.slice(0,1100)}. Lav præcis FIRE forskellige opgaver til position ${start+1}-${start+4}. Returnér KUN JSON som {"tasks":[{"type":"linearBalance","title":"kort dansk titel","focus":"konkret matematisk delfærdighed","values":{}}]}. Type-rækkefølgen er PRÆCIS ${JSON.stringify(required)}. Hver opgave har kun type,title,focus,values. ${valuesContract} Ved linearClaim er claim en foreslået løsning, som kan være rigtig eller forkert. Første otte opgaver skal have forskellige (a,b,${lesson.id==='HF-MAT-C-05-07'?'d,':''}root). Tidligere brugte kombinationer: ${JSON.stringify([...seen])}. Giv fire forskellige konkrete focus, 5-90 tegn. Ingen facit, SVG eller løsninger; appen beregner dem.`;
     let issue,accepted=false;
     for(let attempt=0;attempt<2;attempt++) {
       let raw;
       try {
         raw=await requestBatch(attempt?`${prompt}\nForrige svar blev afvist: ${issue}. Ret kun disse fire opgaver.`:prompt,2400);
         if(!Array.isArray(raw?.tasks)||raw.tasks.length!==4) fail('Qwen skal levere præcis fire opgaver');
-        const proposed=raw.tasks.map((task,index)=>{
+        const groupSeen=new Set(seen),proposed=[],adjustedInGroup=[];
+        let adjusted=0;
+        for(const [index,original] of raw.tasks.entries()) {
           const slot=start+index;
-          if(task?.type!==required[index]) fail(`Opgave ${slot+1} har forkert type`);
-          const focus=String(task.focus||'').trim();
+          if(original?.type!==required[index]) fail(`Opgave ${slot+1} har forkert type`);
+          const focus=String(original.focus||'').trim();
           if(focus.length<5||focus.length>90||/[<>]/.test(focus)) fail(`Opgave ${slot+1} mangler et konkret fokus`);
-          const item=compose(lesson.id,task,slot,variants[slot]);
-          if(slot<8&&(seen.has(equationKey(item.values))||raw.tasks.slice(0,index).some(other=>other.values&&equationKey(other.values)===equationKey(item.values)))) fail(`Opgave ${slot+1} gentager en ligning`);
-          return {task,focus,item};
-        });
+          let task=original,item=compose(lesson.id,task,slot,variants[slot]);
+          if(slot<8&&groupSeen.has(equationKey(item.values))) {
+            if(++adjusted>1) fail(`Opgave ${slot+1} gentager en ligning`);
+            let repair;
+            for(const shift of [1,-1,2,-2,3,-3]) {
+              const values={...task.values,root:task.values.root+shift};
+              if(task.type==='linearClaim') values.claim+=shift;
+              const candidate={...task,title:'Løs ligningen',values};
+              try {
+                const checked=compose(lesson.id,candidate,slot,variants[slot]);
+                if(!groupSeen.has(equationKey(checked.values))&&(task.type!=='linearClaim'||checked.answer===item.answer)) {repair={task:candidate,item:checked};break;}
+              } catch { /* Try another small change within the validated ranges. */ }
+            }
+            if(!repair) fail(`Opgave ${slot+1} kunne ikke varieres sikkert`);
+            ({task,item}=repair);adjustedInGroup.push(slot);
+          }
+          if(slot<8) groupSeen.add(equationKey(item.values));
+          proposed.push({task,focus,item});
+        }
         for(const entry of proposed) {
           plan.push({type:entry.task.type,focus:entry.focus});tasks.push(entry.task);
           if(tasks.length<=8) seen.add(equationKey(entry.item.values));
         }
+        adjustedInGroup.forEach(slot=>adjustedSlots.add(slot));
         accepted=true;break;
       } catch(error) {
         if(!raw&&!(error instanceof SyntaxError)) throw error;
@@ -756,7 +778,7 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
     }
     if(!accepted) fail('Qwen kunne ikke levere en gyldig opgavegruppe');
   }
-  return plannedItems(lesson,{plan,tasks},variants);
+  return plannedItems(lesson,{plan,tasks},variants).map((item,slot)=>adjustedSlots.has(slot)?{...item,adjustedValues:true}:item);
 }
 async function ensureLesson(lesson) {
   if (!ids.includes(lesson.id)) fail('Unknown chapter lesson');
