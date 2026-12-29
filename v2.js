@@ -220,6 +220,8 @@ Object.assign(extraLessons, {
   ,'HF-MAT-C-06-02': {title:'Indsættelse i formler',example:'A = (g × h)/2 → (8 cm × 5 cm)/2 = 20 cm²',practice:'Indsæt mål i trekantens arealformel',reason:'Forklar hvorfor vi dividerer med to',goals:['Find grundlinje og vinkelret højde','Indsæt i A = (g × h)/2','Skriv svaret i cm²'],visual:{kind:'areaShape',shape:'triangle',width:8,height:5,unit:'cm'},explanation:'En trekant er halvdelen af et parallelogram med samme grundlinje og højde. Derfor er A = (g × h)/2. Med g = 8 cm og h = 5 cm bliver arealet 20 cm².'}
   ,'HF-MAT-C-06-03': {title:'Isolering af en variabel',example:'A = b × h → h = A/b → 24/6 = 4 m',practice:'Isolér og beregn højden',reason:'Kontrollér ved at gange tilbage',goals:['Brug samme operation på begge sider','Isolér h som A/b','Kontrollér længde og enhed'],visual:{kind:'areaShape',shape:'rectangle',width:6,height:4,unit:'m',unknownHeight:true},explanation:'Når A = b × h, divideres begge sider med b, som ikke må være nul. Så er h = A/b. Med A = 24 m² og b = 6 m fås h = 4 m. Kontrol: 6 × 4 = 24.'}
   ,'HF-MAT-C-06-04': {title:'Formler med brøker',example:'A = (g × h)/2 → h = 2A/g → 60/12 = 5 cm',practice:'Fjern brøken og isolér højden',reason:'Forklar de to omskrivningstrin',goals:['Gang med 2 på begge sider','Divider med grundlinjen','Kontrollér højden i originalformlen'],visual:{kind:'areaShape',shape:'triangle',width:12,height:5,unit:'cm',unknownHeight:true},explanation:'Når A = (g × h)/2, ganges begge sider først med 2. Derefter divideres med g, som ikke må være nul. Altså h = 2A/g. Med A = 30 cm² og g = 12 cm fås h = 5 cm.'}
+  ,'HF-MAT-C-06-05': {title:'Formler med potenser og rødder',example:'A = πr² → r = √(A/π) → √(100/π) ≈ 5,64 cm',practice:'Isolér og beregn cirklens radius',reason:'Forklar den positive rod',goals:['Divider med π','Tag kvadratroden af hele kvotienten','Vælg en positiv radius og afrund korrekt'],visual:{kind:'circleFormula',area:'100',unknownRadius:true},explanation:'Cirklens areal er A = πr². Først divideres med π, derefter tages kvadratroden af A/π. En radius er en længde og vælges positiv. For A = 100 cm² fås r ≈ 5,64 cm.'}
+  ,'HF-MAT-C-06-06': {title:'Opstilling af formler fra virkeligheden',example:'R = 150 − 10x → R(4) = 110 m²',practice:'Opstil og anvend en arbejdsformel',reason:'Forklar variabler og enheder',goals:['Lad x være antal timer','Træk udført arbejde fra startarealet','Kontrollér restareal og enhed'],visual:{kind:'remainingWork',start:150,rate:10,time:4},explanation:'Start med 150 m². Hver time bliver 10 m² luget, så det resterende areal efter x timer er R = 150 − 10x. Efter 4 timer er R = 110 m². x er tid, R er areal.'}
 });
 function sectionPage() {
   const l = activeLesson();
@@ -273,6 +275,15 @@ function iconGrid(parts,filled,icon) {
   return `<svg class="mh-context-svg" viewBox="0 0 320 ${height}" role="img" aria-label="${filled} af ${parts} planlagte aktiviteter er gennemført"><rect x="4" y="4" width="312" height="${height-8}" rx="18" fill="#e8f6f7"/><text class="mh-context-title" x="18" y="28">${context[1]}</text>${Array.from({length:parts},(_,i)=>{const col=i%4,row=Math.floor(i/4),x=16+col*76,y=42+row*82,done=i<filled;return `<g><rect x="${x}" y="${y}" width="66" height="69" rx="11" fill="${done?'#d5f3e9':'#fff'}" stroke="${done?'#20a99a':'#b4d2dd'}" stroke-width="2"/><text class="mh-context-icon" x="${x+33}" y="${y+45}" text-anchor="middle" fill="${done?'#178b83':'#a3c4d0'}">${context[0]}</text><circle cx="${x+54}" cy="${y+11}" r="3" fill="${done?'#1bae9b':'#d7e8ee'}"/></g>`;}).join('')}</svg>`;
 }
 function svg(v) {
+  if(v?.kind==='circleFormula') {
+    if(typeof v.area!=='string'||!/^\d{1,3}(?:π)?$/.test(v.area)||!v.unknownRadius) return '';
+    return `<svg viewBox="0 0 310 205" role="img" aria-label="Cirkel med areal ${esc(v.area)} kvadratcentimeter og ukendt radius"><rect x="5" y="5" width="300" height="195" rx="18" fill="#e6f4f6"/><circle cx="135" cy="104" r="68" fill="#d5f3e9" stroke="#126388" stroke-width="3"/><line x1="135" y1="104" x2="203" y2="104" stroke="#df8756" stroke-width="3"/><text x="165" y="94" fill="#145c83" font-size="16">r = ?</text><text x="223" y="98" fill="#145c83" font-size="17">A</text><text x="216" y="122" fill="#145c83" font-size="15">${esc(v.area)} cm²</text></svg>`;
+  }
+  if(v?.kind==='remainingWork') {
+    const {start,rate,time}=v;
+    if(![start,rate,time].every(Number.isInteger)||start<100||start>300||rate<5||rate>20||time<1||time>10) return '';
+    return `<svg viewBox="0 0 310 205" role="img" aria-label="Startareal ${start} kvadratmeter, ${rate} kvadratmeter pr. time i ${time} timer; resterende areal ukendt"><rect x="5" y="5" width="300" height="195" rx="18" fill="#e6f4f6"/><text x="155" y="34" text-anchor="middle" fill="#477084" font-size="13">AREAL DER MANGLER</text><rect x="25" y="57" width="260" height="68" rx="12" fill="#fff" stroke="#a8d1d8"/><text x="82" y="99" text-anchor="middle" fill="#145c83" font-size="20">${start} m²</text><text x="154" y="98" text-anchor="middle" fill="#df8756" font-size="24">−</text><text x="228" y="99" text-anchor="middle" fill="#145c83" font-size="19">${rate} × ${time}</text><text x="155" y="165" text-anchor="middle" fill="#145c83" font-size="17">R = ? m²</text></svg>`;
+  }
   if(v?.kind==='areaShape') {
     const {shape,width,height,unit}=v;
     if(!['rectangle','triangle'].includes(shape)||![width,height].every(Number.isInteger)||width<2||width>16||height<2||height>10||!['m','cm'].includes(unit)) return '';
@@ -446,7 +457,8 @@ function mathText(value) {
     .replace(/\(g × h\)\/2/g,()=>mathFrac('g × h','2'))
     .replace(/\((\d+) × (\d+)\)\/2/g,(_,a,b)=>mathFrac(`${a} × ${b}`,'2'))
     .replace(/2A\/g/g,()=>mathFrac('2A','g'))
-    .replace(/A\/b/g,()=>mathFrac('A','b'));
+    .replace(/A\/b/g,()=>mathFrac('A','b'))
+    .replace(/√\((A|\d+)\/π\)/g,(_,a)=>`<math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="kvadratroden af ${a} over pi"><msqrt><mfrac><mtext>${a}</mtext><mi>π</mi></mfrac></msqrt></math>`);
 }
 function answerPreview(value) {
   const expression=String(value||'').trim();

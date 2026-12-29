@@ -658,6 +658,47 @@ test('a wrong area-unit answer keeps the same formula skill',async()=>{
     chapter.validate(next);
   } finally {process.env.qwen_apikey=key;}
 });
+test('one chapter plan validates circle roots and real-world work formulas',async()=>{
+  const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  for(const lessonId of ['HF-MAT-C-06-05','HF-MAT-C-06-06']) {
+    let calls=0;
+    const model=async prompt=>{
+      calls++;
+      const start=Number(prompt.match(/position (\d+)-/)[1])-1;
+      return {tasks:Array.from({length:4},(_,index)=>{
+        const slot=start+index,type=sequence[slot];
+        const values=lessonId.endsWith('05')?{mode:slot===1||slot===7||slot===11?'numeric':'exact',radius:2+slot%11,area:100+slot*7,claim:slot===9?-(2+slot%11):2+slot%11,target:'step'}:{start:150+slot*10,rate:10,time:4,claim:slot===9?999:150+slot*10-40,target:'formula'};
+        return {type,title:`Formel trin ${slot+1}`,focus:`Undersøg formel i trin ${slot+1}`,values};
+      })};
+    };
+    const items=await chapter.generateSmallBatches(engine.lessonDetail(lessonId),Array(12).fill(0),model);
+    assert.equal(calls,3);
+    assert.equal(items.length,12);
+    assert.equal(items[8].answer,'Ja');
+    assert.equal(items[9].answer,'Nej');
+    items.forEach(chapter.validate);
+  }
+});
+test('new formula tasks preserve the same skill after a wrong answer',async()=>{
+  const key=process.env.qwen_apikey;
+  try {
+    process.env.qwen_apikey='';
+    for(const [lessonId,slot,type,values] of [
+      ['HF-MAT-C-06-05',1,'linearSolution',{mode:'numeric',area:100}],
+      ['HF-MAT-C-06-06',0,'linearBalance',{start:150,rate:10,time:4,target:'meaning'}]
+    ]) {
+      const first=chapter.compose(lessonId,{type,title:'Kontrollér formlen',values},slot,70);
+      await storage.addExercise(first);
+      await chapter.ensureReplacement(engine.lessonDetail(lessonId),slot,type,first.id);
+      const next=await chapter.pick(lessonId,slot,[first.id],`formula-replacement-${slot}`);
+      assert(next);
+      assert.notEqual(next.id,first.id);
+      if(values.mode) assert.equal(next.values.mode,values.mode);
+      if(values.target) assert.equal(next.values.target,values.target);
+      chapter.validate(next);
+    }
+  } finally {process.env.qwen_apikey=key;}
+});
 test('a wrong multiplication or division answer gets a new problem in the same form',async()=>{
   const lessonId='HF-MAT-C-05-05';
   const key=process.env.qwen_apikey;
