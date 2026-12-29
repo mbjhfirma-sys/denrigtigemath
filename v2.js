@@ -216,6 +216,8 @@ Object.assign(extraLessons, {
   'HF-MAT-C-05-11': {title:'Grafisk ligningsløsning',example:'2x + 1 = x + 4 → skæring (3; 7) → x = 3',practice:'Aflæs x-koordinaten ved grafernes skæring',reason:'Forstå parallelle og sammenfaldende linjer',goals:['Tegn hver side som en funktion','Aflæs skæringspunktets x-koordinat','Skeln mellem én, ingen og alle løsninger'],visual:{kind:'linearGraph',a:2,b:1,d:1,e:4},explanation:'Tegn f(x) = 2x + 1 og g(x) = x + 4. De mødes i (3; 7). x-koordinaten 3 er ligningens løsning; 7 er den fælles y-værdi. Kontrol: 2 × 3 + 1 = 7 og 3 + 4 = 7.'}
   ,'HF-MAT-C-05-12': {title:'Ligningsløsning med CAS',example:'Solve(3x + 7 = 22, x) → x = 5',practice:'Indtast ligninger og læs CAS-svar',reason:'Kontrollér og dokumentér løsninger',goals:['Skriv hele ligningen og den ubekendte','Læs alle løsninger','Kontrollér i den oprindelige ligning'],visual:{kind:'casEquation',equation:'3x+7=22',form:'linear'},explanation:'Skriv Solve(3x + 7 = 22, x) i CAS-værktøjet under lommeregneren. Resultatet x = 5 kontrolleres i originalen: 3 × 5 + 7 = 22. For x² = 16 giver CAS både −4 og 4.'}
   ,'HF-MAT-C-05-13': {title:'Opstilling af ligninger ud fra tekst',example:'25x + 40 = 140 → x = 4 timer',practice:'Oversæt tekst til ligning og løs den',reason:'Kontrollér resultat og enhed',goals:['Vælg en ubekendt med tydelig betydning','Skeln mellem fast beløb og beløb pr. enhed','Løs og fortolk resultatet'],visual:{kind:'wordEquation',context:'rental',a:25,b:40,total:140},explanation:'Lad x være antal timer. 25 kr. pr. time giver 25x, og oprettelsen koster 40 kr. Derfor er 25x + 40 = 140. Træk 40 fra, divider med 25, og få x = 4 timer. Kontrol: 25 × 4 + 40 = 140.'}
+  ,'HF-MAT-C-06-01': {title:'Hvad er en formel?',example:'A = b × h → 4 m × 3 m = 12 m²',practice:'Læs og anvend arealformlen',reason:'Forstå variable og enheder',goals:['Forklar A, b og h','Brug A = b × h','Angiv areal i kvadratenheder'],visual:{kind:'areaShape',shape:'rectangle',width:4,height:3,unit:'m'},explanation:'Formlen A = b × h gælder for alle rektangler. Her er bredden 4 m og højden 3 m, så A = 4 × 3 = 12 m². Bogstaverne viser størrelser, der kan ændre sig.'}
+  ,'HF-MAT-C-06-02': {title:'Indsættelse i formler',example:'A = (g × h)/2 → (8 cm × 5 cm)/2 = 20 cm²',practice:'Indsæt mål i trekantens arealformel',reason:'Forklar hvorfor vi dividerer med to',goals:['Find grundlinje og vinkelret højde','Indsæt i A = (g × h)/2','Skriv svaret i cm²'],visual:{kind:'areaShape',shape:'triangle',width:8,height:5,unit:'cm'},explanation:'En trekant er halvdelen af et parallelogram med samme grundlinje og højde. Derfor er A = (g × h)/2. Med g = 8 cm og h = 5 cm bliver arealet 20 cm².'}
 });
 function sectionPage() {
   const l = activeLesson();
@@ -269,6 +271,12 @@ function iconGrid(parts,filled,icon) {
   return `<svg class="mh-context-svg" viewBox="0 0 320 ${height}" role="img" aria-label="${filled} af ${parts} planlagte aktiviteter er gennemført"><rect x="4" y="4" width="312" height="${height-8}" rx="18" fill="#e8f6f7"/><text class="mh-context-title" x="18" y="28">${context[1]}</text>${Array.from({length:parts},(_,i)=>{const col=i%4,row=Math.floor(i/4),x=16+col*76,y=42+row*82,done=i<filled;return `<g><rect x="${x}" y="${y}" width="66" height="69" rx="11" fill="${done?'#d5f3e9':'#fff'}" stroke="${done?'#20a99a':'#b4d2dd'}" stroke-width="2"/><text class="mh-context-icon" x="${x+33}" y="${y+45}" text-anchor="middle" fill="${done?'#178b83':'#a3c4d0'}">${context[0]}</text><circle cx="${x+54}" cy="${y+11}" r="3" fill="${done?'#1bae9b':'#d7e8ee'}"/></g>`;}).join('')}</svg>`;
 }
 function svg(v) {
+  if(v?.kind==='areaShape') {
+    const {shape,width,height,unit}=v;
+    if(!['rectangle','triangle'].includes(shape)||![width,height].every(Number.isInteger)||width<2||width>16||height<2||height>10||!['m','cm'].includes(unit)) return '';
+    const figure=shape==='rectangle'?'<rect x="55" y="38" width="205" height="115" rx="3" fill="#d5f3e9" stroke="#126388" stroke-width="3"/>':'<polygon points="55,153 260,153 158,38" fill="#d5f3e9" stroke="#126388" stroke-width="3"/><line x1="158" y1="38" x2="158" y2="153" stroke="#df8756" stroke-width="2" stroke-dasharray="6 4"/>';
+    return `<svg viewBox="0 0 310 205" role="img" aria-label="${shape==='rectangle'?'Rektangel':'Trekant'} med grundlinje eller bredde ${width} ${unit} og højde ${height} ${unit}"><rect x="5" y="5" width="300" height="195" rx="18" fill="#e6f4f6"/>${figure}<text x="158" y="179" text-anchor="middle" fill="#145c83" font-size="16">${width} ${unit}</text><text x="279" y="100" fill="#145c83" font-size="16">${height} ${unit}</text></svg>`;
+  }
   if(v?.kind==='wordEquation') {
     const {context,a,b,total}=v;
     if(!['rental','tickets'].includes(context)||![a,b,total].every(Number.isInteger)||a<2||a>40||b<5||b>80||total<1||total>1200) return '';
@@ -431,7 +439,9 @@ function mathText(value) {
     .replace(/(?<![\w])((?:\d*)x|x\s*\+\s*\d+|[-]?\d+)\s*\/\s*((?:\d*)x|\d+)(?![\w])/gi,(_,n,d)=>mathFrac(n,d))
     .replace(/(?<![\w])(\d+)\^([-]?\d+)(?![\w])/g,(_,base,power)=>`<math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="${base} i ${power}. potens"><msup><mn>${base}</mn><mn>${power}</mn></msup></math>`)
     .replace(/(?<![\w])x\^([-]?\d+)(?![\w])/gi,(_,power)=>`<math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="x i ${power}. potens"><msup><mi>x</mi><mn>${power}</mn></msup></math>`)
-    .replace(/\*/g,'×').replace(/-(?=\s*\d)/g,'−');
+    .replace(/\*/g,'×').replace(/-(?=\s*\d)/g,'−')
+    .replace(/\(g × h\)\/2/g,()=>mathFrac('g × h','2'))
+    .replace(/\((\d+) × (\d+)\)\/2/g,(_,a,b)=>mathFrac(`${a} × ${b}`,'2'));
 }
 function answerPreview(value) {
   const expression=String(value||'').trim();

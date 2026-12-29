@@ -14,6 +14,7 @@ const solutionCheck = require('./solution-check');
 const graphEquations = require('./graph-equations');
 const casLesson = require('./cas-lesson');
 const wordEquations = require('./word-equations');
+const areaFormulas = require('./area-formulas');
 const polynomial = require('./polynomial');
 const ids = require('./qwen-lessons');
 const types = {
@@ -50,7 +51,9 @@ const types = {
   'HF-MAT-C-05-10':['linearBalance','linearSolution','linearClaim'],
   'HF-MAT-C-05-11':['linearBalance','linearSolution','linearClaim'],
   'HF-MAT-C-05-12':['linearBalance','linearSolution','linearClaim'],
-  'HF-MAT-C-05-13':['linearBalance','linearSolution','linearClaim']
+  'HF-MAT-C-05-13':['linearBalance','linearSolution','linearClaim'],
+  'HF-MAT-C-06-01':['linearBalance','linearSolution','linearClaim'],
+  'HF-MAT-C-06-02':['linearBalance','linearSolution','linearClaim']
 };
 const independentType = {
   'HF-MAT-C-01-01':'classify','HF-MAT-C-01-02':'calculate',
@@ -65,7 +68,7 @@ const independentType = {
   'HF-MAT-C-04-04':'transformExpression','HF-MAT-C-04-05':'transformExpression','HF-MAT-C-04-06':'transformExpression',
   'HF-MAT-C-04-07':'substituteValue',
   'HF-MAT-C-05-01':'linearSolution','HF-MAT-C-05-02':'linearSolution','HF-MAT-C-05-03':'linearBalance',
-  'HF-MAT-C-05-04':'linearSolution','HF-MAT-C-05-05':'linearSolution','HF-MAT-C-05-06':'linearSolution','HF-MAT-C-05-07':'linearSolution','HF-MAT-C-05-08':'linearSolution','HF-MAT-C-05-09':'linearSolution','HF-MAT-C-05-10':'linearClaim','HF-MAT-C-05-11':'linearSolution','HF-MAT-C-05-12':'linearSolution','HF-MAT-C-05-13':'linearSolution'
+  'HF-MAT-C-05-04':'linearSolution','HF-MAT-C-05-05':'linearSolution','HF-MAT-C-05-06':'linearSolution','HF-MAT-C-05-07':'linearSolution','HF-MAT-C-05-08':'linearSolution','HF-MAT-C-05-09':'linearSolution','HF-MAT-C-05-10':'linearClaim','HF-MAT-C-05-11':'linearSolution','HF-MAT-C-05-12':'linearSolution','HF-MAT-C-05-13':'linearSolution','HF-MAT-C-06-01':'linearSolution','HF-MAT-C-06-02':'linearSolution'
 };
 const typeExamples = {
   classify:{type:'classify',title:'Vælg talmængde',values:{value:'√2'}},
@@ -146,6 +149,10 @@ function rounded(value, places) {
 }
 function reasonParts(lessonId,base) {
   const v=base.values;
+  if(lessonId.startsWith('HF-MAT-C-06-')&&base.objective==='linearClaim') {
+    const correct=explanation(base);
+    return {prompt:'Hvordan kontrollerer du elevens areal?',options:[correct,'Læg sidelængderne sammen og skriv enheden som en længde.','Brug kun den længste side og ignorer højden.'],answer:correct};
+  }
   if (['linearClaim','linearKind'].includes(base.objective)) {
     const correct=explanation(base);
     return {prompt:base.objective==='linearKind'?'Hvordan afgør du, om ligningen er af første grad?':'Hvordan kontrollerer du, om elevens tal løser ligningen?',
@@ -256,7 +263,7 @@ function compose(lessonId, raw, slot, variant) {
   } else if (['substituteValue','substituteTerm','substituteClaim'].includes(type)) {
     ({prompt,answer,input,options,visual,hint,solution}=algebraSubstitute.compose(type,v));
   } else if (['linearParts','linearSolution','linearClaim','linearKind','linearBalance'].includes(type)) {
-    ({prompt,answer,input,answerRule,options,visual,hint,solution}=lessonId==='HF-MAT-C-05-09'?fractionEquations.compose(type,v):lessonId==='HF-MAT-C-05-10'?solutionCheck.compose(type,v):lessonId==='HF-MAT-C-05-11'?graphEquations.compose(type,v):lessonId==='HF-MAT-C-05-12'?casLesson.compose(type,v):lessonId==='HF-MAT-C-05-13'?wordEquations.compose(type,v):linearFoundation.compose(lessonId,type,v));
+    ({prompt,answer,input,answerRule,options,visual,hint,solution}=lessonId==='HF-MAT-C-05-09'?fractionEquations.compose(type,v):lessonId==='HF-MAT-C-05-10'?solutionCheck.compose(type,v):lessonId==='HF-MAT-C-05-11'?graphEquations.compose(type,v):lessonId==='HF-MAT-C-05-12'?casLesson.compose(type,v):lessonId==='HF-MAT-C-05-13'?wordEquations.compose(type,v):lessonId.startsWith('HF-MAT-C-06-')?areaFormulas.compose(type,v):linearFoundation.compose(lessonId,type,v));
   } else if (type==='classify') {
     const value=normalizedNumber(v.value);v.value=value;answer=classify(value);input='choice';options=['Naturligt tal','Helt tal','Rationalt tal','Irrationalt tal'];
     prompt=`Hvilken er den mindste talmængde, som ${shown(value)} hører til?`;
@@ -317,6 +324,7 @@ function studentTitle(exercise) {
   if(exercise.lessonId==='HF-MAT-C-05-11') return {linearBalance:'Find y-værdien',linearSolution:'Aflæs x-koordinaten',linearClaim:'Undersøg graferne'}[exercise.objective]||exercise.title;
   if(exercise.lessonId==='HF-MAT-C-05-12') return {linearBalance:'Skriv CAS-kommandoen',linearSolution:'Læs løsningerne',linearClaim:'Kontrollér CAS-svaret'}[exercise.objective]||exercise.title;
   if(exercise.lessonId==='HF-MAT-C-05-13') return {linearBalance:'Opstil ligningen',linearSolution:'Find og fortolk x',linearClaim:'Kontrollér tekstsvaret'}[exercise.objective]||exercise.title;
+  if(exercise.lessonId.startsWith('HF-MAT-C-06-')) return {linearBalance:'Forstå formlen',linearSolution:'Beregn arealet',linearClaim:'Kontrollér arealet'}[exercise.objective]||exercise.title;
   return {
     classify:'Find talmængden',
     compare:'Sammenlign tallene',
@@ -558,7 +566,9 @@ function instruction(lesson) {
     'HF-MAT-C-05-10':'Kontrollér en foreslået løsning i den oprindelige ligning. Beregn venstre og højre side hver for sig, også med x på begge sider og en parentes.',
     'HF-MAT-C-05-11':'Tegn de to sider som grafer. Find skæringspunktets x-koordinat, og skeln mellem løsningen x og den fælles y-værdi.',
     'HF-MAT-C-05-12':'Brug Solve(ligning, x). Med x² = n² har ligningen både -n og n som løsninger. Kontrollér altid ved indsættelse i originalen.',
-    'HF-MAT-C-05-13':'Lad x betegne antal timer eller prisen på én billet. Et fast gebyr lægges kun til én gang. Løs ligningen, og fortolk svaret med enhed.'
+    'HF-MAT-C-05-13':'Lad x betegne antal timer eller prisen på én billet. Et fast gebyr lægges kun til én gang. Løs ligningen, og fortolk svaret med enhed.',
+    'HF-MAT-C-06-01':'Rektanglets areal A=b×h; skeln mellem variable, formel, længdeenhed og kvadratenhed. Varier bredde og højde.',
+    'HF-MAT-C-06-02':'Trekantens areal A=(g×h)/2; brug den vinkelrette højde og husk halvdelen. Varier grundlinje og højde.'
   };
   const example=type=>{
     if(lesson.id==='HF-MAT-C-05-01'&&type==='linearParts') return {a:1,b:3,root:4,target:'left'};
@@ -569,6 +579,7 @@ function instruction(lesson) {
     if(lesson.id==='HF-MAT-C-05-11'&&type.startsWith('linear')) return {a:2,b:1,d:1,root:3,...(type==='linearBalance'?{probe:0}:{}),...(type==='linearClaim'?{claim:3}:{})};
     if(lesson.id==='HF-MAT-C-05-12'&&type.startsWith('linear')) return {form:'linear',a:3,b:7,root:5,...(type==='linearClaim'?{claim:5}:{})};
     if(lesson.id==='HF-MAT-C-05-13'&&type.startsWith('linear')) return {context:'rental',a:25,b:40,root:4,...(type==='linearClaim'?{claim:4}:{})};
+    if(lesson.id.startsWith('HF-MAT-C-06-')&&type.startsWith('linear')) {const rectangle=lesson.id.endsWith('01'),width=rectangle?4:8,height=rectangle?3:5;return {shape:rectangle?'rectangle':'triangle',width,height,...(type==='linearBalance'?{target:'formula'}:{}),...(type==='linearClaim'?{claim:rectangle?12:20}:{})};}
     if(['HF-MAT-C-05-04','HF-MAT-C-05-05','HF-MAT-C-05-06'].includes(lesson.id)&&type.startsWith('linear')) {
       const base=lesson.id==='HF-MAT-C-05-04'?{a:1,b:3,root:4}:lesson.id==='HF-MAT-C-05-05'?{a:3,b:0,root:6,form:'quotient'}:{a:3,b:2,root:4};
       return {...base,...(type==='linearBalance'?{operation:lesson.id==='HF-MAT-C-05-05'?'multiply':'subtract',amount:lesson.id==='HF-MAT-C-05-05'?3:base.b}:{}) ,...(type==='linearClaim'?{claim:base.root}:{})};
@@ -632,6 +643,7 @@ function plannedItems(lesson,raw,variants) {
     if(lesson.id==='HF-MAT-C-05-10'&&(items[8].answer!=='Ja'||items[9].answer!=='Nej')) fail('Forståelsesdelen skal kontrollere både et rigtigt og et forkert forslag');
     if(lesson.id==='HF-MAT-C-05-12'&&(new Set(items.slice(0,8).map(item=>item.values.form)).size!==2||items[8].answer!=='Ja'||items[9].answer!=='Nej')) fail('CAS-delen skal have begge ligningsformer og både rigtig og forkert kontrol');
     if(lesson.id==='HF-MAT-C-05-13'&&(new Set(items.slice(0,8).map(item=>item.values.context)).size!==2||items[8].answer!=='Ja'||items[9].answer!=='Nej')) fail('Tekstligningerne skal have begge sammenhænge og både rigtig og forkert kontrol');
+    if(lesson.id.startsWith('HF-MAT-C-06-')&&(items[8].answer!=='Ja'||items[9].answer!=='Nej'||new Set(items.slice(0,8).filter(item=>item.objective==='linearBalance').map(item=>item.values.target)).size!==3)) fail('Arealplanen skal arbejde med bogstaver, formel, enhed samt rigtig og forkert kontrol');
     if(lesson.id==='HF-MAT-C-05-05'&&new Set(items.slice(0,8).map(item=>item.values.form)).size<2) fail('Brug både multiplikation og division i ligningsopgaverne');
   }
   if (new Set(items.map(item=>`${item.objective}:${JSON.stringify(item.values)}`)).size!==12) fail('Qwen gentog en opgave');
@@ -743,7 +755,7 @@ async function ensureReasoning(lesson) {
   try { await task; } finally { pending.delete(key); }
 }
 async function generatePlanned(lesson,variants) {
-  if(['HF-MAT-C-05-06','HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-09','HF-MAT-C-05-10','HF-MAT-C-05-11','HF-MAT-C-05-12','HF-MAT-C-05-13'].includes(lesson.id)) return generateSmallBatches(lesson,variants);
+  if(['HF-MAT-C-05-06','HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-09','HF-MAT-C-05-10','HF-MAT-C-05-11','HF-MAT-C-05-12','HF-MAT-C-05-13','HF-MAT-C-06-01','HF-MAT-C-06-02'].includes(lesson.id)) return generateSmallBatches(lesson,variants);
   const prompt=instruction(lesson);
   let issue;
   for(let attempt=0;attempt<2;attempt++) {
@@ -761,9 +773,9 @@ async function generatePlanned(lesson,variants) {
 }
 const twoStepSequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
 const checkSequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearClaim','linearClaim'];
-const equationKey=values=>values.form==='sum'||values.form==='constants'?`${values.form}:${values.p}:${values.q}:${values.k??''}:${values.root}`:['standard','both','parentheses','linear','square'].includes(values.form)?`${values.form}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`:`${values.context??''}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`;
+const equationKey=values=>values.shape?`${values.shape}:${values.width}:${values.height}`:values.form==='sum'||values.form==='constants'?`${values.form}:${values.p}:${values.q}:${values.k??''}:${values.root}`:['standard','both','parentheses','linear','square'].includes(values.form)?`${values.form}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`:`${values.context??''}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`;
 async function generateSmallBatches(lesson,variants,requestBatch=request) {
-  if(!['HF-MAT-C-05-06','HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-09','HF-MAT-C-05-10','HF-MAT-C-05-11','HF-MAT-C-05-12','HF-MAT-C-05-13'].includes(lesson.id)) fail('Small-batch generation is not configured for this lesson');
+  if(!['HF-MAT-C-05-06','HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-09','HF-MAT-C-05-10','HF-MAT-C-05-11','HF-MAT-C-05-12','HF-MAT-C-05-13','HF-MAT-C-06-01','HF-MAT-C-06-02'].includes(lesson.id)) fail('Small-batch generation is not configured for this lesson');
   const plan=[],tasks=[],seen=new Set(),adjustedSlots=new Set(),adjustedTypes=new Set(),derivedSlots=new Set();
   for(const start of ['HF-MAT-C-05-07','HF-MAT-C-05-11'].includes(lesson.id)?[0,4,10]:[0,4,8]) {
     if(start===10) for(const [slot,sourceSlot,mode] of [[8,2,'identity'],[9,5,'contradiction']]) {
@@ -778,7 +790,8 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
     if(lesson.id==='HF-MAT-C-05-11') valuesContract='a=1..3, d=0..2, a>d, b=-4..4, root=-5..5. Appen beregner g(x)=dx+e, hvor e=(a-d)*root+b. Ved linearBalance: probe=-2..2. Ved linearClaim: claim=-6..6. Lav kun grafer med præcis ét skæringspunkt; appen skaber selv parallelle og sammenfaldende linjer. Eksempel values: {\"a\":2,\"b\":1,\"d\":1,\"root\":3,\"probe\":0}. Variér hældning, skæring og fortegn.';
     if(lesson.id==='HF-MAT-C-05-12') valuesContract='CAS-opgaver. Brug form=linear med a=2..6, b=-9..9, root=-6..9 ELLER form=square med a=1,b=0,root=2..9. For linearClaim: claim=-9..12, både sand og falsk. Den kvadratiske form x²=root² har TO løsninger. Appen beregner ligning, CAS-kommando, facit og kontrol. Brug begge former og varier tallene. Eksempel values: {"form":"linear","a":3,"b":7,"root":5,"claim":5}. Ingen andre felter.';
     if(lesson.id==='HF-MAT-C-05-13') valuesContract='Tekstligninger. context=rental: a er pris pr. time, et multiplum af 5 fra 10..40; b er fast oprettelse, multiplum af 5 fra 10..80; root er antal timer 1..9. context=tickets: a er antal billetter 2..6; b er et samlet gebyr, multiplum af 5 fra 5..50; root er billetprisen 25..125 i trin på 5. Appen beregner total, spørgsmål, korrekt ligning og facit. Ved linearClaim: claim er en foreslået værdi, både sand og falsk. Brug begge kontekster. Eksempel values: {"context":"tickets","a":4,"b":20,"root":60,"claim":60}. Ingen andre felter.';
-    const prompt=`Du er dansk matematikunderviser. Læringsmål: ${lesson.objectives}. Manuskript: ${lesson.manuscript.slice(0,1100)}. Lav præcis ${required.length===2?'TO':'FIRE'} forskellige opgaver til position ${start+1}-${start+required.length}. Returnér KUN JSON som {"tasks":[{"type":"linearBalance","title":"kort dansk titel","focus":"konkret matematisk delfærdighed","values":{}}]}. Type-rækkefølgen er PRÆCIS ${JSON.stringify(required)}. Hver opgave har kun type,title,focus,values. Alle værdier: ${valuesContract} Ved linearClaim er claim en foreslået løsning, som kan være rigtig eller forkert. Første otte opgaver skal have forskellige ${lesson.id==='HF-MAT-C-05-09'?'(form,p,q,k,root)':lesson.id==='HF-MAT-C-05-10'?'(form,a,b,d,inside,root)':`(a,${lesson.id==='HF-MAT-C-05-08'?'inside':'b'},${['HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-11'].includes(lesson.id)?'d,':''}root)`}. Tidligere brugte kombinationer: ${JSON.stringify([...seen])}. Giv ${required.length} forskellige konkrete focus, 5-90 tegn. Ingen facit, SVG eller løsninger; appen beregner dem.`;
+    if(lesson.id.startsWith('HF-MAT-C-06-')) valuesContract=lesson.id.endsWith('01')?'Rektangel: shape=rectangle, width=2..12 meter, height=2..9 meter. Ved linearBalance: target=meaning, formula eller unit. Ved linearClaim: claim=1..160 som foreslået areal. Appen udregner arealet. Eksempel values: {"shape":"rectangle","width":4,"height":3,"target":"meaning","claim":12}. Variér målene.':'Trekant: shape=triangle, width er grundlinje i cm og et lige heltal 4..16, height=2..10 cm. Ved linearBalance: target=meaning, formula eller unit. Ved linearClaim: claim=1..160 som foreslået areal. Appen udregner halvdelen af grundlinje gange højde. Eksempel values: {"shape":"triangle","width":8,"height":5,"target":"meaning","claim":20}. Variér målene.';
+    const prompt=`Du er dansk matematikunderviser. Læringsmål: ${lesson.objectives}. Manuskript: ${lesson.manuscript.slice(0,1100)}. Lav præcis ${required.length===2?'TO':'FIRE'} forskellige opgaver til position ${start+1}-${start+required.length}. Returnér KUN JSON som {"tasks":[{"type":"linearBalance","title":"kort dansk titel","focus":"konkret matematisk delfærdighed","values":{}}]}. Type-rækkefølgen er PRÆCIS ${JSON.stringify(required)}. Hver opgave har kun type,title,focus,values. Alle værdier: ${valuesContract} Ved linearClaim er claim et foreslået svar, som kan være rigtigt eller forkert. Første otte opgaver skal have forskellige ${lesson.id.startsWith('HF-MAT-C-06-')?'(shape,width,height)':lesson.id==='HF-MAT-C-05-09'?'(form,p,q,k,root)':lesson.id==='HF-MAT-C-05-10'?'(form,a,b,d,inside,root)':`(a,${lesson.id==='HF-MAT-C-05-08'?'inside':'b'},${['HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-11'].includes(lesson.id)?'d,':''}root)`}. Tidligere brugte kombinationer: ${JSON.stringify([...seen])}. Giv ${required.length} forskellige konkrete focus, 5-90 tegn. Ingen facit, SVG eller løsninger; appen beregner dem.`;
     let issue,accepted=false;
     for(let attempt=0;attempt<2;attempt++) {
       let raw;
@@ -824,6 +837,14 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
             const correct=slot===8?true:slot===9?false:Number.isInteger(supplied.claim)?supplied.claim===root:false;
             task={...task,values:{context,a,b,root,...(task.type==='linearClaim'?{claim:correct?root:root+(context==='rental'?(root===9?-1:1):(root===125?-5:5))}:{})}};
           }
+          if(lesson.id.startsWith('HF-MAT-C-06-')) {
+            const supplied=task.values||{},rectangle=lesson.id.endsWith('01'),shape=rectangle?'rectangle':'triangle';
+            const width=Number.isInteger(supplied.width)&&supplied.width>=(rectangle?2:4)&&supplied.width<=(rectangle?12:16)&&(rectangle||supplied.width%2===0)?supplied.width:rectangle?2+slot%11:4+2*(slot%7);
+            const height=Number.isInteger(supplied.height)&&supplied.height>=2&&supplied.height<=(rectangle?9:10)?supplied.height:2+(slot*2)%(rectangle?8:9);
+            const area=rectangle?width*height:width*height/2;
+            const correct=slot===8?true:slot===9?false:Number.isInteger(supplied.claim)?supplied.claim===area:false;
+            task={...task,values:{shape,width,height,...(task.type==='linearBalance'?{target:slot===0?'meaning':slot===3?'unit':'formula'}:{}),...(task.type==='linearClaim'?{claim:correct?area:area===160?area-1:area+1}:{})}};
+          }
           let item;
           try {item=compose(lesson.id,task,slot,variants[slot]);}
           catch(error) {fail(`Opgave ${slot+1}: ${error.message}; data ${JSON.stringify(task.values).slice(0,150)}`);}
@@ -832,8 +853,9 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
             let repair;
             for(const shift of [1,-1,2,-2,3,-3]) {
               const step=lesson.id==='HF-MAT-C-05-13'&&task.values.context==='tickets'?shift*5:shift;
-              const values={...task.values,root:task.values.root+step};
-              if(task.type==='linearClaim') values.claim+=step;
+              const area=lesson.id.startsWith('HF-MAT-C-06-'),rectangle=task.values.shape==='rectangle';
+              const values=area?{...task.values,width:rectangle?2+(task.values.width-2+shift+22)%11:4+2*((task.values.width/2-2+shift+14)%7)}:{...task.values,root:task.values.root+step};
+              if(task.type==='linearClaim') values.claim=area?(item.answer==='Ja'?(rectangle?values.width:values.width/2)*values.height:(rectangle?values.width:values.width/2)*values.height+1):values.claim+step;
               const candidate={...task,title:'Løs ligningen',values};
               try {
                 const checked=compose(lesson.id,candidate,slot,variants[slot]);
@@ -848,8 +870,9 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
             let repair;
             for(const shift of [1,-1,2,-2,3,-3,4,-4]) {
               const step=lesson.id==='HF-MAT-C-05-13'&&task.values.context==='tickets'?shift*5:shift;
-              const values={...task.values,root:task.values.root+step};
-              if(task.type==='linearClaim') values.claim+=step;
+              const area=lesson.id.startsWith('HF-MAT-C-06-'),rectangle=task.values.shape==='rectangle';
+              const values=area?{...task.values,width:rectangle?2+(task.values.width-2+shift+22)%11:4+2*((task.values.width/2-2+shift+14)%7)}:{...task.values,root:task.values.root+step};
+              if(task.type==='linearClaim') values.claim=area?(item.answer==='Ja'?(rectangle?values.width:values.width/2)*values.height:(rectangle?values.width:values.width/2)*values.height+1):values.claim+step;
               const candidate={...task,title:'Løs ligningen',values};
               try {
                 const checked=compose(lesson.id,candidate,slot,variants[slot]);
@@ -927,6 +950,7 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
           if(currentMode&&seed.values.mode!==currentMode) continue;
           if(lesson.id==='HF-MAT-C-05-12'&&seed.values.form!==current.values.baseValues?.form) continue;
           if(lesson.id==='HF-MAT-C-05-13'&&seed.values.context!==current.values.baseValues?.context) continue;
+          if(lesson.id.startsWith('HF-MAT-C-06-')&&seed.values.shape!==current.values.baseValues?.shape) continue;
           try {
             const proposed=reasoningFrom(seed,slot,variant);
             if (!used.has(JSON.stringify(proposed.values))) { await storage.addExercise(proposed);return; }
@@ -975,6 +999,7 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
     const sameLinearSkill=proposed=>!wanted.startsWith('linear')||
       proposed.values.form===skillValues?.form&&
       (lesson.id!=='HF-MAT-C-05-13'||proposed.values.context===skillValues?.context)&&
+      (!lesson.id.startsWith('HF-MAT-C-06-')||proposed.values.shape===skillValues?.shape&&(wanted!=='linearBalance'||proposed.values.target===skillValues?.target))&&
       (lesson.id!=='HF-MAT-C-05-08'||(proposed.values.d===0)===(skillValues?.d===0))&&
       (wanted!=='linearClaim'||proposed.values.mode===skillValues?.mode)&&
       (wanted!=='linearParts'||proposed.values.target===skillValues?.target)&&
@@ -1167,6 +1192,20 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
           const proposed=compose(lesson.id,{type:wanted,title:first.title,values},slot,variant);
           if(sameLinearSkill(proposed)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {item={...proposed,source:'ai-bank-remix'};break;}
         } catch { /* Try another checked context value. */ }
+      }
+    }
+    if (!item && lesson.id.startsWith('HF-MAT-C-06-')&&wanted.startsWith('linear')) {
+      const base=skillValues||first.values,rectangle=base.shape==='rectangle';
+      for(let shift=1;shift<=60;shift++) {
+        const width=rectangle?2+(base.width-2+shift)%11:4+2*((base.width/2-2+shift)%7);
+        const height=2+(base.height-2+Math.floor(shift/10))%(rectangle?8:9);
+        const area=(rectangle?width:width/2)*height;
+        const values={...base,width,height};
+        if(wanted==='linearClaim') values.claim=linearTruth==='Ja'?area:area+1;
+        try {
+          const proposed=compose(lesson.id,{type:wanted,title:first.title,values},slot,variant);
+          if(sameLinearSkill(proposed)&&!previous.some(old=>JSON.stringify(old.values)===JSON.stringify(proposed.values))) {item={...proposed,source:'ai-bank-remix'};break;}
+        } catch { /* Try another checked rectangle or triangle. */ }
       }
     }
     if (!item && wanted.startsWith('linear')) {
