@@ -30,5 +30,8 @@ module.exports = [
   'HF-MAT-C-08-04',
   'HF-MAT-C-08-05',
   'HF-MAT-C-08-06',
-  'HF-MAT-C-08-07'
+  'HF-MAT-C-08-07',
+  'HF-MAT-C-08-08',
+  'HF-MAT-C-08-09',
+  'HF-MAT-C-08-10'
 ];
