@@ -17,11 +17,19 @@ test('interest, compounding and capital formula round only at the end',()=>{
     if(n==='05') {assert(!item.prompt.includes('1000'));assert.equal(item.visual.kind,'interestReverse');}
   }
   assert.throws(()=>interest.compose('HF-MAT-C-08-02','linearSolution',{principal:1000,rate:5,years:1}),/Ugyldig/);
+  for(const [rate,final] of [[10,'1210'],[-10,'810']]) {
+    const item=chapter.compose('HF-MAT-C-08-06',{type:'linearSolution',title:'Find renten',values:{principal:1000,rate,years:2}},1,0);
+    assert.equal(item.answer,String(rate));
+    assert(item.prompt.includes(final));
+    assert(!item.prompt.includes(`${rate} %`));
+    assert.equal(item.visual.kind,'interestRate');
+    assert(engine.grade(item,String(rate)));
+  }
 });
 
 test('Qwen batches for first five interest lessons have checked varied slots',async()=>{
   const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
-  for(const n of ['01','02','03','04','05']) {
+  for(const n of ['01','02','03','04','05','06']) {
     const id=`HF-MAT-C-08-${n}`,lesson=engine.lessonDetail(id);let call=0;
     const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),async()=>{
       const start=call++*4;

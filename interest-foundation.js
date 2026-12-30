@@ -4,6 +4,7 @@ const capitalCents=(principal,rate,years)=>{const denominator=100n**BigInt(years
 
 function compose(lessonId,type,v) {
   const index=Number(lessonId.slice(-2));
+  if(index===6) return composeRate(type,v);
   if(index<1||index>5||!valid(v.principal,500,5000)||v.principal%100||![2,5,10,15].includes(v.rate)||!valid(v.years,index===1?1:[2,4].includes(index)?2:1,index===1?1:[2,4,5].includes(index)?3:4)) throw new Error('Ugyldige renteværdier');
   const firstInterest=v.principal*v.rate,final=capitalCents(v.principal,v.rate,v.years);
   const visual=index===5?{kind:'interestReverse',final:money(final),rate:v.rate,years:v.years}:{kind:'interestTimeline',principal:v.principal,rate:v.rate,years:v.years};
@@ -41,6 +42,32 @@ function compose(lessonId,type,v) {
     prompt=index===5?`Efter ${v.years} år står der ${money(final)} kr på kontoen med ${v.rate} % årlig rente. En elev siger, at startkapitalen var ${money(v.claimCents)} kr. Passer det?`:`${statement} En elev siger, at ${index===1&&v.mode==='interest'?'renten efter første år':'kapitalen efter '+v.years+' år'} er ${money(v.claimCents)} kr. Passer det?`;
   } else throw new Error('Ugyldig renteopgave');
   if(!prompt||!answer||type==='linearBalance'&&new Set(options).size!==3) throw new Error('Ugyldig renteopgave');
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+function composeRate(type,v) {
+  if(!valid(v.principal,500,5000)||v.principal%100||![-10,-5,2,5,10,15].includes(v.rate)||!valid(v.years,2,3)) throw new Error('Ugyldige renteværdier');
+  const final=capitalCents(v.principal,v.rate,v.years),shownFinal=money(final),factor=(1+v.rate/100).toFixed(2).replace('.',',');
+  const visual={kind:'interestRate',principal:v.principal,final:shownFinal,years:v.years};
+  const statement=`En konto ændrer sig fra ${v.principal} kr til ${shownFinal} kr på ${v.years} år uden andre indbetalinger. Renten er den samme hvert år.`;
+  const solution=`K/K₀ = ${shownFinal}/${v.principal}. Den positive ${v.years===2?'kvadrat':'kubik'}rod giver faktoren ${factor} pr. år. Derfor er r = ${factor} − 1 = ${v.rate} %. Ved afrundede slutbeløb kontrolleres renten ved at indsætte den i kapitalformlen.`;
+  const hint='Divider slutkapitalen med startkapitalen, tag roden svarende til antal terminer, træk 1 fra og gang med 100.';
+  let prompt,answer,input='choice',options;
+  if(type==='linearBalance') {
+    const cases={
+      ratio:[`${statement} Hvad beregner K/K₀?`,'Den samlede fremskrivningsfaktor','Renten i kroner efter første år','Antal rentetilskrivninger'],
+      root:[`${statement} Hvilken regneoperation giver faktoren for ét år?`,v.years===2?'Tag kvadratroden af K/K₀':'Tag kubikroden af K/K₀','Divider den samlede procentændring med antal år','Træk startkapitalen fra slutkapitalen'],
+      subtract:[`${statement} Efter at have fundet faktoren pr. år, hvordan finder du renten i procent?`,'Træk 1 fra faktoren og gang med 100','Gang faktoren med antal år','Træk 100 fra slutkapitalen']
+    };
+    if(!cases[v.target]) throw new Error('Ugyldigt rentemål');
+    [prompt,answer,...options]=cases[v.target];options=[answer,...options];
+  } else if(type==='linearSolution') {
+    input='number';answer=String(v.rate);
+    prompt=`${statement} Hvad er renten pr. år i procent? Afrund til nærmeste hele procent. Skriv kun tallet.`;
+  } else if(type==='linearClaim') {
+    if(!valid(v.claimRate,-50,50)) throw new Error('Ugyldigt renteforslag');
+    answer=v.claimRate===v.rate?'Ja':'Nej';options=['Ja','Nej'];
+    prompt=`${statement} En elev siger, at renten er ${v.claimRate} % pr. år. Passer det?`;
+  } else throw new Error('Ugyldig renteopgave');
   return {prompt,answer,input,options,visual,hint,solution};
 }
 module.exports={compose,capitalCents,money};
