@@ -8,19 +8,20 @@ test('interest, compounding and capital formula round only at the end',()=>{
   assert.equal(interest.capitalCents(1000,5,1),105000);
   assert.equal(interest.capitalCents(1000,10,2),121000);
   assert.equal(interest.capitalCents(2000,5,3),231525);
-  const examples=[['01',{principal:1000,rate:5,years:1,mode:'interest'},'50'],['02',{principal:1000,rate:10,years:2},'1210'],['03',{principal:2000,rate:5,years:3},'2315,25']];
+  const examples=[['01',{principal:1000,rate:5,years:1,mode:'interest'},'50'],['02',{principal:1000,rate:10,years:2},'1210'],['03',{principal:2000,rate:5,years:3},'2315,25'],['04',{principal:1000,rate:10,years:3},'1331'],['05',{principal:1000,rate:10,years:2},'1000']];
   for(const [n,values,answer] of examples) {
     const item=chapter.compose(`HF-MAT-C-08-${n}`,{type:'linearSolution',title:'Beregn renter',values},1,0);
     assert.equal(item.answer,answer);
     assert(engine.grade(item,answer));
     assert(!engine.grade(item,'0'));
+    if(n==='05') {assert(!item.prompt.includes('1000'));assert.equal(item.visual.kind,'interestReverse');}
   }
   assert.throws(()=>interest.compose('HF-MAT-C-08-02','linearSolution',{principal:1000,rate:5,years:1}),/Ugyldig/);
 });
 
-test('Qwen batches for first three interest lessons have checked varied slots',async()=>{
+test('Qwen batches for first five interest lessons have checked varied slots',async()=>{
   const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
-  for(const n of ['01','02','03']) {
+  for(const n of ['01','02','03','04','05']) {
     const id=`HF-MAT-C-08-${n}`,lesson=engine.lessonDetail(id);let call=0;
     const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),async()=>{
       const start=call++*4;
