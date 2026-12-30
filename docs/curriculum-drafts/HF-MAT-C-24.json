@@ -1,0 +1,112 @@
+{
+  "chapterId": "HF-MAT-C-24",
+  "chapterTitle": "Supplerende stof",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-24-01",
+      "skill": "Beregning af rådighedsbeløb og lineær model for budgetændringer",
+      "activities": [
+        "Indtast det samlede beløb tilbage efter træk fra faste udgifter (5.700 kr) fra indtægten (12.000 kr).",
+        "Vælg den korrekte restgæld, hvis huslejen stiger med 10% mens andre poster er uændrede.",
+        "Beskriv i tekst hvordan en variabel udgift på mad påvirker grafen for rådighedsbeløbet over tid."
+      ],
+      "input": "number|choice|text",
+      "check": "deterministic|rubric-review",
+      "visual": "none",
+      "misconception": "Forveksling af procentvis ændring med absolutte kroner eller manglende omregning af variable til faste udgifter"
+    },
+    {
+      "id": "HF-MAT-C-24-02",
+      "skill": "Forskellen mellem renter, afdrag og ydelse i et simpelt lån",
+      "activities": [
+        "Beregn afdraget når ydelsen er 1.100 kr og renten er 100 kr.",
+        "Indtast restgælden efter første måned ved startgæld 10.000 kr og afdrag 1.000 kr.",
+        "Vælg hvilken del af ydelsen der reducerer hovedstolen direkte."
+      ],
+      "input": "number|choice",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Troen på at hele ydelsen går til afdrag, eller at restgælden kun falder med rentebeløbet"
+    },
+    {
+      "id": "HF-MAT-C-24-03",
+      "skill": "Udvikling i annuitetsopsparing med renters-rente",
+      "activities": [
+        "Beregn saldoen ved slutningen af år 2 efter indbetaling af 1.000 kr til år 1 og 2 med 5% rente.",
+        "Indtast rentebeløbet tjent på den første indbetaling i løbet af andet år.",
+        "Sammenlign totalværdien af tre årlige indbetalinger på 1.000 kr med én engangsindbetaling på 3.000 kr ved samme rente."
+      ],
+      "input": "number|expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at tidligere indbetalinger får rente i de efterfølgende perioder (renters-rente)"
+    },
+    {
+      "id": "HF-MAT-C-24-04",
+      "skill": "Fortolkning af amortisationstabel og beregning af fast ydelse",
+      "activities": [
+        "Indtast nævneren i annuitetsformlen for G=10.000, r=0,05, n=3 før division.",
+        "Vælg den korrekte rækkefølge af aftagende rente og stigende afdrag i tabellen.",
+        "Beregn restgælden efter termin 1 hvis ydelsen er kendt som ca. 3.672 kr."
+      ],
+      "input": "number|choice",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Forveksling af lineært afdrag med annuitetsafdrag, hvor afdraget ikke er konstant"
+    },
+    {
+      "id": "HF-MAT-C-24-05",
+      "skill": "Algebraisk løsning af ligning for det gyldne snit",
+      "activities": [
+        "Løs andengradsligningen x^2 - x - 1 = 0 for den positive rod.",
+        "Indtast forholdet a/b når b=1 og a er det gyldne snit.",
+        "Tegn eller beskriv geometrisk hvordan et linjestykke skal deles for at opfylde betingelsen."
+      ],
+      "input": "number|expression|text",
+      "check": "deterministic|rubric-review",
+      "visual": "geometry",
+      "misconception": "At tro at det gyldne snit er forholdet 1:1 eller at forveksle den lange/korte del i brøken"
+    },
+    {
+      "id": "HF-MAT-C-24-06",
+      "skill": "Valg af statistiske deskriptorer og identifikation af outliers",
+      "activities": [
+        "Beregn medianen af rejsetiderne: 10, 12, 15, 15, 18, 20, 25, 45.",
+        "Vælg hvilket gennemsnit (middel eller median) der er mest repræsentativt pga. outlieren 45.",
+        "Diskuter i tekst hvorfor standardafvigelsen kan være misvisende ved denne datamængde."
+      ],
+      "input": "number|choice|text",
+      "check": "deterministic|rubric-review",
+      "visual": "data-chart",
+      "misconception": "At bruge middelværdi som centralt mål uden at overveje skævhed eller outliers"
+    },
+    {
+      "id": "HF-MAT-C-24-07",
+      "skill": "Sammenligning af lineære og eksponentielle vækstmodeller",
+      "activities": [
+        "Indtast befolkningstallet efter 5 år for den eksponentielle model g(x)=10000*1,02^x.",
+        "Find skæringspunktet (tilnærmelsesvis) hvor den eksponentielle model overstiger den lineære.",
+        "Vælg hvilken model der bedst beskriver langsigtede begrænsninger som ressourcelofter."
+      ],
+      "input": "number|choice",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At antage at eksponentiel vækst fortsætter uendeligt uden mætningseffekter"
+    },
+    {
+      "id": "HF-MAT-C-24-08",
+      "skill": "Anvendelse af eksponentiel model til bakterievækst",
+      "activities": [
+        "Beregn antallet af bakterier efter 9 timer ved f(x)=200*2^(x/3).",
+        "Indtast eksponentens værdi når tiden x er 6 timer.",
+        "Beskriv i tekst hvad parameteren '3' i nævneren af eksponenten betyder fysisk."
+      ],
+      "input": "number|expression|text",
+      "check": "deterministic|rubric-review",
+      "visual": "function-graph",
+      "misconception": "At gange med 2 for hver time i stedet for for hver tredje time (forkert fremskrivningsfaktor)"
+    }
+  ]
+}

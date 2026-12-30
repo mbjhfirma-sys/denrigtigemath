@@ -1,0 +1,177 @@
+{
+  "chapterId": "HF-MAT-C-13",
+  "chapterTitle": "Regression og matematisk modellering",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-13-01",
+      "skill": "Opstilling af lineær forskrift ud fra kontekstuelle variable og parametre",
+      "activities": [
+        "Identificer startpris (konstantled) og timepris (hældningskoefficient) i en lejeaftale.",
+        "Skriv den matematiske sammenhæng som f(x) = ax + b ved at definere x som tid og f(x) som pris.",
+        "Beregn prisen for et specifikt antal timer ved indsættelse af x-værdien i modellen."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Forveksling af konstantled og hældningskoefficient, således at startprisen ganges med tiden."
+    },
+    {
+      "id": "HF-MAT-C-13-02",
+      "skill": "Aflæsning af koordinater fra tabel og plotting i koordinatsystem",
+      "activities": [
+        "Udtræk parvise værdier (dag, antal) fra en given datatabel.",
+        "Placér punkterne korrekt i et koordinatsystem med navngivne akser.",
+        "Beskriv visuelt om punkterne ligger på en ret linje eller viser en kurvet udvikling."
+      ],
+      "input": "graph",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "Bytning af x- og y-værdier ved indtegning, således at afhængige og uafhængige variable byttes om."
+    },
+    {
+      "id": "HF-MAT-C-13-03",
+      "skill": "Beregning af residualer for en given lineær model ud fra datapunkter",
+      "activities": [
+        "Indsæt koordinaterne (0, 11), (1, 13) og (2, 21) i et koordinatsystem.",
+        "Tegn eller indtast ligningen for linjen gennem punkterne (0, 11) og (2, 21).",
+        "Beregn den teoretiske y-værdi ved x=1 for denne linje og sammenlign med den observerede værdi."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At antage at regressionslinjen altid skal gå gennem alle målepunkter eller at den kun baseres på de to yderpunkter uden hensyn til mellempunktets afvigelse."
+    },
+    {
+      "id": "HF-MAT-C-13-04",
+      "skill": "Indsætning af data i digitalt værktøj til lineær regression",
+      "activities": [
+        "Indtast to lister med korresponderende x- og y-værdier uden at forskyde rækkefølgen.",
+        "Kør funktionen for lineær regression for at finde parametrene a og b.",
+        "Tegn regressionslinjen ovenpå datapunkterne i grafvinduet."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "Forskydning af data i listen, således at observationer ikke længere hører sammen med deres tidsenhed."
+    },
+    {
+      "id": "HF-MAT-C-13-05",
+      "skill": "Bestemmelse af fremskrivningsfaktor gennem kvotientberegning",
+      "activities": [
+        "Divider efterfølgende målepunkter for at undersøge forholdet mellem dem.",
+        "Estimer en gennemsnitlig fremskrivningsfaktor baseret på de beregnede kvotienter.",
+        "Opskriv eksponentiel model f(x) = b * a^x med fundne parametre."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "At trække tallene fra hinanden i stedet for at dividere dem, hvilket fører til en lineær tolkning af eksponentielle data."
+    },
+    {
+      "id": "HF-MAT-C-13-06",
+      "skill": "Sammenligning af absolutte og relative ændringer for modelvalg",
+      "activities": [
+        "Beregn differensen mellem naboværdier for at teste konstant absolut ændring.",
+        "Beregn kvotienten mellem naboværdier for at teste konstant relativ ændring.",
+        "Vælg modeltype (lineær eller eksponentiel) baseret på hvilken test der giver mest stabile resultater."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "Valg af eksponentiel model når data har konstante absolutte stigninger, eller lineær model ved konstante procentvise stigninger."
+    },
+    {
+      "id": "HF-MAT-C-13-07",
+      "skill": "Beregning af modelværdi ved indsættelse af x-værdi",
+      "activities": [
+        "Identificer den observerede værdi fra tabellen for et bestemt tidspunkt.",
+        "Indsæt det samme tidspunkt i modellens forskrift for at beregne y_model.",
+        "Sammenlign de to tal for at fastslå om modellen over- eller underskatter virkeligheden."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Brug af den observerede y-værdi som input til modellen i stedet for x-værdien."
+    },
+    {
+      "id": "HF-MAT-C-13-08",
+      "skill": "Beregning af absolut afvigelse med fortegn",
+      "activities": [
+        "Find modelværdien for et specifikt datapunkt.",
+        "Træk modelværdien fra den observerede værdi ifølge formelen Delta y = y_obs - y_model.",
+        "Fortolk fortegnet: positiv betyder observationen er højere end modellen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At tage absolut værdi af afvigelsen, hvorved informationen om over- eller underskudtables."
+    },
+    {
+      "id": "HF-MAT-C-13-09",
+      "skill": "Omregning af absolut afvigelse til relativ afvigelse i procent",
+      "activities": [
+        "Beregn den absolutte afvigelse mellem observation og model.",
+        "Divider afvigelsen med modelværdien for at få den relative brøkdel.",
+        "Gang resultatet med 100 for at angive afvigelsen i procent."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Division med den observerede værdi i stedet for modelværdien som nævner."
+    },
+    {
+      "id": "HF-MAT-C-13-10",
+      "skill": "Visuel vurdering af residualmønstre i punktplot",
+      "activities": [
+        "Plot afvigelserne (residualerne) mod x-værdien i et nyt koordinatsystem.",
+        "Undersøg om punkterne er tilfældigt fordelt omkring nul eller danner et mønster.",
+        "Konkluder om modellen er egnet baseret på tilstedeværelsen af systematiske fejl."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "Antagelse af at en model er god blot fordi R-kvadratet er højt, uden at se på residualernes fordeling."
+    },
+    {
+      "id": "HF-MAT-C-13-11",
+      "skill": "Skelne mellem interpolation og ekstrapolation",
+      "activities": [
+        "Identificer intervallet for de observerede x-værdier i datasættet.",
+        "Klassificer en given beregning som interpolation hvis x er inden for intervallet, ellers ekstrapolation.",
+        "Diskuter usikkerheden forbundet med ekstrapolering langt ud over dataområdet."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "Behandling af ekstrapolerede værdier som lige så sikre som interpolerede værdier."
+    },
+    {
+      "id": "HF-MAT-C-13-12",
+      "skill": "Løsning af eksponentielle ligninger for fremtidige tidspunkter",
+      "activities": [
+        "Opskriv ligningen f(x) = målgrænse med den eksponentielle model.",
+        "Isoler potensen a^x ved division med begyndelsesværdien.",
+        "Anvend logaritmer eller numerisk løsning for at bestemme x (tiden)."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "Fejl i isoleringen af x, hvor man dividerer med logaritmen i stedet for at anvende logaritmen på begge sider."
+    },
+    {
+      "id": "HF-MAT-C-13-13",
+      "skill": "Kritisk vurdering af modellens gyldighedsområde",
+      "activities": [
+        "Identificer antagelserne bag modellen (f.eks. ubegrænset ressourcer).",
+        "Angiv et realistisk tidsinterval hvor modellen kan forventes at holde.",
+        "Forklar hvorfor modellen fejler ved lange horisonter (f.eks. mætningspunkter)."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "context-svg",
+      "misconception": "Troen på at en matematisk model er sandhed for evigt, uanset ændringer i de underliggende betingelser."
+    }
+  ]
+}

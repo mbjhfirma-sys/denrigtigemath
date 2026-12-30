@@ -1,0 +1,99 @@
+{
+  "chapterId": "HF-MAT-C-04",
+  "chapterTitle": "Algebra og bogstavregning",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-04-01",
+      "skill": "Identificere variable, konstanter og ubekendte i kontekstuelle udtryk",
+      "activities": [
+        "Beskriv prisen for x ture med en buspris på 12 kr/tur som et algebraisk udtryk.",
+        "Indsæt værdien x=5 i udtrykket fra opgave 1 og beregn den samlede pris.",
+        "Skel mellem hvilke tal der er konstanter og hvilke der er variable i sætningen: 'Prisen er 12 kroner per tur'."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At opfatte bogstavet x som et specifikt ukendt tal frem for en variabel størrelse, eller at forveksle koefficienten (konstanten) med variablen."
+    },
+    {
+      "id": "HF-MAT-C-04-02",
+      "skill": "Analysering af algebraiske udtryk: led, faktorer, koefficienter og konstanter",
+      "activities": [
+        "Identificér antallet af led i udtrykket 3x + 5.",
+        "Angiv koefficienten til leddet med variablen i udtrykket 7y - 2.",
+        "Forklar kort forskellen på en faktor og en koefficient ved hjælp af leddet 4a."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At tro at 3x betyder 3+x, eller at forveksle konstantleddet med koefficienten."
+    },
+    {
+      "id": "HF-MAT-C-04-03",
+      "skill": "Reduktion af algebraiske udtryk ved sammenlægning af ens led",
+      "activities": [
+        "Reducer udtrykket 4x + 2x.",
+        "Reducer udtrykket 5a + 3b - 2a.",
+        "Beregn om 3x + 5 kan reduceres yderligere, og begrund svaret."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At lægge variable sammen med konstanter (f.eks. skrive 3x+5 = 8x) eller at glemme fortegnet ved flytning af led."
+    },
+    {
+      "id": "HF-MAT-C-04-04",
+      "skill": "Anvendelse af den distributive lov til at gange ind i parenteser",
+      "activities": [
+        "Gang 3 ind i parentesen (x + 4).",
+        "Gang 2a ind i parentesen (3b + 5).",
+        "Vis trin-for-trin hvordan 5(2x - 3) omskrives uden parenteser."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At kun gange det første led i parentesen med tallet udenfor (f.eks. skrive 3(x+4) = 3x+4)."
+    },
+    {
+      "id": "HF-MAT-C-04-05",
+      "skill": "Ophævelse af parenteser med negativt fortegn foran",
+      "activities": [
+        "Fjern parentesen i udtrykket -(x + 5).",
+        "Reducer udtrykket 4x - (2x - 3).",
+        "Bestem fortegnet for hvert led efter ophævelse af parentesen i -(3a - b)."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At ændre fortegnet på kun det første led i parentesen (f.eks. skrive -(x+5) = -x+5)."
+    },
+    {
+      "id": "HF-MAT-C-04-06",
+      "skill": "Multiplikation af to flerleddede parenteser via arealmodel",
+      "activities": [
+        "Udregn arealet af et rektangel med siderne (x+2) og (x+3) ved at gange ud.",
+        "Reducer udtrykket (x+1)(x+4).",
+        "Identificér de fire delarealer i modellen for (a+b)(c+d)."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At glemme krydsprodukterne (f.eks. skrive (x+2)(x+3) = x^2 + 6)."
+    },
+    {
+      "id": "HF-MAT-C-04-07",
+      "skill": "Værdiberegning af algebraiske udtryk ved indsættelse af negative tal",
+      "activities": [
+        "Beregn værdien af 2x + 3 når x = -4.",
+        "Beregn værdien af x^2 - 5 når x = -3.",
+        "Indsæt x = -2 i udtrykket 3x^2 + x og vis mellemregninger med fokus på fortegn."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At beregne (-3)^2 som -9 i stedet for 9, eller at ignorere regningsarternes hierarki ved indsættelse."
+    }
+  ]
+}

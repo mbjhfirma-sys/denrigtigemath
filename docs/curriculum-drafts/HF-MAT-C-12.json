@@ -1,0 +1,86 @@
+{
+  "chapterId": "HF-MAT-C-12",
+  "chapterTitle": "Logaritmer",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-12-01",
+      "skill": "Forståelse af titalslogaritmen som den omvendte operation til potensregning med grundtallet 10",
+      "activities": [
+        "Eleven matcher tre potenser (10^1, 10^2, 10^3) med deres respektive logaritmeværdier ved at trække linjer mellem eksponenten og resultatet.",
+        "Eleven indtaster det korrekte argument for log(100)=2 baseret på sammenhængen 10^x=100.",
+        "Eleven markerer på en talstråle hvilke værdier der er tilladte som argument i en titalslogaritme (kun positive tal)."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At tro at log(100) betyder 10 gange 100 eller at logaritmen kan beregnes for negative tal."
+    },
+    {
+      "id": "HF-MAT-C-12-02",
+      "skill": "Omskrivning mellem eksponentialform 10^x=c og logaritmefor x=log(c)",
+      "activities": [
+        "Eleven omskriver ligningen 10^x = 500 til logaritmefor x = log(500).",
+        "Eleven estimerer hvor x ligger på en talstråle mellem 2 og 3, da 10^2=100 og 10^3=1000.",
+        "Eleven vælger den korrekte grafiske repræsentation af sammenhængen mellem eksponent og potensværdi."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At forveksle positionen af x og c i omskrivningen, så man skriver c = log(x) i stedet for x = log(c)."
+    },
+    {
+      "id": "HF-MAT-C-12-03",
+      "skill": "Anvendelse af reglen log(a^x) = x * log(a) til at flytte eksponenten ned som faktor",
+      "activities": [
+        "Eleven beregner log(2^3) på to måder: først ved at udregne 2^3=8 og tage log(8), derefter ved at beregne 3 * log(2).",
+        "Eleven indtaster den manglende faktor i ligningen log(5^4) = ? * log(5).",
+        "Eleven verificerer numerisk at log(10^x) altid giver x ved at teste tre forskellige værdier for x."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at eksponenten skal multipliceres med logaritmen, eller at forsøge at dividere log(a) med x."
+    },
+    {
+      "id": "HF-MAT-C-12-04",
+      "skill": "Løsning af eksponentialligninger a^x=c ved isolering af x via logaritmer",
+      "activities": [
+        "Eleven udfylder trinene i løsningen af 3^x = 20: 1) Tag log på begge sider, 2) Brug reglen til at få x*log(3)=log(20), 3) Isolér x.",
+        "Eleven indtaster den endelige brøk for x: log(20)/log(3).",
+        "Eleven tjekker om svaret ligger inden for det estimerede interval [2; 3] ved at sammenligne med 3^2 og 3^3."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At dividere c med a for at finde x, eller at tro at log(a^x) = (log(a))^x."
+    },
+    {
+      "id": "HF-MAT-C-12-05",
+      "skill": "Isolering af potensen i ligninger af typen b*a^x=c før logaritmetagning",
+      "activities": [
+        "Eleven dividerer begge sider af ligningen 8000 * 1.05^x = 10000 med 8000 for at isolere 1.05^x.",
+        "Eleven anvender logaritmereglens trin på den isolerede potens for at finde x.",
+        "Eleven fortolker resultatet som antal år og afrunder til nærmeste hele årstal."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At tage logaritmen af hele venstre side (8000*1.05^x) uden først at isolere potensen, hvilket fører til forkert brug af produktreglen."
+    },
+    {
+      "id": "HF-MAT-C-12-06",
+      "skill": "Indsættelse af værdier i en logaritmisk model f(x) = k - m*log(x) og beregning af funktionsværdi",
+      "activities": [
+        "Eleven beregner lydniveauet f(4) ved at indsætte x=4 i formlen f(x) = 98 - 20*log(x).",
+        "Eleven løser ligningen 78 = 98 - 20*log(x) for at finde afstanden x hvor lyden er 78 dB.",
+        "Eleven sammenligner lydniveauet ved x=10 og x=100 for at konstatere ændringen i decibel."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "At beregne log(afstand) som log(afstand_i_meter) men glemme at gangen med 20 og subtraktionen fra 98 skal udføres i korrekt rækkefølge."
+    }
+  ]
+}

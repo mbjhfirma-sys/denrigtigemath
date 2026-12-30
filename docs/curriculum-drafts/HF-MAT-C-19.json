@@ -1,0 +1,281 @@
+{
+  "chapterId": "HF-MAT-C-19",
+  "chapterTitle": "Ugrupperet statistik",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-19-01",
+      "skill": "Identificere og sortere observationer i et datasæt for at bestemme mindste- og største værdi.",
+      "activities": [
+        "Sortér tallene 12, 18, 10, 25, 15, 18, 20, 10, 14 og 18 fra mindst til størst.",
+        "Angiv den mindste observation (min) i det sorterede datasæt.",
+        "Angiv den største observation (max) i det sorterede datasæt."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At blande sammen antallet af observationer med selve observationsværdien ved identifikation af min/max."
+    },
+    {
+      "id": "HF-MAT-C-19-02",
+      "skill": "Skelne mellem ugrupperede data og grupperede intervaller samt identificere gentagne observationer.",
+      "activities": [
+        "Givet tallene 3, 1, 4, 2, 3, 0, 2, 5: Sortér dem stigende.",
+        "Hvor mange observationer har værdien '2'?",
+        "Hvor mange observationer har værdien '3'?"
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At tælle gentagne værdier som én enkelt observation frem for flere separate observationer."
+    },
+    {
+      "id": "HF-MAT-C-19-03",
+      "skill": "Beregne hyppigheden for specifikke observationsværdier i et datasæt.",
+      "activities": [
+        "Givet kæledyrsdata: 1, 2, 0, 1, 3, 2, 1, 0, 2, 1. Find hyppigheden af værdien '0'.",
+        "Find hyppigheden af værdien '1'.",
+        "Find hyppigheden af værdien '2'."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At tro at hyppigheden er nul, hvis observationsværdien er nul, eller at forveksle hyppighed med frekvens."
+    },
+    {
+      "id": "HF-MAT-C-19-04",
+      "skill": "Omregne hyppigheder til frekvenser (andel/procent).",
+      "activities": [
+        "I en gruppe på 20 elever har 5 cyklet 0 dage. Beregn frekvensen som decimaltal.",
+        "8 elever har cyklet 3 dage. Beregn frekvensen som procent.",
+        "7 elever har cyklet 5 dage. Beregn frekvensen som decimaltal."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At dividere det samlede antal observationer med hyppigheden i stedet for omvendt."
+    },
+    {
+      "id": "HF-MAT-C-19-05",
+      "skill": "Bestemme kumuleret frekvens for en given observationsværdi.",
+      "activities": [
+        "Frekvenserne for 0, 1, 2 og 3 film er henholdsvis 10%, 30%, 40% og 20%. Hvad er den kumulerede frekvens for 'højst 1 film'?",
+        "Hvad er den kumulerede frekvens for 'højst 2 film'?",
+        "Hvad er den kumulerede frekvens for 'højst 3 film'?"
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at lægge de foregående frekvenser sammen eller kun at se på den aktuelle frekvens."
+    },
+    {
+      "id": "HF-MAT-C-19-06",
+      "skill": "Aflæse hyppigheder direkte fra et søjlediagram.",
+      "activities": [
+        "I et diagram over cykler i husstande: Aflæs hyppigheden for '0 cykler' (søjlen når op til 4).",
+        "Aflæs hyppigheden for '1 cykel' (søjlen når op til 8).",
+        "Aflæs hyppigheden for '2 cykler' (søjlen når op til 6)."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "At aflæse højden på aksen forkert ved ikke at følge linjen vandret til y-aksen."
+    },
+    {
+      "id": "HF-MAT-C-19-07",
+      "skill": "Beregne middelværdien (gennemsnittet) af et datasæt.",
+      "activities": [
+        "Beregn summen af kuglerne i beholderne med indhold: 2, 4, 6, 8, 10.",
+        "Divider summen med antallet af beholdere (5) for at finde middelværdien.",
+        "Indtast resultatet."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At dividere med antallet af *forskellige* værdier i stedet for det totale antal observationer."
+    },
+    {
+      "id": "HF-MAT-C-19-08",
+      "skill": "Beregne middelværdien ud fra en hyppighedstabel.",
+      "activities": [
+        "Givet tabellen: Værdi 0 (hyppighed 1), Værdi 1 (hyppighed 3), Værdi 2 (hyppighed 4), Værdi 3 (hyppighed 2). Beregn summen af produkterne (værdi * hyppighed).",
+        "Beregn det samlede antal observationer.",
+        "Beregn middelværdien ved at dividere produktsummen med totalantallet."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At summere hyppighederne uden at gange dem med deres respektive observationsværdier først."
+    },
+    {
+      "id": "HF-MAT-C-19-09",
+      "skill": "Finde medianen i datasæt med lige og ulige antal observationer.",
+      "activities": [
+        "Sortér tallene 9, 3, 11, 1, 7. Hvad er medianen?",
+        "Sortér tallene 12, 2, 8, 4, 6, 10. Hvad er gennemsnittet af de to midterste tal?",
+        "Indtast medianen for det andet sæt."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At tage det midterste tal i det usorterede datasæt eller at glemme at beregne gennemsnit ved lige antal observationer."
+    },
+    {
+      "id": "HF-MAT-C-19-10",
+      "skill": "Sammenligne ændringer i middelværdi og median ved tilføjelse af outliers.",
+      "activities": [
+        "Datasæt: 20, 22, 24, 26, 28. Beregn middelværdien.",
+        "Erstat 28 med 108. Datasæt: 20, 22, 24, 26, 108. Beregn den nye middelværdi.",
+        "Hvad er medianen i det ændrede datasæt?"
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At tro at medianen ændrer sig lige så meget som middelværdien, når der indsættes en ekstrem værdi."
+    },
+    {
+      "id": "HF-MAT-C-19-11",
+      "skill": "Bestemme nedre kvartil (Q1) og øvre kvartil (Q3) ved ulige antal observationer.",
+      "activities": [
+        "Datasæt: 2, 4, 6, 8, 10, 12, 14, 16, 18. Find medianen.",
+        "Find medianen af de fire tal før medianen (Q1).",
+        "Find medianen af de fire tal efter medianen (Q3)."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At inkludere medianen selv i beregningen af Q1 eller Q3."
+    },
+    {
+      "id": "HF-MAT-C-19-12",
+      "skill": "Bestemme kvartilsættet (Q1, m, Q3) ved lige antal observationer.",
+      "activities": [
+        "Datasæt: 1, 2, 4, 4, 6, 8, 9, 11, 13, 14. Beregn medianen (m).",
+        "Find Q1 (median af første halvdel: 1, 2, 4, 4, 6).",
+        "Find Q3 (median af sidste halvdel: 8, 9, 11, 13, 14)."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At bruge samme metode til Q1/Q3 som ved ulige antal, hvor man skal tage gennemsnit af to midterste tal i halvdelen."
+    },
+    {
+      "id": "HF-MAT-C-19-13",
+      "skill": "Konstruere det udvidede kvartilsæt (min, Q1, m, Q3, max).",
+      "activities": [
+        "Datasæt: 2, 4, 5, 6, 8, 10, 12, 14, 20. Angiv min og max.",
+        "Beregn Q1 (median af 2, 4, 5, 6).",
+        "Beregn Q3 (median af 10, 12, 14, 20)."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At forveksle rækkefølgen af værdierne i det udvidede kvartilsæt."
+    },
+    {
+      "id": "HF-MAT-C-19-14",
+      "skill": "Beregne variationsbredden (VB = max - min).",
+      "activities": [
+        "Plantehøjder: 18, 12, 21, 16, 15 cm. Find min og max.",
+        "Beregn VB ved at trække min fra max.",
+        "Indtast resultatet."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At beregne spredning baseret på alle datapunkter i stedet for kun yderpunkterne."
+    },
+    {
+      "id": "HF-MAT-C-19-15",
+      "skill": "Beregne kvartilbredden (KB = Q3 - Q1).",
+      "activities": [
+        "Fra et boksplot: Q1 er 4 minutter, Q3 er 12 minutter.",
+        "Beregn KB.",
+        "Hvad repræsenterer KB statistisk set?"
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At forveksle kvartilbredden med variationsbredden."
+    },
+    {
+      "id": "HF-MAT-C-19-16",
+      "skill": "Identificere outliers ved hjælp af grænserne Q1 - 1,5*KB og Q3 + 1,5*KB.",
+      "activities": [
+        "Datasæt: 1, 2, 2, 3, 4, 5, 6, 7, 30. Find Q1, Q3 og KB.",
+        "Beregn den øvre outlier-grænse (Q3 + 1,5 * KB).",
+        "Er observationen '30' en outlier? (Ja/Nej)"
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At beregne grænsen forkert ved at glemme faktoren 1,5 eller ved at bruge middelværdien i stedet for kvartilerne."
+    },
+    {
+      "id": "HF-MAT-C-19-17",
+      "skill": "Korrelere fem statistiske værdier med elementerne i et boksplot.",
+      "activities": [
+        "Givet udvidet kvartilsæt: 2, 4, 6, 9, 14. Hvilken værdi svarer til venstre kant af boksen?",
+        "Hvilken værdi svarer til stregen inde i boksen?",
+        "Hvilken værdi svarer til højre kant af boksen?"
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at medianen altid står præcis midt i boksen visuelt, uafhængigt af Q1 og Q3's afstand."
+    },
+    {
+      "id": "HF-MAT-C-19-18",
+      "skill": "Tegne/placere punkter korrekt på en talakse for et boksplot.",
+      "activities": [
+        "Udvidet kvartilsæt: 3, 5, 8, 11, 17. Placer min på akse 0-20.",
+        "Placer Q1 på akse 0-20.",
+        "Placer max på akse 0-20."
+      ],
+      "input": "graph",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At tegne boksen med forkerte proportioner i forhold til skalaen på talaksen."
+    },
+    {
+      "id": "HF-MAT-C-19-19",
+      "skill": "Fortolke statistiske mål ud fra et færdigt boksplot.",
+      "activities": [
+        "Boksplot skostørrelser: Min 35, Q1 38, M 40, Q3 42, Max 45. Beregn KB.",
+        "Beregn VB.",
+        "Vurder påstanden: 'Mindst halvdelen af eleverne har sko str. 40 eller mindre.' (Sand/Falsk)"
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at man kan aflæse det præcise antal observationer inden for et interval, hvis n ikke er kendt."
+    },
+    {
+      "id": "HF-MAT-C-19-20",
+      "skill": "Sammenligne to datasæt ud fra deres boksplots.",
+      "activities": [
+        "Klasse A: Median 15, KB 10. Klasse B: Median 20, KB 4. Hvilken klasse har den højeste typiske rejsetid?",
+        "Hvilken klasse har den mindste spredning i de midterste 50%?",
+        "Formulér en kort konklusion om forskellen i medianer."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At sammenligne hele fordelingen baseret kun på medianen uden at se på spredningen (KB/VB)."
+    },
+    {
+      "id": "HF-MAT-C-19-21",
+      "skill": "Verificere digitale beregninger af deskriptiv statistik.",
+      "activities": [
+        "Regneark viser middelværdi 8 for data: 12, 4, 7, 9, 4, 6, 10, 8, 5, 15. Kontroller ved manuel summering.",
+        "Regneark viser min=4, max=15. Beregn VB manuelt.",
+        "Diskuter hvorfor forskellige programmer måske giver lidt andre kvartiler."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At blindt stole på værktøjet uden at forstå definitionen af kvartiler (inklusive/eksklusive median)."
+    }
+  ]
+}

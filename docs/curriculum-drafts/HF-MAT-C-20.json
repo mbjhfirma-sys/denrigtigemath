@@ -1,0 +1,220 @@
+{
+  "chapterId": "HF-MAT-C-20",
+  "chapterTitle": "Grupperet statistik",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-20-01",
+      "skill": "Identificere og tælle observationer inden for givne intervaller",
+      "activities": [
+        "Placer de angivne plantehøjder (11, 14, 16, 18, 19, 21, 22, 25, 27, 28, 31, 34) i de tre intervaller [10;20[, [20;30[ og [30;40[.",
+        "Beregn intervalhyppigheden for hvert af de tre intervaller baseret på placeringen.",
+        "Sammenlign antallet af observationer i det første og sidste interval."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At en observation, der er lig med et intervalskel (f.eks. 20), tælles med i begge tilstødende intervaller eller kun i det venstre."
+    },
+    {
+      "id": "HF-MAT-C-20-02",
+      "skill": "Bestemme om en værdi tilhører et specifikt statistisk interval",
+      "activities": [
+        "Angiv om tallene 0, 10, 19,99, 20 og 30 tilhører intervallet [0;10[.",
+        "Beskriv forskellen mellem notationen [a;b] og [a;b[ ved hjælp af ulighedstegn.",
+        "Tegn en tallinje og markér endepunkterne for intervallet [20;30[ med fyldte eller åbne prikker korrekt."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At forveksle venstre-lukket/højre-åben konventioner, således at grænseværdien 10 ikke indgår i intervallet [10;20[."
+    },
+    {
+      "id": "HF-MAT-C-20-03",
+      "skill": "Opstille en frekvenstabel fra rådata",
+      "activities": [
+        "Sortér ventetiderne (2, 7, 9, 10, 12, 17, 19, 20, 24, 27) ind i intervallerne [0;10[, [10;20[ og [20;30[.",
+        "Indtast intervalhyppighederne for de tre intervaller i den korrekte rækkefølge.",
+        "Kontrollér at summen af hyppighederne er lig med det samlede antal observationer (10)."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At overspringe observationer, der falder præcis på intervalgrænsen, når man tæller manuelt."
+    },
+    {
+      "id": "HF-MAT-C-20-04",
+      "skill": "Omregne intervalhyppigheder til procentvise andele",
+      "activities": [
+        "Beregn intervalfrekvensen i procent for intervallet [0;10[ hvor hyppigheden er 4 ud af 40 observationer.",
+        "Beregn intervalfrekvensen i decimaltal for intervallet [10;20[ hvor hyppigheden er 16 ud af 40.",
+        "Verificér at summen af alle beregnede procentvise andele er 100 %."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At dividere med antallet af intervaller i stedet for det totale antal observationer."
+    },
+    {
+      "id": "HF-MAT-C-20-05",
+      "skill": "Beregne kumulerede frekvenser ved løbende addition",
+      "activities": [
+        "Fuldfør tabellen ved at beregne den kumulerede frekvens ved grænsen 10 minutter (frekvens 10 %).",
+        "Beregn den kumulerede frekvens ved grænsen 20 minutter ved at lægge frekvensen for [10;20[ (40 %) oveni den foregående kumulerede værdi.",
+        "Angiv den kumulerede frekvens ved grænsen 30 minutter."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At trække fra i stedet for at lægge til, eller at glemme at inkludere den foregående kumulerede værdi."
+    },
+    {
+      "id": "HF-MAT-C-20-06",
+      "skill": "Beregne midtpunktet for et statistisk interval",
+      "activities": [
+        "Beregn midtpunktet for intervallet [20;30[.",
+        "Beregn midtpunktet for intervallet [0;10[.",
+        "Forklar kort hvorfor midtpunktet bruges som repræsentativ værdi når enkeltobservationer er ukendte."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "number-line",
+      "misconception": "At tage gennemsnittet af hyppighederne i stedet for endepunkterne, eller at regne forkert med negative tal.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-20-07",
+      "skill": "Estimere middelværdi for grupperede data",
+      "activities": [
+        "Beregn bidraget til middelværdien fra intervallet [0;10[ (midtpunkt 5, hyppighed 2).",
+        "Beregn bidraget fra intervallet [10;20[ (midtpunkt 15, hyppighed 5).",
+        "Summér alle bidrag og divider med totalantallet (10) for at finde den estimerede middelværdi."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at gange midtpunktet med hyppigheden før summation, eller at dividere med antallet af intervaller i stedet for observationer."
+    },
+    {
+      "id": "HF-MAT-C-20-08",
+      "skill": "Aflæse frekvenser fra et histogram med ens bredde",
+      "activities": [
+        "Aflæs frekvensen i procent for blokken svarende til intervallet [10;20[.",
+        "Identificér hvilket interval der har den laveste frekvens baseret på blokernes højde.",
+        "Beregn arealet af blokken for [0;10[ hvis bredden er 10 og højden er 10 (procentenheder)."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "At aflæse y-værdien for toppen af søjlen i stedet for hele blokkens højde, eller at forveksle x-aksens skala med frekvensen."
+    },
+    {
+      "id": "HF-MAT-C-20-09",
+      "skill": "Skelne mellem diskrete og kontinuerte datapræsentationer",
+      "activities": [
+        "Vælg om 'Antal kæledyr' bør visualiseres med et søjlediagram eller et histogram.",
+        "Vælg om 'Transporttid i minutter' bør visualiseres med et søjlediagram eller et histogram.",
+        "Forklar hvorfor mellemrummene mellem søjlerne i et søjlediagram er meningsfulde, mens de er fraværende i et histogram."
+      ],
+      "input": "choice|text",
+      "check": "deterministic|rubric-review",
+      "visual": "none",
+      "misconception": "At tro at et histogram kan bruges til kategoriske data uden numerisk orden, eller at et søjlediagram skal have sammenhængende søjler.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-20-10",
+      "skill": "Konstruere punkter til en sumkurve ud fra kumulerede frekvenser",
+      "activities": [
+        "Angiv koordinaterne (x,y) for det punkt, der svarer til slutningen af intervallet [0;10[.",
+        "Angiv koordinaterne for punktet ved slutningen af intervallet [10;20[.",
+        "Beskriv hældningen af linjestykket mellem punktet ved 10 min og punktet ved 20 min."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At plotte punktet ved intervallets midtpunkt i stedet for ved den øvre grænse."
+    },
+    {
+      "id": "HF-MAT-C-20-11",
+      "skill": "Finde medianen grafisk på en sumkurve",
+      "activities": [
+        "Find x-værdien der svarer til y=50 % på den givne sumkurve.",
+        "Sammenlign denne værdi med det oplyste estimat på 18 minutter.",
+        "Forklar hvorfor vi starter aflæsningen ved 50 % på y-aksen."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "function-graph",
+      "misconception": "At aflæse 50 på x-aksen først, eller at forveksle medianen med middelværdien.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-20-12",
+      "skill": "Bestemme kvartilsæt via grafisk aflæsning",
+      "activities": [
+        "Aflæs Q1 (nedre kvartil) ved at finde x-værdien for y=25 %.",
+        "Aflæs Q3 (øvre kvartil) ved at finde x-værdien for y=75 %.",
+        "Beregn spredningen (IQR) som differencen mellem Q3 og Q1."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At aflæse kvartilerne ved 25 og 75 på x-aksen i stedet for y-aksen."
+    },
+    {
+      "id": "HF-MAT-C-20-13",
+      "skill": "Fortolke generelle fraktiler fra en sumkurve",
+      "activities": [
+        "Find 10 %-fraktilen ved at aflæse x-værdien for y=10 %.",
+        "Find 90 %-fraktilen ved at aflæse x-værdien for y=90 %.",
+        "Forklar betydningen af 10 %-fraktilen i konteksten af ventetider."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "function-graph",
+      "misconception": "At tro at fraktilen er procentdelen af observationer over værdien, frem for under.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-20-14",
+      "skill": "Bestemme andelen af observationer under/over en given grænse",
+      "activities": [
+        "Givet at den kumulerede frekvens ved 170 cm er 60 %, hvad er andelen under 170 cm?",
+        "Beregn andelen af observationer, der ligger over 170 cm.",
+        "Hvis andelen under 160 cm er 25 %, hvad er andelen mellem 160 cm og 170 cm?"
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At glemme at trække fra 100 % for at finde andelen 'over' en grænse."
+    },
+    {
+      "id": "HF-MAT-C-20-15",
+      "skill": "Beregne andelen af observationer mellem to værdier",
+      "activities": [
+        "Aflæs den kumulerede frekvens ved 10 minutter.",
+        "Aflæs den kumulerede frekvens ved 30 minutter.",
+        "Beregn procentandelen af observationer, der ligger strikt mellem 10 og 30 minutter."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At lægge de to kumulerede frekvenser sammen i stedet for at trække den mindste fra den største."
+    },
+    {
+      "id": "HF-MAT-C-20-16",
+      "skill": "Validere statistiske påstande ved hjælp af diagrammer",
+      "activities": [
+        "Undersøg om påstanden 'Den største andel ligger i [10;20[' er sand ved at sammenligne blok-højder.",
+        "Undersøg om påstanden 'Halvdelen har ventet under 20 minutter' er sand ved at aflæse sumkurven ved x=20.",
+        "Vurder om påstanden 'Middelværdien er nøjagtig 15 minutter' kan verificeres entydigt fra histogrammet alene."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "data-chart",
+      "misconception": "At antage at middelværdien altid er lig med medianen eller midtpunktet af det mest hyppige interval."
+    }
+  ]
+}

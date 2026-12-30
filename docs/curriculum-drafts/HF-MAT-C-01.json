@@ -1,0 +1,100 @@
+{
+  "chapterId": "HF-MAT-C-01",
+  "chapterTitle": "Tal og grundlæggende regning",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-01-01",
+      "skill": "Klassificering af tal i talmængder (N, Z, Q, R)",
+      "activities": [
+        "Placer tallene 5, −3, 0,5 og √2 i de korrekte Venn-diagram-cirkler for naturlige, hele, rationale og reelle tal.",
+        "Forklar med ord, hvorfor √2 ikke kan skrives som en brøk af to heltal, men stadig er et reelt tal.",
+        "Identificer om 0 tilhører mængden af naturlige tal baseret på den gældende konvention i opgaven."
+      ],
+      "input": "choice|text",
+      "check": "deterministic|rubric-review",
+      "visual": "geometry",
+      "misconception": "At tro at alle decimaltal er irrationale, eller at negative tal ikke er 'hele' tal."
+    },
+    {
+      "id": "HF-MAT-C-01-02",
+      "skill": "Sammenligning af tal og visualisering af addition/subtraktion på tallinjen",
+      "activities": [
+        "Markér punkterne for -4, -1, 0 og 3 på en tallinje og angiv hvilket tal der er størst.",
+        "Vis bevægelsen fra startpunktet -2 ved at lægge 5 til, og identificér slutpunktet.",
+        "Bestem rækkefølgen af tallene -5, -2, 1 og 4 fra mindst til størst uden at regne ud."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At tro at -5 er større end -2 fordi 5 er større end 2."
+    },
+    {
+      "id": "HF-MAT-C-01-03",
+      "skill": "Anvendelse af de fire regningsarter på positive tal",
+      "activities": [
+        "Omskriv situationen '3 grupper med 4 æbler i hver' til et multiplikationsudtryk og beregn resultatet.",
+        "Udfør divisionen 12 / 3 ved at gentagne gange trække 3 fra 12 indtil resten er 0.",
+        "Forklar sammenhængen mellem 4 + 3 = 7 og 7 - 3 = 4 som modsatte handlinger."
+      ],
+      "input": "expression|text",
+      "check": "deterministic|rubric-review",
+      "visual": "none",
+      "misconception": "At forveksle multiplikation med addition (f.eks. tro at 3 * 4 betyder 3 + 4).",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-01-04",
+      "skill": "Regning med negative tal og fortegnsregler",
+      "activities": [
+        "Beregn 5 - (-3) ved at omskrive det til 5 + 3 og forklar hvorfor minus minus bliver plus.",
+        "Beregn 5 + (-3) ved at bevæge sig 3 skridt til venstre fra 5 på tallinjen.",
+        "Sammenlign resultaterne af -2 * 3 og -2 * -3 og forklar forskellen i fortegn."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At tro at 5 - (-3) giver 2, ved at ignorere det dobbelte minustegn."
+    },
+    {
+      "id": "HF-MAT-C-01-05",
+      "skill": "Anvendelse af regningsarternes hierarki (prioriterede regninger)",
+      "activities": [
+        "Beregn 2 + 3 * 4 ved først at udføre multiplikationen og derefter additionen.",
+        "Beregn (2 + 3) * 4 ved først at løse parentesen og derefter multiplikationen.",
+        "Indsæt parenteser i udtrykket 8 - 2 * 3 for at få resultatet 18."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At regne fra venstre mod højre uanset operatorer (f.eks. 2+3*4 = 5*4 = 20)."
+    },
+    {
+      "id": "HF-MAT-C-01-06",
+      "skill": "Omregning mellem brøker, decimaltal og procent",
+      "activities": [
+        "Konvertér brøken 1/4 til et decimaltal ved at dividere tæller med nævner.",
+        "Angiv hvor stor en del af et 100-felt der er farvet, hvis 25 felter er blå, både som brøk og procent.",
+        "Skriv 0,5 som en forkortet brøk og som procent."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "fraction-model",
+      "misconception": "At tro at 0,25 er større end 1/4, eller at 25% er lig med 0,25%."
+    },
+    {
+      "id": "HF-MAT-C-01-07",
+      "skill": "Afrunding til bestemte decimaler og brug af ≈ vs =",
+      "activities": [
+        "Afrund 7,468 til to decimaler ved at kigge på det tredje ciffer.",
+        "Skriv 10/3 som et decimaltal afrundet til én decimal med korrekt symbol (≈ eller =).",
+        "Forklar hvorfor man bør undgå at afrunde i mellemregninger ved lange beregninger."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "number-line",
+      "misconception": "At bruge lighedstegnet (=) for et afrundet resultat i stedet for tilnærmelsestegnet (≈)."
+    }
+  ]
+}

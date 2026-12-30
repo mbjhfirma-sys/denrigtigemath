@@ -1,0 +1,243 @@
+{
+  "chapterId": "HF-MAT-C-10",
+  "chapterTitle": "Lineære funktioner",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-10-01",
+      "skill": "Forståelse af lineær funktion som f(x)=ax+b og konstant ændring",
+      "activities": [
+        "Beregn prisen for 5 km kørsel givet startpris 40 kr og 12 kr/km.",
+        "Identificer hvilket tal i udtrykket 12x+40 der repræsenterer startprisen.",
+        "Bestem funktionsværdien f(3) ved at indsætte x=3 i forskriften."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At tro at hældningen er den samlede pris eller at b er prisen per kilometer"
+    },
+    {
+      "id": "HF-MAT-C-10-02",
+      "skill": "Fortolkning af hældningskoefficienten a som stigningstallet",
+      "activities": [
+        "Aflæs hvor mange enheder y stiger, når x øges med 1 på grafen.",
+        "Sammenlign stejlheden af to linjer med a=3 og a=1.",
+        "Angiv værdien af a for en linje der falder med 2 enheder pr. x-enhed."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At forveksle hældningen med skæringen med y-aksen (b)"
+    },
+    {
+      "id": "HF-MAT-C-10-03",
+      "skill": "Identifikation af begyndelsesværdien b som y-skæring",
+      "activities": [
+        "Find koordinaten for skæring med y-aksen for f(x)=2x+5.",
+        "Forklar hvorfor b=f(0) ved at indsætte x=0 i forskriften.",
+        "Vælg den korrekte graf blandt tre parallelle linjer baseret på b-værdien."
+      ],
+      "input": "choice|text",
+      "check": "deterministic|rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At aflæse b ved x=1 i stedet for x=0",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-10-04",
+      "skill": "Klassificering af funktioner som voksende, aftagende eller konstante",
+      "activities": [
+        "Bestem om f(x)=-3x+2 er voksende eller aftagende ud fortegnet på a.",
+        "Tegn en skitse af en konstant funktion og angiv dens hældning.",
+        "Match tre grafer med beskrivelserne 'voksende', 'aftagende' og 'konstant'."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At tro at negativ hældning betyder at grafen ligger under x-aksen"
+    },
+    {
+      "id": "HF-MAT-C-10-05",
+      "skill": "Aflæsning af a og b direkte fra et koordinatsystem",
+      "activities": [
+        "Aflæs b ved at finde punktet hvor linjen krydser y-aksen.",
+        "Brug hældningstrekanter til at bestemme a mellem to markerede punkter.",
+        "Skriv den fulde forskrift f(x)=ax+b baseret på de aflæste værdier."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At bytte om tælleren og nævneren i hældningsbrøken (dx/dy i stedet for dy/dx)"
+    },
+    {
+      "id": "HF-MAT-C-10-06",
+      "skill": "Beregning af hældningskoefficienten a ud fra to punkter",
+      "activities": [
+        "Anvend formlen a=(y2-y1)/(x2-x1) på punkterne (2,7) og (5,19).",
+        "Beregn den lodrette og vandrette ændring separat før division.",
+        "Verificer resultatet ved at tjekke om punkterne opfylder fundet hældning."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At trække koordinaterne i forkert rækkefølge (f.eks. x1-x2 i nævneren men y2-y1 i tælleren)"
+    },
+    {
+      "id": "HF-MAT-C-10-07",
+      "skill": "Gennemførelse af algebraisk bevis for topunktsformlen",
+      "activities": [
+        "Opstil ligningerne y1=ax1+b og y2=ax2+b for to vilkårlige punkter.",
+        "Træk den første ligning fra den anden for at eliminere b.",
+        "Isoler a for at udlede formlen a=(y2-y1)/(x2-x1)."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At glemme at isolere a korrekt eller at fejle i håndteringen af negative fortegn ved subtraktion"
+    },
+    {
+      "id": "HF-MAT-C-10-08",
+      "skill": "Bestemmelse af b ved kendt a og ét punkt",
+      "activities": [
+        "Indsæt a=2 og punktet (3,11) i ligningen y=ax+b.",
+        "Løs ligningen 11=2*3+b for at finde b.",
+        "Skriv den endelige forskrift f(x)=2x+5."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At beregne b=y+a*x i stedet for b=y-a*x"
+    },
+    {
+      "id": "HF-MAT-C-10-09",
+      "skill": "Opskrift af fuldstændig lineær funktion ud fra to punkter",
+      "activities": [
+        "Beregn a ud fra punkterne (2,8) og (5,20).",
+        "Brug a og det ene punkt til at beregne b.",
+        "Sammenstil resultaterne til forskriften f(x)=4x."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At bruge forkerte punkter til beregning af b efter at have fundet a"
+    },
+    {
+      "id": "HF-MAT-C-10-10",
+      "skill": "Bestemmelse af forskrift ud fra hældning og ét punkt",
+      "activities": [
+        "Identificer at a=-0.5 og punktet er (4,7).",
+        "Indsæt værdierne i f(x)=ax+b og løs for b.",
+        "Konstruer grafen ved at gå fra punktet ifølge hældningen."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At tro at ét punkt alene kan fastlægge en unik linje uden hældningsoplysning"
+    },
+    {
+      "id": "HF-MAT-C-10-11",
+      "skill": "Tegning af graf for lineær funktion via b og a",
+      "activities": [
+        "Markér punktet (0,b) for f(x)=-2x+3.",
+        "Anvend hældningen -2 til at finde et andet punkt ved at gå 1 til højre og 2 ned.",
+        "Tegn linjen gennem de to punkter."
+      ],
+      "input": "graph",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At tegne kurven i stedet for en ret linje eller at placere startpunktet forkert"
+    },
+    {
+      "id": "HF-MAT-C-10-12",
+      "skill": "Anvendelse af formlen Δy = a * Δx",
+      "activities": [
+        "Beregn Δx mellem t=2 og t=7 minutter.",
+        "Brug V(t)=3t+10 til at finde Δy over dette interval.",
+        "Verificer at Δy/Δx giver hældningen 3."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At beregne absolutte værdier i stedet for ændringer (deltas)"
+    },
+    {
+      "id": "HF-MAT-C-10-13",
+      "skill": "Bestemmelse af nulpunkt ved løsning af ax+b=0",
+      "activities": [
+        "Sæt f(x)=-3x+12 lig med 0.",
+        "Isoler x ved at flytte led og dividere med koefficienten.",
+        "Angiv koordinaterne for skæring med x-aksen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At forveksle nulpunktet (x-værdi) med y-skæringen (b)"
+    },
+    {
+      "id": "HF-MAT-C-10-14",
+      "skill": "Identifikation af parallelle linjer via ens hældningskoefficienter",
+      "activities": [
+        "Sammenlign a-værdierne for f(x)=2x+1 og g(x)=2x+5.",
+        "Konkluder om linjerne er parallelle baseret på a og b.",
+        "Find forskriften for en linje parallel med f(x)=2x+1 gennem punktet (0,5)."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At tro at linjer med samme b er parallelle uanset a"
+    },
+    {
+      "id": "HF-MAT-C-10-15",
+      "skill": "Undersøgelse af om et punkt ligger på grafen",
+      "activities": [
+        "Indsæt x-kordinaten for punkt A(4,10) i f(x)=3x-2.",
+        "Sammenlign beregnet f(4) med punktets y-koordinat.",
+        "Gør det samme for punkt B(2,5) og konkluder om det ligger på grafen."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At antage at punktet ligger på grafen hvis det ser tæt på ud visuelt uden beregning"
+    },
+    {
+      "id": "HF-MAT-C-10-16",
+      "skill": "Bestemmelse af skæringspunkt mellem to lineære funktioner",
+      "activities": [
+        "Sæt f(x)=4x+1 lig med g(x)=-2x+13.",
+        "Løs ligningen for x ved at samle x-led på én side.",
+        "Indsæt fundet x-værdi i én af forskrifterne for at finde y."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At glemme at indføre den fundne x-værdi for at få den komplette koordinat"
+    },
+    {
+      "id": "HF-MAT-C-10-17",
+      "skill": "Oversættelse af praktisk problem til lineær model",
+      "activities": [
+        "Identificer startpris (b) og kilometerpris (a) fra teksten.",
+        "Opstil forskriften f(x)=10x+45 for taxaprisen.",
+        "Beregn prisen for en tur på 10 km ved hjælp af modellen."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At vende om på hvilke tal der er hældning og hvilke der er konstantled"
+    },
+    {
+      "id": "HF-MAT-C-10-18",
+      "skill": "Sammenligning af to lineære modeller via skæringspunkt",
+      "activities": [
+        "Opstil f(x)=10x+40 og g(x)=5x+70 for de to abonnementer.",
+        "Find skæringspunktet hvor priserne er ens.",
+        "Bestem hvilket abonnement der er billigst ved x=10 enheder."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At tro at laveste startpris altid betyder billigst totalpris uanset forbrug"
+    }
+  ]
+}

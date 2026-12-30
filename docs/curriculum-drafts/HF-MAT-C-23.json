@@ -1,0 +1,217 @@
+{
+  "chapterId": "HF-MAT-C-23",
+  "chapterTitle": "Matematiske metoder og eksamensforberedelse",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-23-01",
+      "skill": "Oversættelse mellem sproglige udsagn og matematiske symboler",
+      "activities": [
+        "Skriv 'tre er mindre end fem' som et matematisk udtryk med det korrekte ulighedstegn.",
+        "Beskriv betydningen af lighedstegnet i ligningen x + 3 = 7 på én sætning.",
+        "Vælg det rigtige symbol for 'tilnærmelsesvis lig med' blandt <, >, ≈ og ≠."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Forveksling af '<' og '>' eller troen på at lighedstegnet blot betyder 'svaret er'."
+    },
+    {
+      "id": "HF-MAT-C-23-02",
+      "skill": "Identifikation af relevante variabler i formelsamlingen",
+      "activities": [
+        "Angiv hvilken variabel i Pythagoras' læresætning (a² + b² = c²) der repræsenterer hypotenusen.",
+        "Find den korrekte formel til beregning af arealet af en retvinklet trekant i formelsamlingen.",
+        "Bestem om formlen for linjens hældningskoefficient kræver to punkter eller ét punkt og skæringspunktet med y-aksen."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "geometry",
+      "misconception": "At indsætte tal i forkerte variable (f.eks. hypotenuse som katete) uden at tjekke figuren ved formlen."
+    },
+    {
+      "id": "HF-MAT-C-23-03",
+      "skill": "Opstilling af lineære ligninger fra tekstproblemer",
+      "activities": [
+        "Skriv et algebraisk udtryk for den samlede pris, hvis oprettelsen er 60 kr. og prisen pr. besøg er 25 kr.",
+        "Løs ligningen 60 + 25x = 210 for x.",
+        "Forklar hvorfor resultatet skal afrundes nedad, hvis x ikke er et helt tal i konteksten af antal besøg."
+      ],
+      "input": "expression|text",
+      "check": "deterministic|rubric-review",
+      "visual": "number-line",
+      "misconception": "At glemme fastudgiften (oprettelsen) når man opstiller ligningen, eller at runde op til nærmeste hele besøg selvom budgettet ikke dækker det.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-23-04",
+      "skill": "Beregning af skalafaktor i ensvinklede trekanter",
+      "activities": [
+        "Beregn skalafaktoren fra den lille trekant til den store, hvis tilsvarende sider er 4 cm og 8 cm.",
+        "Brug skalafaktoren til at finde længden af den ukendte side i den store trekant, hvis den tilsvarende side i den lille er 6 cm.",
+        "Angiv forholdet mellem arealerne af de to trekanter baseret på skalafaktoren."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At bruge skalafaktoren direkte på arealerne i stedet for at kvadrere den."
+    },
+    {
+      "id": "HF-MAT-C-23-05",
+      "skill": "Generel bevisførelse ved hjælp af definitioner",
+      "activities": [
+        "Skriv definitionen på et lige helt tal ved hjælp af variablen n.",
+        "Vis trin-for-trin hvordan summen af to lige tal (2n og 2m) kan omskrives til 2(n+m).",
+        "Konkluder hvorfor dette viser at summen altid er lige."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At tro at et enkelt eksempel (f.eks. 2+4=6) udgør et generelt matematisk bevis."
+    },
+    {
+      "id": "HF-MAT-C-23-06",
+      "skill": "Undersøgelse af sammenhæng mellem skalering og areal",
+      "activities": [
+        "Udfyld tabellen: Hvis skalafaktoren er 2, hvad bliver arealet af trekanten med oprindeligt areal 6?",
+        "Formuler en hypotese om sammenhængen mellem skalafaktoren k og arealfaktoren.",
+        "Test hypotesen ved at beregne arealet for skalafaktoren 3."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "At antage at arealet vokser lineært med sidelængderne (f.eks. faktor 2 giver dobbelt så stort areal)."
+    },
+    {
+      "id": "HF-MAT-C-23-07",
+      "skill": "Opstilling af lineær model fra kontekst",
+      "activities": [
+        "Skriv forskriften f(x) for vandmængden efter x minutter, startende med 120 liter og faldende med 5 liter/minut.",
+        "Beregn hvornår der er 45 liter tilbage ved at løse f(x) = 45.",
+        "Tegn grafen for f(x) fra x=0 til x=24."
+      ],
+      "input": "graph",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At bytte om begyndelsesværdien og hældningskoefficienten i modellen f(x) = ax + b."
+    },
+    {
+      "id": "HF-MAT-C-23-08",
+      "skill": "Korrekt indtastning og kontrol af CAS-løsninger",
+      "activities": [
+        "Indtast ligningen 3x + 7 = 22 korrekt i et CAS-værktøj.",
+        "Angiv løsningen returneret af værktøjet.",
+        "Vis hvordan du manuelt kontrollerer løsningen ved indsættelse i den oprindelige ligning."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At acceptere CAS-resultatet uden at verificere det eller at indtaste ligningen med manglende multiplikationstegn (3x vs 3*x afhængig af system)."
+    },
+    {
+      "id": "HF-MAT-C-23-09",
+      "skill": "Dataorganisering og grundlæggende regnearkberegninger",
+      "activities": [
+        "Skriv formlen til at beregne differencen mellem besøgstallet i række 3 og række 2 i kolonne B.",
+        "Forklar hvorfor man ikke må sortere kolonne A alene uden kolonne B.",
+        "Indsæt dataene x={0,1,2,3} og y={100,120,140,160} i cellerne A2:A5 og B2:B5."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "data-chart",
+      "misconception": "At sortere én kolonne adskilt fra den anden, hvilket ødelægger par-forbindelsen mellem x- og y-værdier."
+    },
+    {
+      "id": "HF-MAT-C-23-10",
+      "skill": "Strukturering af skriftlig besvarelse med enheder",
+      "activities": [
+        "Definér variablerne B og r i opgaven om prisfald på 15%.",
+        "Vis mellemregningen for S = 800 * (1 - 0.15).",
+        "Angiv svaret med korrekt enhed og en kort konklusionssætning."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At angive kun facittet uden mellemregninger eller at glemme måleenheden (kroner) i svaret."
+    },
+    {
+      "id": "HF-MAT-C-23-11",
+      "skill": "Håndregning af simple ligninger under eksamensbetingelser",
+      "activities": [
+        "Løs ligningen 4x - 5 = 19 ved at isolere x trin for trin.",
+        "Skriv hvert algebraisk led på sin egen linje for at vise balancen i ligningen.",
+        "Kontrollér løsningen ved at indsætte x-værdien i venstre side af ligningen."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At trække fra på den ene side af ligningen uden at gøre det samme på den anden side."
+    },
+    {
+      "id": "HF-MAT-C-23-12",
+      "skill": "Dokumentation af lineær regression i digitale værktøjer",
+      "activities": [
+        "Indtast datapunkterne (0,100), (1,120), (2,140), (3,160) i et regressionsværktøj.",
+        "Aflæs hældningskoefficienten a og skæringspunktet b fra outputtet.",
+        "Skriv den fundne forskrift f(x) = ax + b og forklar hvad a betyder i konteksten."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At tolke hældningskoefficienten som skæringspunktet eller omvendt i den endelige rapport."
+    },
+    {
+      "id": "HF-MAT-C-23-13",
+      "skill": "Mundtlig præsentation af lineære funktioners egenskaber",
+      "activities": [
+        "Definér begreberne hældningskoefficient og begyndelsesværdi mundtligt.",
+        "Giv et konkret eksempel på en lineær funktion og beskriv dens grafiske udseende.",
+        "Forkar sammenhængen mellem stigning i x og ændring i y for funktionen f(x)=2x+3."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "function-graph",
+      "misconception": "At blande begreberne sammen eller mangle evnen til at forbinde den algebraiske forskrift med den grafiske fremtoning."
+    },
+    {
+      "id": "HF-MAT-C-23-14",
+      "skill": "Differentiering af kravene i 'beregn', 'aflæs' og 'forklar'",
+      "activities": [
+        "Udfør beregningen f(4) for f(x)=2x+3.",
+        "Beskriv metoden til at aflæse f(4) på en koordinatsystem-graf.",
+        "Forklar betydningen af tallet 2 i forskriften f(x)=2x+3."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At levere en beregning når opgaven beder om en grafisk aflæsning, eller omvendt."
+    },
+    {
+      "id": "HF-MAT-C-23-15",
+      "skill": "Fejlretning ved fortegnsregler og ligningsbalance",
+      "activities": [
+        "Ret fejlen i udtrykket 5 - (-3) = 2.",
+        "Identificér fejlen i ligningsløsningen hvor 3x + 4 = 19 blev til 3x = 19.",
+        "Vis den korrekte løsning af 3x + 4 = 19."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At minus minus giver minus, eller at glemme at trække fra på begge sider af lighedstegnet."
+    },
+    {
+      "id": "HF-MAT-C-23-16",
+      "skill": "Valg af matematisk model til forskellige faglige kontekster",
+      "activities": [
+        "Vælg den rigtige metode til at beregne ny løn efter 4% stigning (Procentregning vs Lineær regression).",
+        "Opstil en eksponentiel model for bakterievækst med startværdi 100 og vækstfaktor 1,2.",
+        "Sammenlign om procentregning eller lineær funktion er mest relevant for en fast månedspris med engangsudgift."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At anvende lineære modeller på situationer med relativ vækst (procentuel ændring over tid)."
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "chapterId": "HF-MAT-C-22",
+  "chapterTitle": "Sandsynlighedsregning",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-22-01",
+      "skill": "Konvertering af sandsynlighed mellem brøk, decimaltal og procent",
+      "activities": [
+        "Beregn sandsynligheden for at slå en sekser på en terning som brøk.",
+        "Omregn brøken til et decimaltal med fire decimaler.",
+        "Angiv resultatet i procent."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Forveksling af sandsynlighed med garanti (troen på, at man altid får en sekser efter seks kast)."
+    },
+    {
+      "id": "HF-MAT-C-22-02",
+      "skill": "Identifikation af stokastiske eksperimenter",
+      "activities": [
+        "Vurder om det at kaste en mønt er et tilfældigt eksperiment.",
+        "Vurder om det at beregne 2+2 er et tilfældigt eksperiment.",
+        "Vælg den korrekte definition af 'udfald' i konteksten af et møntkast."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Troen på, at gentagne forsøg har hukommelse (gambler's fallacy), eller forveksling af deterministiske handlinger med stokastiske."
+    },
+    {
+      "id": "HF-MAT-C-22-03",
+      "skill": "Opskrivning af udfaldsrummet U",
+      "activities": [
+        "Skriv udfaldsrummet for et kast med en almindelig terning.",
+        "Skriv udfaldsrummet for et kast med to mønter (K=Krone, P=Plat).",
+        "Bestem antallet af elementer i udfaldsrummet for de to mønter."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At inkludere gentagelser af samme udfald eller at glemme ordningsfølgen ved flere objekter."
+    },
+    {
+      "id": "HF-MAT-C-22-04",
+      "skill": "Definition af hændelser som delmængder",
+      "activities": [
+        "Definér hændelsen A: 'Terningen viser et lige tal'.",
+        "List alle udfald, der indgår i hændelsen A.",
+        "Angiv om udfaldet '5' tilhører hændelsen A."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "geometry",
+      "misconception": "Forveksling af et enkelt udfald med en hændelse, eller fejl i klassificering af tal (lige/ulige)."
+    },
+    {
+      "id": "HF-MAT-C-22-05",
+      "skill": "Opstilling af sandsynlighedsfelt fra geometrisk model",
+      "activities": [
+        "Bestem sandsynligheden for rød på et hjul med 5 røde, 3 blå og 2 grønne felter.",
+        "Bestem sandsynligheden for blå.",
+        "Verificér at summen af sandsynlighederne er 1."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At tælle farver i stedet for arealer/felter, eller at ignorere ulige størrelser på felterne."
+    },
+    {
+      "id": "HF-MAT-C-22-06",
+      "skill": "Aflæsning og kontrol af sandsynlighedstabeller",
+      "activities": [
+        "Læs sandsynligheden for udfald B ud fra tabellen.",
+        "Omregn denne sandsynlighed til procent.",
+        "Beregn summen af alle sandsynligheder i tabellen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "Fejl ved addition af decimaltal eller misforståelse af kravet om at summen skal være præcis 1."
+    },
+    {
+      "id": "HF-MAT-C-22-07",
+      "skill": "Beregning af manglende sandsynlighed via ligning",
+      "activities": [
+        "Opstil ligningen for at finde p, hvor kendte sandsynligheder er 0,45 og 0,25.",
+        "Løs ligningen for p.",
+        "Indsæt værdien for p i tabellen."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Fejl ved isolering af variablen eller aritmetiske fejl ved subtraktion fra 1."
+    },
+    {
+      "id": "HF-MAT-C-22-08",
+      "skill": "Anvendelse af symmetri-formlen p = 1/n",
+      "activities": [
+        "Identificér n (antal udfald) for en fair terning.",
+        "Beregn sandsynligheden for et enkelt udfald.",
+        "Sammenlign sandsynligheden for at slå en '1' med sandsynligheden for at slå en '6'."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At anvende formlen på ikke-symmetriske situationer eller at forveksle antal gunstige udfald med totalt antal udfald."
+    },
+    {
+      "id": "HF-MAT-C-22-09",
+      "skill": "Beregning af P(A) ved gunstige/mulige udfald",
+      "activities": [
+        "Tæl antallet af mulige udfald ved et terningekast.",
+        "Tæl antallet af gunstige udfald for hændelsen 'større end 4'.",
+        "Beregn og forkort brøken for sandsynligheden."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Fejlfortolkning af 'større end' (inkluderer ikke grænsetallet) eller manglende forkortelse af brøken."
+    },
+    {
+      "id": "HF-MAT-C-22-10",
+      "skill": "Sammenligning af teoretisk og frekventiel sandsynlighed",
+      "activities": [
+        "Beregn den observerede frekvens for plat efter 10 kast med 6 plat.",
+        "Angiv den teoretiske sandsynlighed for plat.",
+        "Forkort kort forskellen mellem de to værdier."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "Troen på, at frekvensen altid skal matche den teoretiske sandsynlighed i korte serier."
+    },
+    {
+      "id": "HF-MAT-C-22-11",
+      "skill": "Additionssætningen for gensidigt udelukkende hændelser",
+      "activities": [
+        "Identificér om hændelserne 'rød' og 'grøn' kan indtræffe samtidig.",
+        "Beregn P(rød eller grøn) ved at lægge deres sandsynligheder sammen.",
+        "Gentag beregningen for P(rød eller blå)."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At lægge sandsynligheder sammen for hændelser, der overlapper (ikke-gensidigt udelukkende)."
+    },
+    {
+      "id": "HF-MAT-C-22-12",
+      "skill": "Beregning af modsat hændelse P(ikke A)",
+      "activities": [
+        "Find P(A) for at slå en sekser.",
+        "Brug reglen P(ikke A) = 1 - P(A).",
+        "Beregn resultatet som brøk."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Fejl ved subtraktion af brøker fra 1 (f.eks. 1 - 1/6 = 5/6, ikke 1/5)."
+    },
+    {
+      "id": "HF-MAT-C-22-13",
+      "skill": "Multiplikationssætningen for uafhængige hændelser",
+      "activities": [
+        "Angiv sandsynligheden for sekser på første terning.",
+        "Angiv sandsynligheden for sekser på anden terning.",
+        "Beregn sandsynligheden for begge ved at gange."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At lægge sandsynlighederne sammen i stedet for at gange dem."
+    },
+    {
+      "id": "HF-MAT-C-22-14",
+      "skill": "Sandsynlighed for bestemt rækkefølge i gentagne forsøg",
+      "activities": [
+        "Beregn sandsynligheden for K-P-K ved tre møntkast.",
+        "Beregn sandsynligheden for P-P-P.",
+        "Sammenlign de to resultater."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At tro at rækkefølgen ikke betyder noget, eller at sandsynligheden ændrer sig baseret på tidligere kast."
+    },
+    {
+      "id": "HF-MAT-C-22-15",
+      "skill": "Organisation af udfald via tabel/træ",
+      "activities": [
+        "Tegn et trædiagram for to møntkast.",
+        "Identificér alle udfald med præcis én krone.",
+        "Beregn sandsynligheden for dette udfald."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At glemme grene i træet eller at tælle udfaldene forkert i tabellen."
+    },
+    {
+      "id": "HF-MAT-C-22-16",
+      "skill": "Kombinatorik til optælling af udfald",
+      "activities": [
+        "Beregn antallet af måder at vælge 2 kugler ud af 6 uden hensyn til rækkefølge.",
+        "Beregn antallet af måder at vælge 2 røde kugler ud af 3.",
+        "Find sandsynligheden ved at dividere gunstige med mulige kombinationer."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Forveksling af permutationer (rækkefølge vigtig) og kombinationer (rækkefølge ligegyldig)."
+    },
+    {
+      "id": "HF-MAT-C-22-17",
+      "skill": "Beregning af forventet gevinst",
+      "activities": [
+        "Beregn nettogevinsten for hver udbetalingsmulighed.",
+        "Gang hver nettogevinst med dens sandsynlighed.",
+        "Summer produkterne for at finde den gennemsnitlige forventede gevinst."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "At bruge bruttoudbetalingen i stedet for nettogevinsten, eller at glemme at summere de vægtede bidrag."
+    }
+  ]
+}

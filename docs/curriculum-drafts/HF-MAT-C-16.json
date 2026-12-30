@@ -1,0 +1,99 @@
+{
+  "chapterId": "HF-MAT-C-16",
+  "chapterTitle": "Retvinklede trekanter og Pythagoras",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-16-01",
+      "skill": "Identificere hypotenuse og kateter i en retvinklet trekant ud fra vinkelmarkeringer",
+      "activities": [
+        "Markér den rette vinkel med et lille kvadrat på en tegnet trekant.",
+        "Navngiv hjørnerne A, B og C således at C er ved den rette vinkel.",
+        "Farvelæg siden over for hjørne C (hypotenusen) med rød farve."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at hypotenusen altid er den længste side vandret eller lodret, uanset trekantens orientering."
+    },
+    {
+      "id": "HF-MAT-C-16-02",
+      "skill": "Forstå Pythagoras' sætning som en sammenhæng mellem arealer af kvadrater på siderne",
+      "activities": [
+        "Beregn arealet af kvadratet bygget på kateten med længde 3 cm.",
+        "Beregn arealet af kvadratet bygget på kateten med længde 4 cm.",
+        "Sammenlign summen af disse to arealer med arealet af kvadratet på hypotenusen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at a + b = c gælder for sidelængderne, frem for a² + b² = c²."
+    },
+    {
+      "id": "HF-MAT-C-16-03",
+      "skill": "Følge et geometrisk bevis for Pythagoras' sætning ved hjælp af arealmodeller",
+      "activities": [
+        "Tegn fire ens retvinklede trekanter inden i et stort kvadrat med sidelængde a+b.",
+        "Beregn det samlede areal af de fire trekanter.",
+        "Bestem arealet af det indre kvadrat (hypotenusens kvadrat) ved at trække trekanternes areal fra det store kvadrats areal."
+      ],
+      "input": "expression",
+      "check": "rubric-review",
+      "visual": "geometry",
+      "misconception": "At fejltolke placeringen af trekanterne, så der opstår huller eller overlappende områder i beviset."
+    },
+    {
+      "id": "HF-MAT-C-16-04",
+      "skill": "Beregne hypotenusens længde når begge kateter er kendte",
+      "activities": [
+        "Indsæt værdierne for kateterne a=5 og b=12 i formlen c² = a² + b².",
+        "Udfør potensregningen for begge kateter.",
+        "Tag kvadratroden af summen for at finde c."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at tage kvadratroden til sidst og angive c² som svaret."
+    },
+    {
+      "id": "HF-MAT-C-16-05",
+      "skill": "Omskrive Pythagoras' sætning til at beregne en ukendt katete",
+      "activities": [
+        "Opstil ligningen a² + b² = c² med kendte værdier b=6 og c=10.",
+        "Isoler a² ved at trække b² fra c².",
+        "Beregn a ved at tage kvadratroden af resultatet."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At lægge hypotenusens kvadrat til katetens kvadrat i stedet for at trække fra."
+    },
+    {
+      "id": "HF-MAT-C-16-06",
+      "skill": "Anvende Pythagoras flere gange i sammensatte figurer for at finde rumdiagonaler",
+      "activities": [
+        "Identificér den første retvinklede trekant i bunden af kassen (sidelængder 4 og 3).",
+        "Beregn diagonalen i bunden ved hjælp af Pythagoras.",
+        "Brug denne diagonal og højden (12) som kateter i en ny retvinklet trekant for at finde rumdiagonalen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At forsøge at indsætte alle tre dimensioner direkte i én Pythagoras-ligning uden mellemregning."
+    },
+    {
+      "id": "HF-MAT-C-16-07",
+      "skill": "Modelere praktiske situationer geometrisk og løse dem med Pythagoras",
+      "activities": [
+        "Skitsér stigen, gulvet og væggen som en retvinklet trekant.",
+        "Identificér hvilken side der er hypotenusen (stigen).",
+        "Opskriv og løs ligningen for den ukendte lodrette katete (højden)."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At antage at stigen er en katete, fordi den 'står op ad' væggen, i stedet for at være hypotenusen."
+    }
+  ]
+}

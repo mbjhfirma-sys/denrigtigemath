@@ -1,0 +1,166 @@
+{
+  "chapterId": "HF-MAT-C-21",
+  "chapterTitle": "Kombinatorik",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-21-01",
+      "skill": "Forståelse af kombinatorik som tælling af mulige sammensætninger",
+      "activities": [
+        "Tegn alle mulige sæt tøj (trøje/bukser) ud fra en given liste og tæl dem manuelt.",
+        "Identificer om et givent scenarie kræver optælling af valg eller placeringer.",
+        "Diskuter hvorfor manuel optælling bliver upraktisk ved store antal."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At tro at rækkefølgen af valg altid har betydning for antallet af resultater."
+    },
+    {
+      "id": "HF-MAT-C-21-02",
+      "skill": "Systematisk opstilling af muligheder via lister, tabeller og træer",
+      "activities": [
+        "Opret en tabel med farver som rækker og former som kolonner for at finde alle symboler.",
+        "Konstruer et tælletræ for at vise alle kombinationer af to egenskaber.",
+        "Sammenlign en tilfældig liste med en systematisk liste for at identificere mangler eller dubletter."
+      ],
+      "input": "graph",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At overse muligheder eller tælle den samme mulighed flere gange pga. mangel på system."
+    },
+    {
+      "id": "HF-MAT-C-21-03",
+      "skill": "Anvendelse af additionsprincippet for disjunkte grupper",
+      "activities": [
+        "Beregn antal valgmuligheder når man skal vælge enten én salat eller én suppe fra menukortet.",
+        "Forklar hvorfor tallene lægges sammen i stedet for multipliceres.",
+        "Løs opgaver hvor valgmulighederne er gensidigt udelukkende."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "none",
+      "misconception": "At bruge multiplikationsprincippet når valgene er 'enten/eller' i stedet for 'og'.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-21-04",
+      "skill": "Anvendelse af multiplikationsprincippet for sekventielle valg",
+      "activities": [
+        "Visualiser menuvalg (hovedret + dessert) med et tælletræ.",
+        "Beregn totalt antal kombinationer ved at gange antal muligheder per trin.",
+        "Identificer problemer der kræver multiplikation frem for addition."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At addere antallet af muligheder i hvert trin i stedet for at multiplicere dem."
+    },
+    {
+      "id": "HF-MAT-C-21-05",
+      "skill": "Kombination af additions- og multiplikationsprincippet",
+      "activities": [
+        "Opdel et komplekst menuvalg i delproblemer (sandwich-menu vs. suppe-menu).",
+        "Beregn muligheder for hver delmenu separat ved multiplikation.",
+        "Find det samlede antal ved at lægge resultaterne af de forskellige menutyper sammen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at summere de separate grupper eller at blande principperne inden for én gruppe."
+    },
+    {
+      "id": "HF-MAT-C-21-06",
+      "skill": "Forståelse og beregning af fakultet (n!)",
+      "activities": [
+        "Beregn antallet af rækkefølger for 5 personer ved trinvis multiplikation.",
+        "Skriv produktet 5*4*3*2*1 som 5! og udregn værdien.",
+        "Undersøg hvorfor 0! defineres som 1 i konteksten af tomme udvalg."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At tro at n! betyder n * (n-1) uden at fortsætte ned til 1, eller at forveksle notationen med potens."
+    },
+    {
+      "id": "HF-MAT-C-21-07",
+      "skill": "Afgørelse af om rækkefølge har betydning",
+      "activities": [
+        "Sammenlign antallet af måder at vælge et par (udvalg) med antallet af måder at tildele roller (formand/næstformand).",
+        "Analyser om bytte af elementer skaber et nyt resultat i givne scenarier.",
+        "Kategoriser opgaver som ordnede (permutationer) eller uordnede (kombinationer)."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At behandle alle udvælgelser som ordnede selvom rollen er ens for alle valgte."
+    },
+    {
+      "id": "HF-MAT-C-21-08",
+      "skill": "Identifikation og optælling af kombinationer",
+      "activities": [
+        "Find alle unikke par af bogstavkort (A-E) uden hensyn til rækkefølge.",
+        "Brug systematisk optælling (fasthold første element) til at undgå dubletter.",
+        "Definér hvad en kombination er i modsætning til en permutation."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At tælle AB og BA som to forskellige kombinationer."
+    },
+    {
+      "id": "HF-MAT-C-21-09",
+      "skill": "Anvendelse af kombinationsformlen K(n,r)",
+      "activities": [
+        "Indsæt værdier for n og r i formlen n!/(r!(n-r)!).",
+        "Udregn faktorerne trin for trin for at finde antallet af udvalg.",
+        "Verificér resultatet mod en manuel optælling for små tal."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "Fejl i indsættelsen af parentesser eller forkert beregning af fakulteterne i nævneren."
+    },
+    {
+      "id": "HF-MAT-C-21-10",
+      "skill": "Argumentation for kombinationsformlen via ordnede valg",
+      "activities": [
+        "Beregn antallet af ordnede valg (permutationer) for at trække 3 kort af 5.",
+        "Bestem hvor mange gange hver unik kombination indgår i de ordnede valg.",
+        "Divider antallet af ordnede valg med antallet af interne rækkefølger for at få kombinationstal."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at dividere med r! eller at bruge forkert divisor for antallet af permutationer pr. kombination."
+    },
+    {
+      "id": "HF-MAT-C-21-11",
+      "skill": "Aflæsning af kombinationstal fra Pascals trekant",
+      "activities": [
+        "Byg de første 5 rækker af Pascals trekant ved at summere skråtal.",
+        "Find K(4,2) ved at lokalisere det korrekte element i trekantens 4. række.",
+        "Forklar sammenhængen mellem trekantens position (n,r) og kombinationsformlen."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "number-line",
+      "misconception": "At tælle rækkerne forkert (starte ved 1 i stedet for 0) eller at aflæse wrong column index.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-21-12",
+      "skill": "Valg af korrekt metode i virkelighedsnære problemer",
+      "activities": [
+        "Analyser tre forskellige scenarier (menu, udvalg, præmier) og vælg passende formel/princip.",
+        "Formulér løsningsstrategi før beregning for hver opgave.",
+        "Fortolk det beregnede resultat i konteksten af problemstillingen."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At anvende den samme metode på alle opgaver uden at analysere om rækkefølge eller gentagelse er relevant."
+    }
+  ]
+}

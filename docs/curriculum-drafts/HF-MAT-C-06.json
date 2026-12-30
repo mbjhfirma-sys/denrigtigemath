@@ -1,0 +1,86 @@
+{
+  "chapterId": "HF-MAT-C-06",
+  "chapterTitle": "Formler og formelomskrivning",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-06-01",
+      "skill": "Identificere variable og konstanter i en given formel samt forstå deres betydning",
+      "activities": [
+        "Kort aktivitet 1: Eleverne får vist formlen A = b * h og skal markere, hvilket bogstav der repræsenterer arealet, bredden og højden.",
+        "Kort aktivitet 2: Eleverne modtager tre forskellige rektangler med målte sider og skal beregne arealet ved at indsætte tallene i formlen.",
+        "Kort aktivitet 3: Eleverne diskuterer i par, hvad der sker med arealet, hvis både bredde og højden fordobles, uden at bruge lommeregner."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "Forveksling af variable (f.eks. tror eleven at 'b' står for bundlinjen i stedet for bredden, eller ignorerer enheder)."
+    },
+    {
+      "id": "HF-MAT-C-06-02",
+      "skill": "Indsætte kendte værdier i en arealformel og udføre beregningen korrekt med hensyn til regningsarternes hierarki",
+      "activities": [
+        "Kort aktivitet 1: Eleverne får oplyst grundlinje og højde på en trekant og skal beregne arealet ved at indsætte tallene i T = 0.5 * g * h.",
+        "Kort aktivitet 2: Eleverne løser en opgave hvor de skal beregne arealet af en trekant med decimaltal, og skal angive resultatet med korrekt enhed.",
+        "Kort aktivitet 3: Eleverne sammenligner to elevers løsninger på samme opgave, hvor den ene har glemt at gange med 0.5, og identificerer fejlen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "Glemme faktoren 1/2 i trekantens arealformel eller forkert håndtering af decimaltal ved multiplikation."
+    },
+    {
+      "id": "HF-MAT-C-06-03",
+      "skill": "Isolere en variabel i en simpel produktformel ved brug af division",
+      "activities": [
+        "Kort aktivitet 1: Eleverne omskriver formlen A = b * h til h = A / b ved at dividere begge sider med b.",
+        "Kort aktivitet 2: Eleverne bruger den omskrevne formel til at finde højden, når arealet er 24 m² og bredden er 6 m.",
+        "Kort aktivitet 3: Eleverne tester om formlen virker, hvis b = 0, og diskuterer hvorfor division med nul ikke er tilladt."
+      ],
+      "input": "expression",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At trække fra b på begge sider i stedet for at dividere, eller at glemme at dividere hele venstre side."
+    },
+    {
+      "id": "HF-MAT-C-06-04",
+      "skill": "Isolere en variabel i en formel indeholdende brøker ved at fjerne brøken først",
+      "activities": [
+        "Kort aktivitet 1: Eleverne ganger begge sider af ligningen A = 1/2 * h * g med 2 for at fjerne brøken.",
+        "Kort aktivitet 2: Eleverne fortsætter med at isolere h ved at dividere med g, og skriver slutresultatet h = 2A / g.",
+        "Kort aktivitet 3: Eleverne indsætter A=30 og g=12 i den omskrevne formel for at verificere at h bliver 5."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At dividere med 2 i stedet for at gange med 2 for at fjerne brøken 1/2, eller at glemme at gange tælleren med 2."
+    },
+    {
+      "id": "HF-MAT-C-06-05",
+      "skill": "Isolere en variabel i anden potens ved brug af kvadratroden",
+      "activities": [
+        "Kort aktivitet 1: Eleverne dividerer begge sider af A = pi * r^2 med pi for at få r^2 alene på højre side.",
+        "Kort aktivitet 2: Eleverne tager kvadratroden på begge sider for at isolere r, og skriver r = sqrt(A/pi).",
+        "Kort aktivitet 3: Eleverne beregner radius numerisk for et cirkelareal på 100 cm² og diskuterer hvorfor kun den positive rod accepteres."
+      ],
+      "input": "expression",
+      "check": "rubric-review",
+      "visual": "geometry",
+      "misconception": "At tage kvadratroden af kun r^2 men glemme at tage kvadratroden af hele udtrykket på venstre side (A/pi), eller at angive både positiv og negativ løsning."
+    },
+    {
+      "id": "HF-MAT-C-06-06",
+      "skill": "Opstille en lineær formel ud fra en sproglig beskrivelse af en startværdi og en ændringsrate",
+      "activities": [
+        "Kort aktivitet 1: Eleverne tabellerer resterende areal efter 0, 1, 2 og 3 timer baseret på startværdien 150 m² og hastigheden 10 m²/time.",
+        "Kort aktivitet 2: Eleverne observerer mønsteret i tabellen og indfører variablen x for antal timer.",
+        "Kort aktivitet 3: Eleverne skriver formlen A = 150 - 10x og forklarer hvad hvert led i formlen repræsenterer i konteksten."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "data-chart",
+      "misconception": "At vende fortegnene (skrive A = 10x - 150) eller at glemme at multiplicere ændringsraten med variablen x."
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "chapterId": "HF-MAT-C-08",
+  "chapterTitle": "Rentesregning",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-08-01",
+      "skill": "Beregning af rentebeløb og slutkapital ved én termin",
+      "activities": [
+        "Beregn 5% af 1.000 kr ved at omregne procent til decimaltal og gange.",
+        "Tegn en bjælke, der viser startkapitalen på 1.000 kr, og tilføj den beregnede rente som en ekstra sektion.",
+        "Angiv den nye slutkapital ved at lægge rentebeløbet til startkapitalen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at lægge rentebeløbet til startkapitalen eller at forveksle renteprocenten med selve beløbet uden omregning."
+    },
+    {
+      "id": "HF-MAT-C-08-02",
+      "skill": "Følger kapitaludvikling år for år ved rentes rente",
+      "activities": [
+        "Udfyld tabelrækken for år 1 ved at beregne 10% af 1.000 kr.",
+        "Beregn renten for år 2 ud fra den opdaterede kapital (1.100 kr), ikke startkapitalen.",
+        "Sammenlign rentebeløbet i år 1 og år 2 for at identificere 'rentes rente'-effekten."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "At beregne renten af den oprindelige startkapital hvert år (lineær vækst) i stedet for af den aktuelle kapital (eksponentiel vækst)."
+    },
+    {
+      "id": "HF-MAT-C-08-03",
+      "skill": "Anvendelse af kapitalfremskrivningsformlen K=K₀(1+r)ⁿ",
+      "activities": [
+        "Identificer værdierne for K₀, r og n fra opgaveteksten.",
+        "Indsæt værdierne i formlen K = 2000 * (1 + 0.05)^3.",
+        "Beregn slutkapitalen ved hjælp af lommeregner eller digitalt værktøj."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At indsætte procenten som heltal (f.eks. 5) i stedet for decimaltal (0.05) i formlen."
+    },
+    {
+      "id": "HF-MAT-C-08-04",
+      "skill": "Forståelse af algebraisk udledning af renteformlen",
+      "activities": [
+        "Skriv udtrykket for kapitalen efter 1 termin: K₁ = K₀ + K₀·r.",
+        "Sæt K₀ uden for parentes for at få K₁ = K₀(1+r).",
+        "Gentag processen for K₂ ved at erstatte K₀ med K₁ for at vise eksponentens fremkomst."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At tro at (1+r)² betyder 1 + r² i stedet for (1+r)·(1+r)."
+    },
+    {
+      "id": "HF-MAT-C-08-05",
+      "skill": "Omskrivning og brug af formel for startkapital K₀=K/(1+r)ⁿ",
+      "activities": [
+        "Isoler K₀ i ligningen K = K₀(1+r)ⁿ ved division.",
+        "Indsæt kendte værdier (K=1210, r=0.10, n=2) i den omskrevne formel.",
+        "Beregn startkapitalen ved at dividere slutkapitalen med fremskrivningsfaktoren opløftet i n."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At trække renten fra slutkapitalen i stedet for at dividere med fremskrivningsfaktoren."
+    },
+    {
+      "id": "HF-MAT-C-08-06",
+      "skill": "Bestemmelse af rente via rodtrækning r=√[n]{K/K₀}-1",
+      "activities": [
+        "Opstil ligningen 1210 = 1000(1+r)².",
+        "Divider begge sider med 1000 for at isolere (1+r)².",
+        "Tag kvadratroden af resultatet og træk 1 fra for at finde r."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At dividere den samlede vækst med antallet af år (lineær approksimation) i stedet for at bruge roden."
+    },
+    {
+      "id": "HF-MAT-C-08-07",
+      "skill": "Løsning af eksponentiel ligning for antal terminer n",
+      "activities": [
+        "Opstil ligningen 1300 = 1000(1.10)ⁿ.",
+        "Brug logaritmer eller et digitalt værktøj til at isolere n i eksponenten.",
+        "Fortolk resultatet som det mindste heltallige antal år, hvor målet er nået."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At afrunde nedad, selvom kapitalen endnu ikke har nået grænsen ved det laveste heltal."
+    },
+    {
+      "id": "HF-MAT-C-08-08",
+      "skill": "Omregning mellem periodevise og årlige renter R=(1+r)ⁿ-1",
+      "activities": [
+        "Beregn den samlede faktor over 12 måneder ved at opløfte (1+0.01) i 12.",
+        "Træk 1 fra resultatet for at finde den effektive årlige rente.",
+        "Sammenlign denne værdi med den naive beregning 1% * 12 for at se forskellen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At antage at 1% månedlig rente svarer præcist til 12% årlig rente uden at tage højde for rentes rente."
+    },
+    {
+      "id": "HF-MAT-C-08-09",
+      "skill": "Modellering af kapitalfald ved negativ rente",
+      "activities": [
+        "Bestem fremskrivningsfaktoren ved at lægge den negative rente til 1 (1 - 0.05).",
+        "Beregn kapitalen efter 1 og 2 år ved gentagen multiplikation med faktoren.",
+        "Beskriv hvordan faldet i kroner ændrer sig over tid, selvom procenten er konstant."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At tro at kapitalen falder med et fast kronebeløb hvert år, uanset hvor stor kapitalen er."
+    },
+    {
+      "id": "HF-MAT-C-08-10",
+      "skill": "Løsning af ligningssystem for sammenligning af to opsparinger",
+      "activities": [
+        "Opstil modellerne A(n) = 1000(1.05)ⁿ og B(n) = 900(1.10)ⁿ.",
+        "Sæt A(n) = B(n) og løs for n ved hjælp af logaritmer.",
+        "Konkluder hvilket tidspunkt konto B overhaler konto A."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At sammenligne kun startkapitalerne eller kun renteprocesserne uden at løse den fulde ligning for skæringspunktet."
+    }
+  ]
+}

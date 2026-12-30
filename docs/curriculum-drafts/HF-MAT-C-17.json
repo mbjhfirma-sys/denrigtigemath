@@ -1,0 +1,271 @@
+{
+  "chapterId": "HF-MAT-C-17",
+  "chapterTitle": "Trigonometri",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-17-01",
+      "skill": "Forståelse af forholdet mellem vinkler og sidelængder i retvinklede trekanter",
+      "activities": [
+        "Beregn forholdet mellem højde og bredde for tre givne retvinklede trekanter med forskellige størrelser men samme vinkel.",
+        "Identificer hvilke sider der er modstående, hosliggende og hypotenuse i en given trekant ud fra en markeret vinkel.",
+        "Sammenlign forholdene fra de tre trekanter for at konstatere, at de er ens."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at sidelængden alene bestemmer vinklen uden hensyn til den anden side"
+    },
+    {
+      "id": "HF-MAT-C-17-02",
+      "skill": "Identifikation af hosliggende og modstående katete samt hypotenuse relativt til en valgt vinkel",
+      "activities": [
+        "Markér hypotenusen i fem forskellige retvinklede trekanter uanset vinkelens placering.",
+        "Angiv navnet på siden over for vinkel A i en given trekant.",
+        "Angiv navnet på siden ved siden af vinkel B (ikke hypotenusen) i den samme trekant."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At forveksle hypotenusen med den længste katete eller at tro at 'hosliggende' altid er den vandrette side"
+    },
+    {
+      "id": "HF-MAT-C-17-03",
+      "skill": "Forståelse af enhedscirklen som geometrisk model for vinkler og koordinater",
+      "activities": [
+        "Tegn enhedscirklen i et koordinatsystem og markér punktet for 0 grader.",
+        "Bestem koordinaterne for punktet på cirklen ved 90 grader.",
+        "Beskriv hvordan radius ændrer sig når vinklen øges fra 0 til 90 grader."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At tro at radius bliver større når vinklen bliver større"
+    },
+    {
+      "id": "HF-MAT-C-17-04",
+      "skill": "Aflæsning af cosinus som x-koordinat på enhedscirklen",
+      "activities": [
+        "Find x-koordinaten for punktet på enhedscirklen ved 60 grader.",
+        "Skriv værdien af cos(60°) baseret på aflæsningen.",
+        "Forklar hvorfor cos(v) falder når v stiger fra 0° til 90°."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "function-graph",
+      "misconception": "At forveksle y-koordinaten med cosinus-værdien",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-17-05",
+      "skill": "Aflæsning af sinus som y-koordinat på enhedscirklen",
+      "activities": [
+        "Find y-koordinaten for punktet på enhedscirklen ved 30 grader.",
+        "Skriv værdien af sin(30°) baseret på aflæsningen.",
+        "Sammenlign sin(30°) med cos(60°) og forklar sammenhængen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At tro at sinus altid er lig med cosinus for komplementære vinkler uden at forstå årsagen"
+    },
+    {
+      "id": "HF-MAT-C-17-06",
+      "skill": "Forståelse af tangens som forholdet sin/cos eller via tangentlinjen",
+      "activities": [
+        "Beregn tan(45°) ved at dividere sin(45°) med cos(45°).",
+        "Identificer skæringspunktet T på tangentlinjen for vinklen 45°.",
+        "Forklar hvorfor tan(v) går mod uendelig når v nærmer sig 90°."
+      ],
+      "input": "expression|text",
+      "check": "deterministic|rubric-review",
+      "visual": "geometry",
+      "misconception": "At tro at tangens er defineret ved 90 grader",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-17-07",
+      "skill": "Anvendelse af sinusformlen til beregning af ukendt katete",
+      "activities": [
+        "Opstil ligningen sin(A) = a/c for en trekant med A=30°, c=10.",
+        "Indsæt værdien for sin(30°) og isoler a.",
+        "Beregn den numeriske værdi af a."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At bruge cosinus-formlen når man kender modstående katete og hypotenuse"
+    },
+    {
+      "id": "HF-MAT-C-17-08",
+      "skill": "Anvendelse af cosinusformlen til beregning af ukendt katete",
+      "activities": [
+        "Identificer den hosliggende katete i en trekant med vinkel A=60°.",
+        "Opstil ligningen cos(A) = b/c med kendte værdier.",
+        "Løs for b når c=10."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At forveksle hjørnet C med sidelængden c i formlen"
+    },
+    {
+      "id": "HF-MAT-C-17-09",
+      "skill": "Anvendelse af tangensformlen til beregning af kateter",
+      "activities": [
+        "Vælg den rigtige trigonometriske funktion når kun de to kateter er involveret.",
+        "Opstil ligningen tan(A) = a/b for en bakke med hældning 45°.",
+        "Beregn højden h når bredden er 12 meter."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At invertere tæller og nævner i tangensbrøken"
+    },
+    {
+      "id": "HF-MAT-C-17-10",
+      "skill": "Geometrisk begrundelse for konstante forhold i ensvinklede trekanter",
+      "activities": [
+        "Beregn forholdet modstående/hypotenuse for en lille trekant (3-4-5).",
+        "Beregn det samme forhold for en stor ensvinklet trekant (6-8-10).",
+        "Konkluder om forholdet afhænger af trekantens størrelse."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at forholdet mellem siderne ændrer sig hvis trekanten skaleres op"
+    },
+    {
+      "id": "HF-MAT-C-17-11",
+      "skill": "Strategisk valg af sinus, cosinus eller tangens ud fra kendte/ukendte sider",
+      "activities": [
+        "Analyser tre opgaver: 1) Modstående+Hypotenuse, 2) Hosliggende+Hypotenuse, 3) Modstående+Hosliggende.",
+        "Vælg den korrekte funktion for hver opgave.",
+        "Begrund valget ved at referere til definitionerne."
+      ],
+      "input": "choice|text",
+      "check": "deterministic|rubric-review",
+      "visual": "none",
+      "misconception": "At altid vælge sinus fordi den er den første man lærer",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-17-12",
+      "skill": "Algebraisk isolation af ubekendt i sinus-ligninger",
+      "activities": [
+        "Løs ligningen sin(30°) = a/24 for a.",
+        "Løs ligningen sin(45°) = 10/c for c.",
+        "Sammenlign metoden for at isolere tællen versus nævneren."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At dividere med sinus-værdien i stedet for at gange, når den ukendte er i tælleren"
+    },
+    {
+      "id": "HF-MAT-C-17-13",
+      "skill": "Algebraisk isolation af ubekendt i cosinus-ligninger",
+      "activities": [
+        "Beregn den vandrette afstand for en rampe (cos 60° = b/8).",
+        "Beregn rampens længde hvis den vandrette afstand er 6m (cos 60° = 6/c).",
+        "Tjek om resultatet giver mening i forhold til hypotenusens længde."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At få en hypotenuse der er kortere end en katete"
+    },
+    {
+      "id": "HF-MAT-C-17-14",
+      "skill": "Algebraisk isolation af ubekendt i tangens-ligninger",
+      "activities": [
+        "Find modstående katete a når tan(45°) = a/9.",
+        "Find modstående katete a når tan(v)=0.75 og hosliggende b=20.",
+        "Omskriv formlen til a = b * tan(v)."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at multiplicere med den kendte katete for at isolere den ukendte"
+    },
+    {
+      "id": "HF-MAT-C-17-15",
+      "skill": "Brug af invers sinus til bestemmelse af vinkel",
+      "activities": [
+        "Opstil ligningen sin(A) = 8/10.",
+        "Anvend arcsin-funktionen til at finde A.",
+        "Diskuter notationen sin⁻¹(x) vs 1/sin(x)."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At tolke sin⁻¹(0.8) som 1/0.8"
+    },
+    {
+      "id": "HF-MAT-C-17-16",
+      "skill": "Brug af invers cosinus til bestemmelse af vinkel",
+      "activities": [
+        "Beregn forholdet hosliggende/hypotenuse for siderne 12 og 13.",
+        "Find vinklen A ved at anvende arccos på forholdet.",
+        "Rund resultatet af til nærmeste grad."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At indtaste brøken forkert i lommeregneren før arccos"
+    },
+    {
+      "id": "HF-MAT-C-17-17",
+      "skill": "Brug af invers tangens til bestemmelse af hældningsvinkel",
+      "activities": [
+        "Beregn hældningsforholdet 5/20.",
+        "Find vinklen v ved at anvende arctan på forholdet.",
+        "Fortolk resultatet som en hældningsprocent eller gradtal."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At bytte om på modstående og hosliggende katete før beregning"
+    },
+    {
+      "id": "HF-MAT-C-17-18",
+      "skill": "Aflæsning og anvendelse af tabelværdier for trigonometriske funktioner",
+      "activities": [
+        "Slå op sin(30°), cos(30°) og tan(30°) i en given tabel.",
+        "Brug tabellværdien for sin(30°) til at beregne en ukendt side.",
+        "Estimer tan(45°) uden tabel ved hjælp af symmetri."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "At læse forkert række/kolonne i tabellen"
+    },
+    {
+      "id": "HF-MAT-C-17-19",
+      "skill": "Systematisk løsning af alle ukendte dele i en retvinklet trekant",
+      "activities": [
+        "Find vinkel B ved hjælp af vinkelsummen.",
+        "Beregn side a ved hjælp af sinus.",
+        "Beregn side b ved hjælp af cosinus eller Pythagoras."
+      ],
+      "input": "expression",
+      "check": "rubric-review",
+      "visual": "geometry",
+      "misconception": "At glemme at tjekke om resultaterne opfylder Pythagoras' sætning"
+    },
+    {
+      "id": "HF-MAT-C-17-20",
+      "skill": "Modellering af praktiske problemer med retvinklede trekanter",
+      "activities": [
+        "Skitsér situationen med person, tårn og sigtelinje som en trekant.",
+        "Identificer hvilke mål der svarer til kateter og hypotenuse.",
+        "Opskriv og løs ligningen for tårnets totale højde inkl. øjenhøjde."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At glemme at lægge øjenhøjden til den beregnede højde over øjenhøjde"
+    }
+  ]
+}

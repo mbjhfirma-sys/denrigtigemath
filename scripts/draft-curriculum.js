@@ -5,11 +5,12 @@ const path=require('node:path');
 const curriculum=require('../data/curriculum.json');
 const {callModel,outputText}=require('../ai_author');
 
-const destination=process.env.MATHHUB_DRAFT_DIR||'/workspace/curriculum-drafts';
+const destination=process.env.MATHHUB_DRAFT_DIR||path.join(__dirname,'..','scratch','curriculum-drafts');
 const allowedInputs=new Set(['number','fraction','expression','choice','graph','text']);
 const allowedChecks=new Set(['deterministic','rubric-review']);
 const allowedVisuals=new Set(['none','number-line','fraction-model','coordinate-grid','function-graph','geometry','data-chart','context-svg']);
-const safeText=(value,min,max)=>typeof value==='string'&&value.trim().length>=min&&value.length<=max&&!/[<>]/.test(value);
+const safeText=(value,min,max)=>typeof value==='string'&&value.trim().length>=min&&value.length<=max;
+const allowedList=(value,allowed)=>typeof value==='string'&&value.split('|').every(item=>allowed.has(item.trim()));
 
 function prompt(chapter) {
   const lessons=chapter.lessons.map(l=>({id:l.id,title:l.title,objectives:l.objectives,manuscriptExcerpt:l.manuscript.slice(0,850)}));
@@ -18,18 +19,45 @@ function prompt(chapter) {
 function validate(chapter,result) {
   if(!result||!Array.isArray(result.lessons)||result.lessons.length!==chapter.lessons.length) throw Error('Wrong lesson count');
   for(const [i,row] of result.lessons.entries()) {
-    if(row?.id!==chapter.lessons[i].id||!safeText(row.skill,8,180)||!Array.isArray(row.activities)||row.activities.length!==3||!row.activities.every(x=>safeText(x,8,180))||new Set(row.activities).size!==3||!allowedInputs.has(row.input)||!allowedChecks.has(row.check)||!allowedVisuals.has(row.visual)||!safeText(row.misconception,8,180)) throw Error(`Invalid draft at ${chapter.lessons[i].id}`);
+    if(typeof row?.input==='string') row.input=row.input.split('|').map(x=>x.trim()==='table'?'number':x.trim()).filter(x=>allowedInputs.has(x)).join('|');
+    if(row?.id!==chapter.lessons[i].id||!safeText(row.skill,8,180)||!Array.isArray(row.activities)||row.activities.length!==3||!row.activities.every(x=>safeText(x,8,180))||new Set(row.activities).size!==3||!allowedList(row.input,allowedInputs)||!allowedList(row.check,allowedChecks)||!allowedList(row.visual,allowedVisuals)||!safeText(row.misconception,8,180)) throw Error(`Invalid draft at ${chapter.lessons[i].id}`);
   }
   return {chapterId:chapter.id,chapterTitle:chapter.title,status:'draft-unreviewed',source:'qwen3.8-flash',lessons:result.lessons};
 }
 async function generate(chapter) {
   const file=path.join(destination,`${chapter.id}.json`);
   if(fs.existsSync(file)) {try {validate(chapter,JSON.parse(fs.readFileSync(file,'utf8')));return {id:chapter.id,status:'existing'};}catch { /* Replace an invalid draft. */ }}
+  const rejected=path.join(destination,'rejected',`${chapter.id}.txt`);
   const key=process.env.qwen_apikey||process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY;
   if(!key) throw Error('Qwen key unavailable');
-  const response=await callModel(key,process.env.QWEN_MODEL||'qwen3.8-flash',prompt(chapter),'qwen',Math.min(8000,1600+chapter.lessons.length*220),{maxCalls:30,maxTokens:220000,timeoutMs:90000,thinking:false});
+  if(fs.existsSync(rejected)) {
+    const raw=JSON.parse(fs.readFileSync(rejected,'utf8'));
+    try {const draft=validate(chapter,raw);fs.writeFileSync(file,JSON.stringify(draft,null,2)+'\n');return {id:chapter.id,status:'recovered',lessons:draft.lessons.length};}
+    catch { /* A missing lesson can be requested alone. */ }
+    const present=new Set(raw?.lessons?.map(row=>row.id));
+    const missing=chapter.lessons.filter(lesson=>!present.has(lesson.id));
+    if(Array.isArray(raw?.lessons)&&missing.length>=1&&missing.length<=3&&raw.lessons.length+missing.length===chapter.lessons.length) {
+      try {
+        const partialChapter={...chapter,lessons:missing};
+        const response=await callModel(key,process.env.QWEN_MODEL||'qwen3.8-flash',prompt(partialChapter),'qwen',1600,{maxCalls:40,maxTokens:300000,timeoutMs:90000,thinking:false});
+        const addition=JSON.parse(outputText(response)?.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));
+        validate(partialChapter,addition);
+        const byId=new Map([...raw.lessons,...addition.lessons].map(row=>[row.id,row]));
+        const draft=validate(chapter,{lessons:chapter.lessons.map(lesson=>byId.get(lesson.id))});
+        fs.writeFileSync(file,JSON.stringify(draft,null,2)+'\n');
+        return {id:chapter.id,status:'recovered',lessons:draft.lessons.length};
+      } catch { /* Request the full chapter again. */ }
+    }
+  }
+  const response=await callModel(key,process.env.QWEN_MODEL||'qwen3.8-flash',prompt(chapter),'qwen',Math.min(8000,1600+chapter.lessons.length*220),{maxCalls:40,maxTokens:300000,timeoutMs:90000,thinking:false});
   const raw=outputText(response)?.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
-  const draft=validate(chapter,JSON.parse(raw));
+  let draft;
+  try {draft=validate(chapter,JSON.parse(raw));}
+  catch(error) {
+    fs.mkdirSync(path.join(destination,'rejected'),{recursive:true});
+    fs.writeFileSync(rejected,raw||'');
+    throw error;
+  }
   fs.mkdirSync(destination,{recursive:true});
   fs.writeFileSync(file,JSON.stringify(draft,null,2)+'\n');
   return {id:chapter.id,status:'drafted',lessons:draft.lessons.length};
@@ -50,7 +78,7 @@ async function main(args=process.argv.slice(2)) {
       (result.status==='failed'?console.error:console.log)(JSON.stringify(result));
     }
   }
-  const summary={chapters:chapters.length,drafted:results.filter(x=>['drafted','existing'].includes(x.status)).length,failed:results.filter(x=>x.status==='failed').length};
+  const summary={chapters:chapters.length,drafted:results.filter(x=>['drafted','existing','recovered'].includes(x.status)).length,failed:results.filter(x=>x.status==='failed').length};
   console.log(JSON.stringify({summary}));
   if(summary.failed) process.exitCode=1;
 }

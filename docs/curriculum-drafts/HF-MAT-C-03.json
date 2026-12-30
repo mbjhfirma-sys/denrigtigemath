@@ -1,0 +1,100 @@
+{
+  "chapterId": "HF-MAT-C-03",
+  "chapterTitle": "Potenser og rødder",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-03-01",
+      "skill": "Identificere grundtal og eksponent samt beregne potensværdier ved gentagen multiplikation",
+      "activities": [
+        "Omskriv udtrykket 5^3 til en produktlinje med tre faktorer.",
+        "Beregn værdien af 2^4 ved at gange grundtallet med sig selv det antal gange, eksponenten angiver.",
+        "Sammenlign resultatet af 3^2 med 2^3 for at illustrere forskellen på grundtal og eksponent."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At opfatte eksponenten som et tal, der skal ganges med grundtallet (f.eks. tro at 2^4 = 8 i stedet for 16)."
+    },
+    {
+      "id": "HF-MAT-C-03-02",
+      "skill": "Anvende potensregneregler for addition/subtraktion af eksponenter ved samme grundtal",
+      "activities": [
+        "Forenkl udtrykket a^3 * a^5 til én potens med grundtal a.",
+        "Beregn kvotienten 10^7 / 10^2 ved at trække eksponenterne fra hinanden.",
+        "Bestem eksponenten x i ligningen 2^x = 2^4 * 2^3."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At gange eksponenterne sammen ved multiplikation af potenser med samme grundtal (f.eks. tro at a^3 * a^5 = a^15)."
+    },
+    {
+      "id": "HF-MAT-C-03-03",
+      "skill": "Omregne mellem negative/nulte eksponenter og brøker/reciprokke værdier",
+      "activities": [
+        "Skriv 3^-2 som en brøk uden negative eksponenter.",
+        "Beregn værdien af 5^0 + 2^-1.",
+        "Forklar hvorfor 1/8 kan skrives som 2^-3 ved hjælp af division af potenser."
+      ],
+      "input": "fraction|text",
+      "check": "deterministic|rubric-review",
+      "visual": "number-line",
+      "misconception": "At opfatte negativ eksponent som et negativt resultat (f.eks. tro at 2^-3 = -8).",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-03-04",
+      "skill": "Beregn kvadratrødder af perfekte kvadrater og estimér rødder af ikke-perfekte tal",
+      "activities": [
+        "Find sidelængden af et kvadrat med arealet 64.",
+        "Estimér værdien af √50 ved at placere den mellem to heltallige kvadratrødder.",
+        "Angiv om √16 er rational eller irrational, og begrund svaret."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At forveksle kvadratroden med halvering af tallet (f.eks. tro at √16 = 8)."
+    },
+    {
+      "id": "HF-MAT-C-03-05",
+      "skill": "Løse simple ligninger involving kubikrødder og n-te rødder",
+      "activities": [
+        "Løs ligningen x^3 = 125 for x.",
+        "Find kanten af en terning med rumfang 8 cm^3.",
+        "Beregn ∛(-27) og forklar hvorfor resultatet er negativt."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at kubikroden af et negativt tal er udefineret eller kompleks i reelle tal."
+    },
+    {
+      "id": "HF-MAT-C-03-06",
+      "skill": "Isolere potensen i en andengradsligning og bestemme alle reelle løsninger",
+      "activities": [
+        "Løs ligningen x^2 - 9 = 0.",
+        "Løs ligningen 2x^2 = 50 og angiv begge løsninger.",
+        "Diskuter antallet af løsninger for x^2 = -4 i de reelle tal."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At kun angive den positive rod som løsning på x^2 = a (glemme minus-roden)."
+    },
+    {
+      "id": "HF-MAT-C-03-07",
+      "skill": "Konvertere mellem decimalnotation og videnskabelig notation",
+      "activities": [
+        "Skriv 0.00045 på videnskabelig form.",
+        "Skriv 3.2 * 10^5 som et almindeligt decimaltal.",
+        "Sammenlign størrelsen af 1.5 * 10^8 og 2.0 * 10^7."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At flytte decimaltegnet i forkert retning ved konvertering (f.eks. tro at 10^-3 gør tallet større)."
+    }
+  ]
+}
