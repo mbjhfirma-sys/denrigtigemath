@@ -18,6 +18,7 @@ const areaFormulas = require('./area-formulas');
 const formulaApplications = require('./formula-applications');
 const percentFoundation = require('./percent-foundation');
 const percentageChange = require('./percentage-change');
+const percentageAdvanced = require('./percentage-advanced');
 const polynomial = require('./polynomial');
 const ids = require('./qwen-lessons');
 const types = {
@@ -67,7 +68,10 @@ const types = {
   'HF-MAT-C-07-04':['linearBalance','linearSolution','linearClaim'],
   'HF-MAT-C-07-05':['linearBalance','linearSolution','linearClaim'],
   'HF-MAT-C-07-06':['linearBalance','linearSolution','linearClaim'],
-  'HF-MAT-C-07-07':['linearBalance','linearSolution','linearClaim']
+  'HF-MAT-C-07-07':['linearBalance','linearSolution','linearClaim'],
+  'HF-MAT-C-07-08':['linearBalance','linearSolution','linearClaim'],
+  'HF-MAT-C-07-09':['linearBalance','linearSolution','linearClaim'],
+  'HF-MAT-C-07-10':['linearBalance','linearSolution','linearClaim']
 };
 const independentType = {
   'HF-MAT-C-01-01':'classify','HF-MAT-C-01-02':'calculate',
@@ -82,7 +86,7 @@ const independentType = {
   'HF-MAT-C-04-04':'transformExpression','HF-MAT-C-04-05':'transformExpression','HF-MAT-C-04-06':'transformExpression',
   'HF-MAT-C-04-07':'substituteValue',
   'HF-MAT-C-05-01':'linearSolution','HF-MAT-C-05-02':'linearSolution','HF-MAT-C-05-03':'linearBalance',
-  'HF-MAT-C-05-04':'linearSolution','HF-MAT-C-05-05':'linearSolution','HF-MAT-C-05-06':'linearSolution','HF-MAT-C-05-07':'linearSolution','HF-MAT-C-05-08':'linearSolution','HF-MAT-C-05-09':'linearSolution','HF-MAT-C-05-10':'linearClaim','HF-MAT-C-05-11':'linearSolution','HF-MAT-C-05-12':'linearSolution','HF-MAT-C-05-13':'linearSolution','HF-MAT-C-06-01':'linearSolution','HF-MAT-C-06-02':'linearSolution','HF-MAT-C-06-03':'linearSolution','HF-MAT-C-06-04':'linearSolution','HF-MAT-C-06-05':'linearSolution','HF-MAT-C-06-06':'linearSolution','HF-MAT-C-07-01':'linearSolution','HF-MAT-C-07-02':'linearSolution','HF-MAT-C-07-03':'linearSolution','HF-MAT-C-07-04':'linearSolution','HF-MAT-C-07-05':'linearSolution','HF-MAT-C-07-06':'linearSolution','HF-MAT-C-07-07':'linearSolution'
+  'HF-MAT-C-05-04':'linearSolution','HF-MAT-C-05-05':'linearSolution','HF-MAT-C-05-06':'linearSolution','HF-MAT-C-05-07':'linearSolution','HF-MAT-C-05-08':'linearSolution','HF-MAT-C-05-09':'linearSolution','HF-MAT-C-05-10':'linearClaim','HF-MAT-C-05-11':'linearSolution','HF-MAT-C-05-12':'linearSolution','HF-MAT-C-05-13':'linearSolution','HF-MAT-C-06-01':'linearSolution','HF-MAT-C-06-02':'linearSolution','HF-MAT-C-06-03':'linearSolution','HF-MAT-C-06-04':'linearSolution','HF-MAT-C-06-05':'linearSolution','HF-MAT-C-06-06':'linearSolution','HF-MAT-C-07-01':'linearSolution','HF-MAT-C-07-02':'linearSolution','HF-MAT-C-07-03':'linearSolution','HF-MAT-C-07-04':'linearSolution','HF-MAT-C-07-05':'linearSolution','HF-MAT-C-07-06':'linearSolution','HF-MAT-C-07-07':'linearSolution','HF-MAT-C-07-08':'linearSolution','HF-MAT-C-07-09':'linearSolution','HF-MAT-C-07-10':'linearSolution'
 };
 const typeExamples = {
   classify:{type:'classify',title:'Vælg talmængde',values:{value:'√2'}},
@@ -283,7 +287,7 @@ function compose(lessonId, raw, slot, variant) {
   } else if (['substituteValue','substituteTerm','substituteClaim'].includes(type)) {
     ({prompt,answer,input,options,visual,hint,solution}=algebraSubstitute.compose(type,v));
   } else if (['linearParts','linearSolution','linearClaim','linearKind','linearBalance'].includes(type)) {
-    ({prompt,answer,input,answerRule,options,visual,hint,solution}=lessonId.startsWith('HF-MAT-C-07-')?(Number(lessonId.slice(-2))<=4?percentFoundation.compose(lessonId,type,v):percentageChange.compose(lessonId,type,v)):lessonId==='HF-MAT-C-05-09'?fractionEquations.compose(type,v):lessonId==='HF-MAT-C-05-10'?solutionCheck.compose(type,v):lessonId==='HF-MAT-C-05-11'?graphEquations.compose(type,v):lessonId==='HF-MAT-C-05-12'?casLesson.compose(type,v):lessonId==='HF-MAT-C-05-13'?wordEquations.compose(type,v):lessonId==='HF-MAT-C-06-05'?formulaApplications.circle(type,v):lessonId==='HF-MAT-C-06-06'?formulaApplications.remaining(type,v):['HF-MAT-C-06-03','HF-MAT-C-06-04'].includes(lessonId)?areaFormulas.composeInverse(type,v):lessonId.startsWith('HF-MAT-C-06-')?areaFormulas.compose(type,v):linearFoundation.compose(lessonId,type,v));
+    ({prompt,answer,input,answerRule,options,visual,hint,solution}=lessonId.startsWith('HF-MAT-C-07-')?(Number(lessonId.slice(-2))<=4?percentFoundation.compose(lessonId,type,v):Number(lessonId.slice(-2))<=7?percentageChange.compose(lessonId,type,v):percentageAdvanced.compose(lessonId,type,v)):lessonId==='HF-MAT-C-05-09'?fractionEquations.compose(type,v):lessonId==='HF-MAT-C-05-10'?solutionCheck.compose(type,v):lessonId==='HF-MAT-C-05-11'?graphEquations.compose(type,v):lessonId==='HF-MAT-C-05-12'?casLesson.compose(type,v):lessonId==='HF-MAT-C-05-13'?wordEquations.compose(type,v):lessonId==='HF-MAT-C-06-05'?formulaApplications.circle(type,v):lessonId==='HF-MAT-C-06-06'?formulaApplications.remaining(type,v):['HF-MAT-C-06-03','HF-MAT-C-06-04'].includes(lessonId)?areaFormulas.composeInverse(type,v):lessonId.startsWith('HF-MAT-C-06-')?areaFormulas.compose(type,v):linearFoundation.compose(lessonId,type,v));
   } else if (type==='classify') {
     const value=normalizedNumber(v.value);v.value=value;answer=classify(value);input='choice';options=['Naturligt tal','Helt tal','Rationalt tal','Irrationalt tal'];
     prompt=`Hvilken er den mindste talmængde, som ${shown(value)} hører til?`;
@@ -464,6 +468,9 @@ function wrongFeedback(exercise,written) {
       if(exercise.lessonId.endsWith('05')&&n===v.change) return `Du har skrevet procenttallet. Divider ${v.change} med 100 for at få vækstraten.`;
       if(exercise.lessonId.endsWith('06')&&n===v.change/100) return `Du har fundet vækstraten. Læg 1 til for at få fremskrivningsfaktoren.`;
       if(exercise.lessonId.endsWith('07')&&n===v.base*v.change/100) return `Du har fundet ændringen i kroner. Læg den til begyndelsesprisen for at få slutprisen.`;
+      if(exercise.lessonId.endsWith('08')&&n===-v.change) return `Fortegnet er vendt. Træk startprisen fra slutprisen, og divider med startprisen.`;
+      if(exercise.lessonId.endsWith('09')&&n===v.base*(100+v.first+v.second)/100) return `Den anden procentændring skal beregnes af værdien efter den første. Gang med de to fremskrivningsfaktorer i rækkefølge.`;
+      if(exercise.lessonId.endsWith('10')) {const points=v.after-v.before,relative=Math.round(points/v.before*10000)/100;if(v.mode==='points'&&n===relative) return `Du har beregnet den relative ændring i procent. Procentpoint er blot ${v.after} − ${v.before}.`;if(v.mode==='relative'&&n===points) return `Du har fundet procentpoint. Divider forskellen med startandelen ${v.before} %, og gang med 100.`;}
     }
   }
   if (exercise.objective==='reason') return `Se på tallene og metoden én gang til: ${explanation(exercise)}`;
@@ -516,7 +523,7 @@ async function pick(lessonId,slot,seen,studentId) {
     if (retryType==='substituteClaim') return item.answer===last.answer&&Math.sign(item.values.at)===Math.sign(last.values.at);
     if (retryType==='substituteValue') return Math.sign(item.values.at)===Math.sign(last.values.at);
     if (retryType==='linearParts') return item.values.target===last.values.target;
-    if (lessonId.startsWith('HF-MAT-C-07-')&&retryType?.startsWith('linear')) return (retryType==='linearBalance'?item.values.target===last.values.target:retryType==='linearSolution'?item.values.mode===last.values.mode:item.answer===last.answer)&&(Number(lessonId.slice(-2))<5||Math.sign(item.values.change)===Math.sign(last.values.change));
+    if (lessonId.startsWith('HF-MAT-C-07-')&&retryType?.startsWith('linear')) {const index=Number(lessonId.slice(-2));return (retryType==='linearBalance'?item.values.target===last.values.target:retryType==='linearSolution'?item.values.mode===last.values.mode:item.answer===last.answer)&&(index<5||index>8||Math.sign(item.values.change)===Math.sign(last.values.change))&&(index!==9||Math.sign(item.values.first)===Math.sign(last.values.first)&&Math.sign(item.values.second)===Math.sign(last.values.second))&&(index!==10||Math.sign(item.values.after-item.values.before)===Math.sign(last.values.after-last.values.before));}
     if (retryType==='linearKind'||retryType==='linearClaim') return item.answer===last.answer&&item.values.form===last.values.form&&item.values.mode===last.values.mode&&(lessonId!=='HF-MAT-C-05-08'||(item.values.d===0)===(last.values.d===0));
     if (retryType==='linearBalance') return item.values.operation===last.values.operation&&item.values.form===last.values.form&&(lessonId!=='HF-MAT-C-05-08'||(item.values.d===0)===(last.values.d===0));
     if (retryType==='linearSolution') return item.values.form===last.values.form&&(lessonId!=='HF-MAT-C-05-08'||(item.values.d===0)===(last.values.d===0));
@@ -619,7 +626,10 @@ function instruction(lesson) {
     'HF-MAT-C-07-04':'Efter rabat er 100−p procent tilbage. Find oprindelig pris ved at dividere den betalte pris med (100−p)/100.',
     'HF-MAT-C-07-05':'Vækstraten er den procentvise ændring med fortegn divideret med 100. Stigning giver positiv r, fald negativ r.',
     'HF-MAT-C-07-06':'Fremskrivningsfaktoren er F=1+r. Over 1 ved stigning, under 1 ved fald.',
-    'HF-MAT-C-07-07':'Slutværdi S=B×(1+r). Brug både stigninger og fald, og skeln mellem procent og kronebeløb.'
+    'HF-MAT-C-07-07':'Slutværdi S=B×(1+r). Brug både stigninger og fald, og skeln mellem procent og kronebeløb.',
+    'HF-MAT-C-07-08':'Find procentvis ændring som (slut−start)/start × 100 med korrekt fortegn. Startværdien er reference.',
+    'HF-MAT-C-07-09':'Gentagne ændringer kræver multiplikation af fremskrivningsfaktorer; den anden procent beregnes af den nye værdi.',
+    'HF-MAT-C-07-10':'Procentpoint er direkte forskel mellem procenttal; relativ procentændring dividerer forskellen med startandelen.'
   };
   const example=type=>{
     if(lesson.id==='HF-MAT-C-05-01'&&type==='linearParts') return {a:1,b:3,root:4,target:'left'};
@@ -632,7 +642,7 @@ function instruction(lesson) {
     if(lesson.id==='HF-MAT-C-05-13'&&type.startsWith('linear')) return {context:'rental',a:25,b:40,root:4,...(type==='linearClaim'?{claim:4}:{})};
     if(lesson.id==='HF-MAT-C-06-05'&&type.startsWith('linear')) return {mode:'exact',radius:4,...(type==='linearBalance'?{target:'step'}:{}),...(type==='linearClaim'?{claim:4}:{})};
     if(lesson.id==='HF-MAT-C-06-06'&&type.startsWith('linear')) return {start:150,rate:10,time:4,...(type==='linearBalance'?{target:'formula'}:{}),...(type==='linearClaim'?{claim:110}:{})};
-    if(lesson.id.startsWith('HF-MAT-C-07-')&&type.startsWith('linear')) return Number(lesson.id.slice(-2))<=4?{percent:25,...(lesson.id==='HF-MAT-C-07-02'?{whole:500}:{}),...(lesson.id==='HF-MAT-C-07-03'?{whole:100}:{}),...(lesson.id==='HF-MAT-C-07-04'?{whole:600}:{}),...(type==='linearBalance'?{target:lesson.id.endsWith('01')?'meaning':lesson.id.endsWith('02')?'decimal':lesson.id.endsWith('03')?'numerator':'remaining'}:{}),...(lesson.id.endsWith('01')&&type==='linearSolution'?{mode:'toDecimal'}:{}),...(type==='linearClaim'?{claim:lesson.id.endsWith('01')?25:lesson.id.endsWith('02')?125:lesson.id.endsWith('03')?25:600}:{})}:{base:200,change:10,...(type==='linearBalance'?{target:lesson.id.endsWith('05')?'sign':lesson.id.endsWith('06')?'factorRule':'factor'}:{}),...(type==='linearClaim'?{claim:lesson.id.endsWith('07')?220:10}:{})};
+    if(lesson.id.startsWith('HF-MAT-C-07-')&&type.startsWith('linear')) {const index=Number(lesson.id.slice(-2));return index<=4?{percent:25,...(index===2?{whole:500}:{}),...(index===3?{whole:100}:{}),...(index===4?{whole:600}:{}),...(type==='linearBalance'?{target:index===1?'meaning':index===2?'decimal':index===3?'numerator':'remaining'}:{}),...(index===1&&type==='linearSolution'?{mode:'toDecimal'}:{}),...(type==='linearClaim'?{claim:index===1?25:index===2?125:index===3?25:600}:{})}:index<=7?{base:200,change:10,...(type==='linearBalance'?{target:index===5?'sign':index===6?'factorRule':'factor'}:{}),...(type==='linearClaim'?{claim:index===7?220:10}:{})}:index===8?{base:200,change:10,...(type==='linearBalance'?{target:'difference'}:{}),...(type==='linearClaim'?{claim:10}:{})}:index===9?{base:100,first:20,second:-20,...(type==='linearBalance'?{target:'firstFactor'}:{}),...(type==='linearClaim'?{claim:96}:{})}:{before:20,after:25,...(type==='linearBalance'?{target:'points'}:{}),...(type==='linearSolution'?{mode:'points'}:{}),...(type==='linearClaim'?{claim:5}:{})};}
     if(lesson.id.startsWith('HF-MAT-C-06-')&&type.startsWith('linear')) {const rectangle=['HF-MAT-C-06-01','HF-MAT-C-06-03'].includes(lesson.id),inverse=['HF-MAT-C-06-03','HF-MAT-C-06-04'].includes(lesson.id),width=rectangle?4:8,height=rectangle?3:5;return {shape:rectangle?'rectangle':'triangle',width,height,...(type==='linearBalance'?{target:inverse?'step':'meaning'}:{}),...(type==='linearClaim'?{claim:inverse?height:rectangle?12:20}:{})};}
     if(['HF-MAT-C-05-04','HF-MAT-C-05-05','HF-MAT-C-05-06'].includes(lesson.id)&&type.startsWith('linear')) {
       const base=lesson.id==='HF-MAT-C-05-04'?{a:1,b:3,root:4}:lesson.id==='HF-MAT-C-05-05'?{a:3,b:0,root:6,form:'quotient'}:{a:3,b:2,root:4};
@@ -705,7 +715,8 @@ function plannedItems(lesson,raw,variants) {
     if(items[8].answer!=='Ja'||items[9].answer!=='Nej') fail('Procentplanen skal kontrollere både et rigtigt og et forkert svar');
     if(new Set(items.slice(0,8).filter(item=>item.objective==='linearBalance').map(item=>item.values.target)).size!==3) fail('Procentplanen skal dække tre delfærdigheder');
     if(lesson.id.endsWith('01')&&new Set(items.slice(0,8).filter(item=>item.objective==='linearSolution').map(item=>item.values.mode)).size!==2) fail('Procentplanen skal omregne begge veje');
-    if(Number(lesson.id.slice(-2))>=5&&new Set(items.slice(0,8).map(item=>Math.sign(item.values.change))).size!==2) fail('Procentplanen skal have både stigninger og fald');
+    if(Number(lesson.id.slice(-2))>=5&&Number(lesson.id.slice(-2))<=8&&new Set(items.slice(0,8).map(item=>Math.sign(item.values.change))).size!==2) fail('Procentplanen skal have både stigninger og fald');
+    if(lesson.id.endsWith('10')&&new Set(items.slice(0,8).filter(item=>item.objective==='linearSolution').map(item=>item.values.mode)).size!==2) fail('Procentpointplanen skal beregne både point og relativ procent');
   }
   if (new Set(items.map(item=>`${item.objective}:${JSON.stringify(item.values)}`)).size!==12) fail('Qwen gentog en opgave');
   const comparisons=items.filter(item=>item.objective==='compare');
@@ -834,8 +845,26 @@ async function generatePlanned(lesson,variants) {
 }
 const twoStepSequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
 const checkSequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearClaim','linearClaim'];
-const equationKey=values=>Number.isInteger(values.change)?`change:${values.change}:${values.base}`:Number.isInteger(values.percent)?`percent:${values.percent}:${values.whole??''}`:values.shape?`${values.shape}:${values.width}:${values.height}`:values.mode==='exact'||values.mode==='numeric'?`circle:${values.mode}:${values.radius??values.area}`:Number.isInteger(values.start)&&Number.isInteger(values.rate)?`work:${values.start}:${values.rate}:${values.time}`:values.form==='sum'||values.form==='constants'?`${values.form}:${values.p}:${values.q}:${values.k??''}:${values.root}`:['standard','both','parentheses','linear','square'].includes(values.form)?`${values.form}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`:`${values.context??''}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`;
+const equationKey=values=>Number.isInteger(values.first)?`successive:${values.base}:${values.first}:${values.second}`:Number.isInteger(values.before)?`points:${values.before}:${values.after}`:Number.isInteger(values.change)?`change:${values.change}:${values.base}`:Number.isInteger(values.percent)?`percent:${values.percent}:${values.whole??''}`:values.shape?`${values.shape}:${values.width}:${values.height}`:values.mode==='exact'||values.mode==='numeric'?`circle:${values.mode}:${values.radius??values.area}`:Number.isInteger(values.start)&&Number.isInteger(values.rate)?`work:${values.start}:${values.rate}:${values.time}`:values.form==='sum'||values.form==='constants'?`${values.form}:${values.p}:${values.q}:${values.k??''}:${values.root}`:['standard','both','parentheses','linear','square'].includes(values.form)?`${values.form}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`:`${values.context??''}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`;
 function variedValues(lessonId,base,shift,objective,truth) {
+  if(lessonId==='HF-MAT-C-07-09') {
+    const magnitudes=[10,20,30],first=Math.sign(base.first)*magnitudes[(magnitudes.indexOf(Math.abs(base.first))+shift)%3],second=Math.sign(base.second)*magnitudes[(magnitudes.indexOf(Math.abs(base.second))+Math.floor(shift/3))%3];
+    const values={...base,base:100+100*((base.base/100-1+Math.floor(shift/9))%10),first,second};
+    if(objective==='linearClaim') {const result=values.base*(100+first)*(100+second)/10000;values.claim=truth==='Ja'?result:result+1;}
+    return values;
+  }
+  if(lessonId==='HF-MAT-C-07-10') {
+    const starts=[20,25,40,50],before=starts[(starts.indexOf(base.before)+shift)%4],difference=Math.sign(base.after-base.before)*[5,10,15,20][Math.floor(shift/4)%4],after=before+difference;
+    const values={...base,before,after};
+    if(objective==='linearClaim') values.claim=truth==='Ja'?difference:difference+1;
+    return values;
+  }
+  if(lessonId==='HF-MAT-C-07-08') {
+    const magnitudes=[5,10,15,20,25,30,40],change=Math.sign(base.change)*magnitudes[(magnitudes.indexOf(Math.abs(base.change))+shift)%magnitudes.length];
+    const values={...base,change,base:100+100*((base.base/100-1+Math.floor(shift/7))%10)};
+    if(objective==='linearClaim') values.claim=truth==='Ja'?change:change+1;
+    return values;
+  }
   if(lessonId.startsWith('HF-MAT-C-07-')&&Number(lessonId.slice(-2))>=5) {
     const choices=percentageChange.changes,change=choices[(choices.indexOf(base.change)+shift+choices.length*10)%choices.length];
     const values={...base,change,base:100+100*((base.base/100-1+Math.floor(shift/choices.length)+10)%10)};
@@ -903,8 +932,11 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
       'HF-MAT-C-07-05':'Vækstrate: change er procentvis ændring med fortegn, -40,-30,-25,-20,-15,-10,-5 eller 5,10,15,20,25,30,40. base=100,200,...,1000 kr. Appen beregner r=change/100. linearBalance target=sign,rule eller meaning. linearClaim claim er foreslået change, som svarer til r=claim/100.',
       'HF-MAT-C-07-06':'Fremskrivningsfaktor: samme change og base som ovenfor. Appen beregner F=1+change/100. linearBalance target=factorRule,compare eller whole. linearClaim claim er foreslået change, som svarer til F=1+claim/100.',
       'HF-MAT-C-07-07':'Slutpris efter procentændring: samme change og base som ovenfor. Appen beregner slutprisen=base×(1+change/100). linearBalance target=factor,operation eller direction. linearClaim claim er foreslået slutpris i kroner.'
+      ,'HF-MAT-C-07-08':'Find procentvis ændring: base er begyndelsespris 100,200,...,1000 kr, change er -40,-30,-25,-20,-15,-10,-5 eller 5,10,15,20,25,30,40 procent. Appen beregner slutpris og (slut−start)/start×100. linearBalance target=difference,reference eller sign. linearClaim claim er foreslået procentændring.'
+      ,'HF-MAT-C-07-09':'Gentagne procentændringer: base=100,200,...,1000 kr; first og second er hver -30,-20,-10,10,20 eller 30 procent. Appen beregner slutpris med to faktorer. linearBalance target=firstFactor,secondFactor eller order. linearClaim claim er foreslået slutpris i kroner. Brug både stigninger og fald.'
+      ,'HF-MAT-C-07-10':'Procentpoint: before er 20,25,40 eller 50 procent; after er en anden andel 5..90 procent i trin på 5, højst 20 procentpoint væk. Appen beregner forskel i procentpoint og relativ ændring i procent. linearBalance target=points,reference eller relative. linearSolution mode=points eller relative. linearClaim claim er foreslået forskel i procentpoint.'
     }[lesson.id];
-    const prompt=`Du er dansk matematikunderviser. Læringsmål: ${lesson.objectives}. Manuskript: ${lesson.manuscript.slice(0,1100)}. Lav præcis ${required.length===2?'TO':'FIRE'} forskellige opgaver til position ${start+1}-${start+required.length}. Returnér KUN JSON som {"tasks":[{"type":"linearBalance","title":"kort dansk titel","focus":"konkret matematisk delfærdighed","values":{}}]}. Type-rækkefølgen er PRÆCIS ${JSON.stringify(required)}. Hver opgave har kun type,title,focus,values. Alle værdier: ${valuesContract} Ved linearClaim er claim et foreslået svar, som kan være rigtigt eller forkert. Første otte opgaver skal have forskellige ${lesson.id.startsWith('HF-MAT-C-07-')?(Number(lesson.id.slice(-2))>=5?'(change,base)':'(percent,whole)'):lesson.id==='HF-MAT-C-06-05'?'(mode,radius eller area)':lesson.id==='HF-MAT-C-06-06'?'(start,rate,time)':lesson.id.startsWith('HF-MAT-C-06-')?'(shape,width,height)':lesson.id==='HF-MAT-C-05-09'?'(form,p,q,k,root)':lesson.id==='HF-MAT-C-05-10'?'(form,a,b,d,inside,root)':`(a,${lesson.id==='HF-MAT-C-05-08'?'inside':'b'},${['HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-11'].includes(lesson.id)?'d,':''}root)`}. Tidligere brugte kombinationer: ${JSON.stringify([...seen])}. Giv ${required.length} forskellige konkrete focus, 5-90 tegn. Ingen facit, SVG eller løsninger; appen beregner dem.`;
+    const prompt=`Du er dansk matematikunderviser. Læringsmål: ${lesson.objectives}. Manuskript: ${lesson.manuscript.slice(0,1100)}. Lav præcis ${required.length===2?'TO':'FIRE'} forskellige opgaver til position ${start+1}-${start+required.length}. Returnér KUN JSON som {"tasks":[{"type":"linearBalance","title":"kort dansk titel","focus":"konkret matematisk delfærdighed","values":{}}]}. Type-rækkefølgen er PRÆCIS ${JSON.stringify(required)}. Hver opgave har kun type,title,focus,values. Alle værdier: ${valuesContract} Ved linearClaim er claim et foreslået svar, som kan være rigtigt eller forkert. Første otte opgaver skal have forskellige ${lesson.id.startsWith('HF-MAT-C-07-')?(Number(lesson.id.slice(-2))>=9?(lesson.id.endsWith('09')?'(base,first,second)':'(before,after)'):(Number(lesson.id.slice(-2))>=5?'(change,base)':'(percent,whole)')):lesson.id==='HF-MAT-C-06-05'?'(mode,radius eller area)':lesson.id==='HF-MAT-C-06-06'?'(start,rate,time)':lesson.id.startsWith('HF-MAT-C-06-')?'(shape,width,height)':lesson.id==='HF-MAT-C-05-09'?'(form,p,q,k,root)':lesson.id==='HF-MAT-C-05-10'?'(form,a,b,d,inside,root)':`(a,${lesson.id==='HF-MAT-C-05-08'?'inside':'b'},${['HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-11'].includes(lesson.id)?'d,':''}root)`}. Tidligere brugte kombinationer: ${JSON.stringify([...seen])}. Giv ${required.length} forskellige konkrete focus, 5-90 tegn. Ingen facit, SVG eller løsninger; appen beregner dem.`;
     let issue,accepted=false;
     for(let attempt=0;attempt<2;attempt++) {
       let raw;
@@ -950,7 +982,29 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
             const correct=slot===8?true:slot===9?false:Number.isInteger(supplied.claim)?supplied.claim===root:false;
             task={...task,values:{context,a,b,root,...(task.type==='linearClaim'?{claim:correct?root:root+(context==='rental'?(root===9?-1:1):(root===125?-5:5))}:{})}};
           }
-          if(lesson.id.startsWith('HF-MAT-C-07-')&&Number(lesson.id.slice(-2))>=5) {
+          if(lesson.id==='HF-MAT-C-07-08') {
+            const supplied=task.values||{},suggested=percentageChange.changes.includes(supplied.change)?supplied.change:percentageChange.changes[slot%percentageChange.changes.length];
+            const change=slot<8?(slot%2?Math.abs(suggested):-Math.abs(suggested)):suggested;
+            const base=Number.isInteger(supplied.base)&&supplied.base>=100&&supplied.base<=1000&&supplied.base%100===0?supplied.base:100+100*(slot%10);
+            const correct=slot===8?true:slot===9?false:Number.isInteger(supplied.claim)?supplied.claim===change:false;
+            task={...task,values:{base,change,...(task.type==='linearBalance'?{target:slot===0?'difference':slot===3?'reference':'sign'}:{}),...(task.type==='linearClaim'?{claim:correct?change:change+1}:{})}};
+          }
+          if(lesson.id==='HF-MAT-C-07-09') {
+            const supplied=task.values||{},base=Number.isInteger(supplied.base)&&supplied.base>=100&&supplied.base<=1000&&supplied.base%100===0?supplied.base:100+100*(slot%10);
+            const suggestedFirst=percentageAdvanced.changes.includes(supplied.first)?supplied.first:percentageAdvanced.changes[slot%6],suggestedSecond=percentageAdvanced.changes.includes(supplied.second)?supplied.second:percentageAdvanced.changes[(slot+2)%6];
+            const first=slot<8?(slot%2?-Math.abs(suggestedFirst):Math.abs(suggestedFirst)):suggestedFirst,second=slot<8?(slot%3?Math.abs(suggestedSecond):-Math.abs(suggestedSecond)):suggestedSecond;
+            const result=base*(100+first)*(100+second)/10000,correct=slot===8?true:slot===9?false:Number.isInteger(supplied.claim)?supplied.claim===result:false;
+            task={...task,values:{base,first,second,...(task.type==='linearBalance'?{target:slot===0?'firstFactor':slot===3?'secondFactor':'order'}:{}),...(task.type==='linearClaim'?{claim:correct?result:result+1}:{})}};
+          }
+          if(lesson.id==='HF-MAT-C-07-10') {
+            const supplied=task.values||{},before=[20,25,40,50].includes(supplied.before)?supplied.before:[20,25,40,50][slot%4];
+            const rawDifference=Number.isInteger(supplied.after)&&supplied.after>=5&&supplied.after<=90&&supplied.after%5===0&&Math.abs(supplied.after-before)<=20&&supplied.after!==before?Math.abs(supplied.after-before):5+5*(slot%4);
+            const suggested=slot>=4&&slot<8?Math.min(20,rawDifference+5):rawDifference;
+            const difference=(slot<8?(slot%2?-1:1):slot%2?-1:1)*suggested,after=before+difference;
+            const correct=slot===8?true:slot===9?false:Number.isInteger(supplied.claim)?supplied.claim===difference:false;
+            task={...task,values:{before,after,...(task.type==='linearBalance'?{target:slot===0?'points':slot===3?'reference':'relative'}:{}),...(task.type==='linearSolution'?{mode:slot===1||slot===7||slot===11?'points':'relative'}:{}),...(task.type==='linearClaim'?{claim:correct?difference:difference+1}:{})}};
+          }
+          if(lesson.id.startsWith('HF-MAT-C-07-')&&[5,6,7].includes(Number(lesson.id.slice(-2)))) {
             const supplied=task.values||{},index=Number(lesson.id.slice(-2));
             const suggested=percentageChange.changes.includes(supplied.change)?supplied.change:percentageChange.changes[slot%percentageChange.changes.length];
             const change=slot<8?(slot%2?Math.abs(suggested):-Math.abs(suggested)):suggested;
@@ -1144,7 +1198,7 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
       (lesson.id!=='HF-MAT-C-05-13'||proposed.values.context===skillValues?.context)&&
       (!lesson.id.startsWith('HF-MAT-C-06-')||proposed.values.shape===skillValues?.shape&&(wanted!=='linearBalance'||proposed.values.target===skillValues?.target))&&
       (lesson.id!=='HF-MAT-C-06-05'||proposed.values.mode===skillValues?.mode)&&
-      (!lesson.id.startsWith('HF-MAT-C-07-')||(wanted!=='linearBalance'||proposed.values.target===skillValues?.target)&&(wanted!=='linearSolution'||proposed.values.mode===skillValues?.mode)&&(Number(lesson.id.slice(-2))<5||Math.sign(proposed.values.change)===Math.sign(skillValues?.change)))&&
+      (!lesson.id.startsWith('HF-MAT-C-07-')||(wanted!=='linearBalance'||proposed.values.target===skillValues?.target)&&(wanted!=='linearSolution'||proposed.values.mode===skillValues?.mode)&&([5,6,7,8].includes(Number(lesson.id.slice(-2)))?Math.sign(proposed.values.change)===Math.sign(skillValues?.change):true)&&(lesson.id.endsWith('09')?Math.sign(proposed.values.first)===Math.sign(skillValues?.first)&&Math.sign(proposed.values.second)===Math.sign(skillValues?.second):true)&&(lesson.id.endsWith('10')?Math.sign(proposed.values.after-proposed.values.before)===Math.sign(skillValues?.after-skillValues?.before):true))&&
       (lesson.id!=='HF-MAT-C-05-08'||(proposed.values.d===0)===(skillValues?.d===0))&&
       (wanted!=='linearClaim'||proposed.values.mode===skillValues?.mode)&&
       (wanted!=='linearParts'||proposed.values.target===skillValues?.target)&&
