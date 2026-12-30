@@ -23,13 +23,24 @@ test('function notation uses name and input without treating f(x) as multiplicat
   assert(engine.grade(square,'10'));
 });
 
+test('function values cover signed input, squares and rental fees',()=>{
+  const linear=chapter.compose('HF-MAT-C-09-05',{type:'linearSolution',title:'Beregn værdien',values:{form:'linear',a:2,b:3,x:-3}},1,0);
+  assert.equal(linear.answer,'-3');
+  const square=chapter.compose('HF-MAT-C-09-05',{type:'linearSolution',title:'Beregn værdien',values:{form:'square',a:1,b:7,x:-2}},4,0);
+  assert.equal(square.answer,'11');
+  const rental=chapter.compose('HF-MAT-C-09-05',{type:'linearSolution',title:'Beregn prisen',values:{form:'rental',a:20,b:30,x:3}},7,0);
+  assert.equal(rental.answer,'90');
+  assert.equal(rental.visual.kind,'rentalFunction');
+  assert(engine.grade(rental,'90'));
+});
+
 test('Qwen contracts cover both situations and both function names',async()=>{
   const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
-  for(const id of ['HF-MAT-C-09-02','HF-MAT-C-09-03']) {
+  for(const id of ['HF-MAT-C-09-02','HF-MAT-C-09-03','HF-MAT-C-09-05']) {
     let call=0;
     const items=await chapter.generateSmallBatches(engine.lessonDetail(id),Array(12).fill(0),async()=>{
       const start=call++*4;
-      return {tasks:sequence.slice(start,start+4).map((type,i)=>({type,title:`Funktionsopgave ${start+i+1}`,focus:`Undersøg situationen i eksempel ${start+i+1}`,values:id.endsWith('02')?{context:'sandwich',rate:30,x:1+(start+i)%8}:{kind:'linear',name:'f',a:2,b:start+i,x:-3+(start+i)%9}}))};
+      return {tasks:sequence.slice(start,start+4).map((type,i)=>({type,title:`Funktionsopgave ${start+i+1}`,focus:`Undersøg situationen i eksempel ${start+i+1}`,values:id.endsWith('02')?{context:'sandwich',rate:30,x:1+(start+i)%8}:id.endsWith('03')?{kind:'linear',name:'f',a:2,b:start+i,x:-3+(start+i)%9}:{form:'linear',a:2,b:3,x:-3+(start+i)%9}}))};
     });
     assert.equal(items.length,12,id);
     assert.equal(items[8].answer,'Ja',id);

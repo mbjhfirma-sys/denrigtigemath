@@ -53,4 +53,32 @@ function composeNotation(type,v) {
   if(type==='linearBalance'&&new Set(options).size!==3) throw new Error('Svarmulighederne gentages');
   return {prompt,answer,input,options,visual,hint,solution};
 }
-module.exports={composeVariables,composeNotation,functionValue};
+function valueAt(v) {return v.form==='square'?v.x*v.x+v.b:v.a*v.x+v.b;}
+function composeValue(type,v) {
+  if(!['linear','square','rental'].includes(v.form)||!integer(v.x,v.form==='rental'?1:-3,v.form==='rental'?5:5)||!integer(v.b,v.form==='square'?0:v.form==='rental'?20:-5,v.form==='square'?7:v.form==='rental'?40:5)||v.form==='rental'&&![20,30,40].includes(v.b)||v.form==='rental'&&![10,20,30].includes(v.a)||v.form==='square'&&v.a!==1||v.form==='linear'&&!integer(v.a,2,5)) throw new Error('Ugyldig funktionsværdi');
+  const y=valueAt(v),name=v.form==='rental'?'p':v.form==='square'?'g':'f';
+  const rule=v.form==='square'?`x² + ${v.b}`:`${v.a}x ${v.b<0?'− '+Math.abs(v.b):'+ '+v.b}`;
+  const statement=v.form==='rental'?`En cykeludlejning tager ${v.b} kr i startgebyr og ${v.a} kr pr. time. Prisen er p(t) = ${v.a}t + ${v.b}, og du lejer i ${v.x} timer.`:`${name}(x) = ${rule}. Beregn funktionsværdien ved input ${v.x}.`;
+  const visual=v.form==='rental'?{kind:'rentalFunction',fee:v.b,rate:v.a,hours:v.x}:{kind:'functionMachine',form:v.form,name,a:v.a,b:v.b,x:v.x,conflict:false};
+  const calculation=v.form==='square'?`(${v.x})² + ${v.b}`:`${v.a} × (${v.x}) ${v.b<0?'− '+Math.abs(v.b):'+ '+v.b}`;
+  const solution=`${name}(${v.x}) = ${calculation} = ${y}${v.form==='rental'?' kr':''}. Indsæt input i hele forskriften; ved et negativt input skrives tallet i parentes.`;
+  const hint='Erstat variablen med inputtallet. Beregn først potensen eller multiplikationen, og læg derefter konstanten til.';
+  let prompt,answer,input='choice',options;
+  if(type==='linearBalance') {
+    const cases={
+      substitute:[`${statement} Hvad betyder det at beregne ${name}(${v.x})?`,'Sæt inputtallet ind i forskriften og beregn resultatet','Find et nyt input ved at bytte x og y','Gang funktionsnavnet med inputtallet'],
+      sign:[`${statement} Hvordan behandles et negativt input i en potens?`,'Sæt det negative tal i parentes, før hele tallet opløftes','Opløft kun minustegnet i anden','Et negativt input er ikke tilladt i en kvadratisk funktion'],
+      point:[`${statement} Hvilket punkt ligger på grafen?`,`(${v.x}; ${y})`,`(${y}; ${v.x})`,`(${v.x}; ${y+1})`]
+    };
+    if(!cases[v.target]) throw new Error('Ugyldigt funktionsmål');
+    [prompt,answer,...options]=cases[v.target];options=[answer,...options];
+  } else if(type==='linearSolution') {
+    input='number';answer=String(y);prompt=v.form==='rental'?`${statement} Hvad koster det i alt? Skriv kun beløbet i kroner.`:`${statement} Hvad er ${name}(${v.x})? Skriv kun tallet.`;
+  } else if(type==='linearClaim') {
+    if(!integer(v.claim,-100,300)) throw new Error('Ugyldigt funktionsforslag');
+    answer=v.claim===y?'Ja':'Nej';options=['Ja','Nej'];prompt=`${statement} En elev siger, at ${name}(${v.x}) = ${v.claim}${v.form==='rental'?' kr':''}. Passer det?`;
+  } else throw new Error('Ugyldig funktionsopgave');
+  if(type==='linearBalance'&&new Set(options).size!==3) throw new Error('Svarmulighederne gentages');
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+module.exports={composeVariables,composeNotation,composeValue,functionValue,valueAt};
