@@ -34,6 +34,13 @@ test('function values cover signed input, squares and rental fees',()=>{
   assert(engine.grade(rental,'90'));
 });
 
+test('function reasoning asks about the actual function mistake',()=>{
+  const reason=chapter.compose('HF-MAT-C-09-05',{type:'reason',title:'Forstå metoden',values:{baseType:'linearClaim',baseValues:{form:'square',a:1,b:2,x:-2,claim:6}}},8,0);
+  assert.match(reason.prompt,/funktionsværdien/);
+  assert.match(reason.options[1],/inputtallet/);
+  assert(engine.grade(reason,reason.answer));
+});
+
 test('Qwen contracts cover both situations and both function names',async()=>{
   const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
   for(const id of ['HF-MAT-C-09-02','HF-MAT-C-09-03','HF-MAT-C-09-05']) {

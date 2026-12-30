@@ -197,13 +197,16 @@ function reasonParts(lessonId,base) {
     const correct=explanation(base);
     return {prompt:'Hvordan kontrollerer du elevens procentregning?',options:[correct,'Byt delen og helheden om.','Brug procenttallet direkte uden at dividere med 100.'],answer:correct};
   }
-  if(lessonId.startsWith('HF-MAT-C-08-')&&base.objective==='linearClaim') {
+  if(lessonId.startsWith('HF-MAT-C-09-')&&base.objective==='linearClaim') {
     const correct=explanation(base);
     if(lessonId==='HF-MAT-C-09-05') return {prompt:'Hvordan kontrollerer du funktionsværdien?',options:[correct,'Læg inputtallet direkte til konstanten uden at gange eller opløfte.','Hvis input er negativt, er en potens altid negativ.'],answer:correct};
     if(lessonId==='HF-MAT-C-09-04') return {prompt:'Hvordan kontrollerer du punktets koordinater?',options:[correct,'Skriv altid den lodrette koordinat først.','Et punkt på en akse kan ikke have koordinaten 0.'],answer:correct};
     if(lessonId==='HF-MAT-C-09-02') return {prompt:'Hvordan kontrollerer du den afhængige variabel?',options:[correct,'Byt input og output om uden at følge modellen.','Det samlede beløb er altid lig prisen pr. enhed.'],answer:correct};
     if(lessonId==='HF-MAT-C-09-03') return {prompt:'Hvordan kontrollerer du funktionsværdien?',options:[correct,'Læs f(x) som f ganget med x.','Brug en anden funktions regel end den, der står i opgaven.'],answer:correct};
     if(lessonId==='HF-MAT-C-09-01') return {prompt:'Hvordan kontrollerer du maskinens output?',options:[correct,'Byt input og output om uden at bruge reglen.','Et output må aldrig forekomme for to forskellige input.'],answer:correct};
+  }
+  if(lessonId.startsWith('HF-MAT-C-08-')&&base.objective==='linearClaim') {
+    const correct=explanation(base);
     if(lessonId==='HF-MAT-C-08-10') return {prompt:'Hvordan kontrollerer du, hvornår B overhaler A?',options:[correct,'Den konto med den største startkapital er altid størst.','Rund en skæring til nærmeste heltal uden at sammenligne de faktiske terminer.'],answer:correct};
     if(lessonId==='HF-MAT-C-08-09') return {prompt:'Hvordan kontrollerer du den negative rente?',options:[correct,'Træk det samme antal kroner fra kapitalen hvert år.','Brug en faktor over 1, når renten er negativ.'],answer:correct};
     if(lessonId==='HF-MAT-C-08-08') return {prompt:'Hvordan kontrollerer du omregningen af renten?',options:[correct,'Gang den månedlige rente med 12 i begge retninger.','Divider den årlige faktor med 12 for at få en månedsfaktor.'],answer:correct};
