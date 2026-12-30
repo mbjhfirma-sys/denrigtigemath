@@ -300,6 +300,13 @@ function iconGrid(parts,filled,icon) {
   return `<svg class="mh-context-svg" viewBox="0 0 320 ${height}" role="img" aria-label="${filled} af ${parts} planlagte aktiviteter er gennemført"><rect x="4" y="4" width="312" height="${height-8}" rx="18" fill="#e8f6f7"/><text class="mh-context-title" x="18" y="28">${context[1]}</text>${Array.from({length:parts},(_,i)=>{const col=i%4,row=Math.floor(i/4),x=16+col*76,y=42+row*82,done=i<filled;return `<g><rect x="${x}" y="${y}" width="66" height="69" rx="11" fill="${done?'#d5f3e9':'#fff'}" stroke="${done?'#20a99a':'#b4d2dd'}" stroke-width="2"/><text class="mh-context-icon" x="${x+33}" y="${y+45}" text-anchor="middle" fill="${done?'#178b83':'#a3c4d0'}">${context[0]}</text><circle cx="${x+54}" cy="${y+11}" r="3" fill="${done?'#1bae9b':'#d7e8ee'}"/></g>`;}).join('')}</svg>`;
 }
 function svg(v) {
+  if(v?.kind==='functionTable') {
+    const {form,a,b,start,missing}=v;
+    if(!['linear','square'].includes(form)||!Number.isInteger(a)||a<1||a>4||form==='square'&&a!==1||!Number.isInteger(b)||b< -4||b>4||!Number.isInteger(start)||start< -3||start>1||!Number.isInteger(missing)||missing<0||missing>4) return '';
+    const name=form==='square'?'g':'f',rule=form==='square'?`x² ${b<0?'− '+Math.abs(b):'+ '+b}`:`${a}x ${b<0?'− '+Math.abs(b):'+ '+b}`;
+    const cells=Array.from({length:5},(_,i)=>{const x=start+i,y=form==='square'?x*x+b:a*x+b,center=87+i*43;return `<text x="${center}" y="106" text-anchor="middle" fill="#145c83" font-size="16">${x}</text><text x="${center}" y="151" text-anchor="middle" fill="${i===missing?'#168f86':'#145c83'}" font-size="16" font-weight="${i===missing?'700':'400'}">${i===missing?'?':y}</text>`;}).join('');
+    return `<svg viewBox="0 0 310 185" role="img" aria-label="Værditabel for ${name}(x) lig ${rule}, hvor én funktionsværdi mangler"><rect x="5" y="5" width="300" height="175" rx="18" fill="#e6f4f6"/><text x="20" y="35" fill="#145c83" font-size="16">${name}(x) = ${rule}</text><rect x="17" y="65" width="276" height="103" rx="11" fill="#fff"/><path d="M17 117 H293 M65 65 V168" stroke="#d0e4e9" stroke-width="2"/><text x="41" y="106" text-anchor="middle" fill="#477084" font-size="15">x</text><text x="41" y="151" text-anchor="middle" fill="#477084" font-size="15">${name}(x)</text>${cells}</svg>`;
+  }
   if(v?.kind==='rentalFunction') {
     const {fee,rate,hours}=v;
     if(![20,30,40].includes(fee)||![10,20,30].includes(rate)||!Number.isInteger(hours)||hours<1||hours>5) return '';
