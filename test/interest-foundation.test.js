@@ -25,11 +25,16 @@ test('interest, compounding and capital formula round only at the end',()=>{
     assert.equal(item.visual.kind,'interestRate');
     assert(engine.grade(item,String(rate)));
   }
+  const terms=chapter.compose('HF-MAT-C-08-07',{type:'linearSolution',title:'Find terminerne',values:{principal:1000,rate:10,years:3}},1,0);
+  assert.equal(terms.answer,'3');
+  assert(!terms.prompt.includes('1331'));
+  assert.equal(terms.visual.kind,'interestTarget');
+  assert(engine.grade(terms,'3'));
 });
 
-test('Qwen batches for first five interest lessons have checked varied slots',async()=>{
+test('Qwen batches for first seven interest lessons have checked varied slots',async()=>{
   const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
-  for(const n of ['01','02','03','04','05','06']) {
+  for(const n of ['01','02','03','04','05','06','07']) {
     const id=`HF-MAT-C-08-${n}`,lesson=engine.lessonDetail(id);let call=0;
     const items=await chapter.generateSmallBatches(lesson,Array(12).fill(0),async()=>{
       const start=call++*4;

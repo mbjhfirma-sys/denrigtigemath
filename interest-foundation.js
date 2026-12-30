@@ -5,6 +5,7 @@ const capitalCents=(principal,rate,years)=>{const denominator=100n**BigInt(years
 function compose(lessonId,type,v) {
   const index=Number(lessonId.slice(-2));
   if(index===6) return composeRate(type,v);
+  if(index===7) return composeTerms(type,v);
   if(index<1||index>5||!valid(v.principal,500,5000)||v.principal%100||![2,5,10,15].includes(v.rate)||!valid(v.years,index===1?1:[2,4].includes(index)?2:1,index===1?1:[2,4,5].includes(index)?3:4)) throw new Error('Ugyldige renteværdier');
   const firstInterest=v.principal*v.rate,final=capitalCents(v.principal,v.rate,v.years);
   const visual=index===5?{kind:'interestReverse',final:money(final),rate:v.rate,years:v.years}:{kind:'interestTimeline',principal:v.principal,rate:v.rate,years:v.years};
@@ -67,6 +68,33 @@ function composeRate(type,v) {
     if(!valid(v.claimRate,-50,50)) throw new Error('Ugyldigt renteforslag');
     answer=v.claimRate===v.rate?'Ja':'Nej';options=['Ja','Nej'];
     prompt=`${statement} En elev siger, at renten er ${v.claimRate} % pr. år. Passer det?`;
+  } else throw new Error('Ugyldig renteopgave');
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+function composeTerms(type,v) {
+  if(!valid(v.principal,500,5000)||v.principal%100||![2,5,10,15].includes(v.rate)||!valid(v.years,2,5)) throw new Error('Ugyldige renteværdier');
+  const before=capitalCents(v.principal,v.rate,v.years-1),after=capitalCents(v.principal,v.rate,v.years);
+  const targetCents=Math.floor((before+after)/200)*100;
+  if(targetCents<=before||targetCents>after) throw new Error('Målbeløbet ligger ikke mellem to terminer');
+  const target=money(targetCents),visual={kind:'interestTarget',principal:v.principal,rate:v.rate,target};
+  const statement=`Du sætter ${v.principal} kr på en konto med ${v.rate} % rente pr. år. Der er ingen andre indbetalinger. Hvornår er der mindst ${target} kr?`;
+  const solution=`K = K₀(1 + r)ⁿ. Efter ${v.years-1} hele terminer er der ${money(before)} kr, stadig under målet ${target} kr. Efter ${v.years} terminer er der ${money(after)} kr, mindst målet. Svaret er derfor ${v.years} terminer. Et decimaltal fra logaritmer skal her omsættes til første hele termin, der opfylder uligheden.`;
+  const hint='Sammenlign kapitalen efter hele terminer omkring målbeløbet. Vælg den første termin, hvor kapitalen når målet.';
+  let prompt,answer,input='choice',options;
+  if(type==='linearBalance') {
+    const cases={
+      exponent:[`${statement} Hvilken størrelse er ubekendt i K = K₀(1 + r)ⁿ?`,'Eksponenten n','Startkapitalen K₀','Renten r'],
+      logarithm:[`${statement} Hvilket værktøj kan isolere n i ligningen?`,'Logaritmer','Kvadratroden af K alene','At lægge r til K'],
+      interpretation:[`${statement} Hvordan bruges et beregnet n med decimaler her?`,'Kontrollér de hele terminer omkring tallet og vælg den første, der når målet','Afrund altid til nærmeste heltal','Brug tallet som kroner i stedet for terminer']
+    };
+    if(!cases[v.target]) throw new Error('Ugyldigt rentemål');
+    [prompt,answer,...options]=cases[v.target];options=[answer,...options];
+  } else if(type==='linearSolution') {
+    input='number';answer=String(v.years);prompt=`${statement} Skriv det første hele antal rentetilskrivninger.`;
+  } else if(type==='linearClaim') {
+    if(!valid(v.claimYears,0,10)) throw new Error('Ugyldigt terminsforslag');
+    answer=v.claimYears===v.years?'Ja':'Nej';options=['Ja','Nej'];
+    prompt=`${statement} En elev siger, at målet nås første gang efter ${v.claimYears} hele terminer. Passer det?`;
   } else throw new Error('Ugyldig renteopgave');
   return {prompt,answer,input,options,visual,hint,solution};
 }
