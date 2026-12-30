@@ -21,6 +21,7 @@ const percentageChange = require('./percentage-change');
 const percentageAdvanced = require('./percentage-advanced');
 const interestFoundation = require('./interest-foundation');
 const interestAdvanced = require('./interest-advanced');
+const functionIntro = require('./function-intro');
 const polynomial = require('./polynomial');
 const ids = require('./qwen-lessons');
 const types = {
@@ -83,7 +84,8 @@ const types = {
   'HF-MAT-C-08-07':['linearBalance','linearSolution','linearClaim'],
   'HF-MAT-C-08-08':['linearBalance','linearSolution','linearClaim'],
   'HF-MAT-C-08-09':['linearBalance','linearSolution','linearClaim'],
-  'HF-MAT-C-08-10':['linearBalance','linearSolution','linearClaim']
+  'HF-MAT-C-08-10':['linearBalance','linearSolution','linearClaim'],
+  'HF-MAT-C-09-01':['linearBalance','linearSolution','linearClaim']
 };
 const independentType = {
   'HF-MAT-C-01-01':'classify','HF-MAT-C-01-02':'calculate',
@@ -98,7 +100,7 @@ const independentType = {
   'HF-MAT-C-04-04':'transformExpression','HF-MAT-C-04-05':'transformExpression','HF-MAT-C-04-06':'transformExpression',
   'HF-MAT-C-04-07':'substituteValue',
   'HF-MAT-C-05-01':'linearSolution','HF-MAT-C-05-02':'linearSolution','HF-MAT-C-05-03':'linearBalance',
-  'HF-MAT-C-05-04':'linearSolution','HF-MAT-C-05-05':'linearSolution','HF-MAT-C-05-06':'linearSolution','HF-MAT-C-05-07':'linearSolution','HF-MAT-C-05-08':'linearSolution','HF-MAT-C-05-09':'linearSolution','HF-MAT-C-05-10':'linearClaim','HF-MAT-C-05-11':'linearSolution','HF-MAT-C-05-12':'linearSolution','HF-MAT-C-05-13':'linearSolution','HF-MAT-C-06-01':'linearSolution','HF-MAT-C-06-02':'linearSolution','HF-MAT-C-06-03':'linearSolution','HF-MAT-C-06-04':'linearSolution','HF-MAT-C-06-05':'linearSolution','HF-MAT-C-06-06':'linearSolution','HF-MAT-C-07-01':'linearSolution','HF-MAT-C-07-02':'linearSolution','HF-MAT-C-07-03':'linearSolution','HF-MAT-C-07-04':'linearSolution','HF-MAT-C-07-05':'linearSolution','HF-MAT-C-07-06':'linearSolution','HF-MAT-C-07-07':'linearSolution','HF-MAT-C-07-08':'linearSolution','HF-MAT-C-07-09':'linearSolution','HF-MAT-C-07-10':'linearSolution','HF-MAT-C-08-01':'linearSolution','HF-MAT-C-08-02':'linearSolution','HF-MAT-C-08-03':'linearSolution','HF-MAT-C-08-04':'linearSolution','HF-MAT-C-08-05':'linearSolution','HF-MAT-C-08-06':'linearSolution','HF-MAT-C-08-07':'linearSolution','HF-MAT-C-08-08':'linearSolution','HF-MAT-C-08-09':'linearSolution','HF-MAT-C-08-10':'linearSolution'
+  'HF-MAT-C-05-04':'linearSolution','HF-MAT-C-05-05':'linearSolution','HF-MAT-C-05-06':'linearSolution','HF-MAT-C-05-07':'linearSolution','HF-MAT-C-05-08':'linearSolution','HF-MAT-C-05-09':'linearSolution','HF-MAT-C-05-10':'linearClaim','HF-MAT-C-05-11':'linearSolution','HF-MAT-C-05-12':'linearSolution','HF-MAT-C-05-13':'linearSolution','HF-MAT-C-06-01':'linearSolution','HF-MAT-C-06-02':'linearSolution','HF-MAT-C-06-03':'linearSolution','HF-MAT-C-06-04':'linearSolution','HF-MAT-C-06-05':'linearSolution','HF-MAT-C-06-06':'linearSolution','HF-MAT-C-07-01':'linearSolution','HF-MAT-C-07-02':'linearSolution','HF-MAT-C-07-03':'linearSolution','HF-MAT-C-07-04':'linearSolution','HF-MAT-C-07-05':'linearSolution','HF-MAT-C-07-06':'linearSolution','HF-MAT-C-07-07':'linearSolution','HF-MAT-C-07-08':'linearSolution','HF-MAT-C-07-09':'linearSolution','HF-MAT-C-07-10':'linearSolution','HF-MAT-C-08-01':'linearSolution','HF-MAT-C-08-02':'linearSolution','HF-MAT-C-08-03':'linearSolution','HF-MAT-C-08-04':'linearSolution','HF-MAT-C-08-05':'linearSolution','HF-MAT-C-08-06':'linearSolution','HF-MAT-C-08-07':'linearSolution','HF-MAT-C-08-08':'linearSolution','HF-MAT-C-08-09':'linearSolution','HF-MAT-C-08-10':'linearSolution','HF-MAT-C-09-01':'linearSolution'
 };
 const typeExamples = {
   classify:{type:'classify',title:'Vælg talmængde',values:{value:'√2'}},
@@ -191,6 +193,7 @@ function reasonParts(lessonId,base) {
   }
   if(lessonId.startsWith('HF-MAT-C-08-')&&base.objective==='linearClaim') {
     const correct=explanation(base);
+    if(lessonId==='HF-MAT-C-09-01') return {prompt:'Hvordan kontrollerer du maskinens output?',options:[correct,'Byt input og output om uden at bruge reglen.','Et output må aldrig forekomme for to forskellige input.'],answer:correct};
     if(lessonId==='HF-MAT-C-08-10') return {prompt:'Hvordan kontrollerer du, hvornår B overhaler A?',options:[correct,'Den konto med den største startkapital er altid størst.','Rund en skæring til nærmeste heltal uden at sammenligne de faktiske terminer.'],answer:correct};
     if(lessonId==='HF-MAT-C-08-09') return {prompt:'Hvordan kontrollerer du den negative rente?',options:[correct,'Træk det samme antal kroner fra kapitalen hvert år.','Brug en faktor over 1, når renten er negativ.'],answer:correct};
     if(lessonId==='HF-MAT-C-08-08') return {prompt:'Hvordan kontrollerer du omregningen af renten?',options:[correct,'Gang den månedlige rente med 12 i begge retninger.','Divider den årlige faktor med 12 for at få en månedsfaktor.'],answer:correct};
@@ -308,7 +311,7 @@ function compose(lessonId, raw, slot, variant) {
   } else if (['substituteValue','substituteTerm','substituteClaim'].includes(type)) {
     ({prompt,answer,input,options,visual,hint,solution}=algebraSubstitute.compose(type,v));
   } else if (['linearParts','linearSolution','linearClaim','linearKind','linearBalance'].includes(type)) {
-    ({prompt,answer,input,answerRule,options,visual,hint,solution}=lessonId==='HF-MAT-C-08-08'?interestAdvanced.composeMonthly(type,v):lessonId==='HF-MAT-C-08-09'?interestAdvanced.composeNegative(type,v):lessonId==='HF-MAT-C-08-10'?interestAdvanced.composeComparison(type,v):lessonId.startsWith('HF-MAT-C-08-')?interestFoundation.compose(lessonId,type,v):lessonId.startsWith('HF-MAT-C-07-')?(Number(lessonId.slice(-2))<=4?percentFoundation.compose(lessonId,type,v):Number(lessonId.slice(-2))<=7?percentageChange.compose(lessonId,type,v):percentageAdvanced.compose(lessonId,type,v)):lessonId==='HF-MAT-C-05-09'?fractionEquations.compose(type,v):lessonId==='HF-MAT-C-05-10'?solutionCheck.compose(type,v):lessonId==='HF-MAT-C-05-11'?graphEquations.compose(type,v):lessonId==='HF-MAT-C-05-12'?casLesson.compose(type,v):lessonId==='HF-MAT-C-05-13'?wordEquations.compose(type,v):lessonId==='HF-MAT-C-06-05'?formulaApplications.circle(type,v):lessonId==='HF-MAT-C-06-06'?formulaApplications.remaining(type,v):['HF-MAT-C-06-03','HF-MAT-C-06-04'].includes(lessonId)?areaFormulas.composeInverse(type,v):lessonId.startsWith('HF-MAT-C-06-')?areaFormulas.compose(type,v):linearFoundation.compose(lessonId,type,v));
+    ({prompt,answer,input,answerRule,options,visual,hint,solution}=lessonId==='HF-MAT-C-09-01'?functionIntro.compose(type,v):lessonId==='HF-MAT-C-08-08'?interestAdvanced.composeMonthly(type,v):lessonId==='HF-MAT-C-08-09'?interestAdvanced.composeNegative(type,v):lessonId==='HF-MAT-C-08-10'?interestAdvanced.composeComparison(type,v):lessonId.startsWith('HF-MAT-C-08-')?interestFoundation.compose(lessonId,type,v):lessonId.startsWith('HF-MAT-C-07-')?(Number(lessonId.slice(-2))<=4?percentFoundation.compose(lessonId,type,v):Number(lessonId.slice(-2))<=7?percentageChange.compose(lessonId,type,v):percentageAdvanced.compose(lessonId,type,v)):lessonId==='HF-MAT-C-05-09'?fractionEquations.compose(type,v):lessonId==='HF-MAT-C-05-10'?solutionCheck.compose(type,v):lessonId==='HF-MAT-C-05-11'?graphEquations.compose(type,v):lessonId==='HF-MAT-C-05-12'?casLesson.compose(type,v):lessonId==='HF-MAT-C-05-13'?wordEquations.compose(type,v):lessonId==='HF-MAT-C-06-05'?formulaApplications.circle(type,v):lessonId==='HF-MAT-C-06-06'?formulaApplications.remaining(type,v):['HF-MAT-C-06-03','HF-MAT-C-06-04'].includes(lessonId)?areaFormulas.composeInverse(type,v):lessonId.startsWith('HF-MAT-C-06-')?areaFormulas.compose(type,v):linearFoundation.compose(lessonId,type,v));
   } else if (type==='classify') {
     const value=normalizedNumber(v.value);v.value=value;answer=classify(value);input='choice';options=['Naturligt tal','Helt tal','Rationalt tal','Irrationalt tal'];
     prompt=`Hvilken er den mindste talmængde, som ${shown(value)} hører til?`;
@@ -374,6 +377,7 @@ function studentTitle(exercise) {
   if(exercise.lessonId==='HF-MAT-C-06-06') return {linearBalance:'Forstå arbejdsformlen',linearSolution:'Beregn resten',linearClaim:'Kontrollér restarealet'}[exercise.objective]||exercise.title;
   if(exercise.lessonId.startsWith('HF-MAT-C-06-')) return {linearBalance:'Forstå formlen',linearSolution:'Beregn arealet',linearClaim:'Kontrollér arealet'}[exercise.objective]||exercise.title;
   if(exercise.lessonId.startsWith('HF-MAT-C-07-')) return {linearBalance:'Forstå procenten',linearSolution:'Beregn procentopgaven',linearClaim:'Kontrollér svaret'}[exercise.objective]||exercise.title;
+  if(exercise.lessonId==='HF-MAT-C-09-01') return {linearBalance:'Forstå funktionen',linearSolution:'Beregn output',linearClaim:'Kontrollér output'}[exercise.objective]||exercise.title;
   if(exercise.lessonId==='HF-MAT-C-08-10') return {linearBalance:'Opstil modellerne',linearSolution:'Find overhalingen',linearClaim:'Kontrollér terminen'}[exercise.objective]||exercise.title;
   if(exercise.lessonId==='HF-MAT-C-08-09') return {linearBalance:'Forstå negativ rente',linearSolution:'Beregn faldet',linearClaim:'Kontrollér faldet'}[exercise.objective]||exercise.title;
   if(exercise.lessonId==='HF-MAT-C-08-08') return {linearBalance:'Forstå renten',linearSolution:'Omregn renten',linearClaim:'Kontrollér renten'}[exercise.objective]||exercise.title;
@@ -482,6 +486,7 @@ function explanation(exercise) {
 }
 function wrongFeedback(exercise,written) {
   const v=exercise.values||{}, answer=String(written).trim();
+  if(exercise.lessonId==='HF-MAT-C-09-01'&&exercise.objective==='linearSolution'&&Number(answer.replace(',','.'))===v.x) return `Det er inputtallet. Sæt ${v.x} ind i funktionsreglen for at beregne outputtet f(${v.x}).`;
   if(exercise.lessonId==='HF-MAT-C-08-08'&&exercise.objective==='linearSolution') {
     const n=Number(answer.replace(',','.'));
     if(Number.isFinite(n)&&v.mode==='toAnnual'&&Math.abs(n-v.rate*12)<0.02) return 'Du har ganget den månedlige rente med 12. Brug den månedlige fremskrivningsfaktor opløftet i 12 og træk 1 fra.';
@@ -580,6 +585,7 @@ async function pick(lessonId,slot,seen,studentId) {
     if (retryType==='substituteValue') return Math.sign(item.values.at)===Math.sign(last.values.at);
     if (retryType==='linearParts') return item.values.target===last.values.target;
     if (lessonId.startsWith('HF-MAT-C-07-')&&retryType?.startsWith('linear')) {const index=Number(lessonId.slice(-2));return (retryType==='linearBalance'?item.values.target===last.values.target:retryType==='linearSolution'?item.values.mode===last.values.mode:item.answer===last.answer)&&(index<5||index>8||Math.sign(item.values.change)===Math.sign(last.values.change))&&(index!==9||Math.sign(item.values.first)===Math.sign(last.values.first)&&Math.sign(item.values.second)===Math.sign(last.values.second))&&(index!==10||Math.sign(item.values.after-item.values.before)===Math.sign(last.values.after-last.values.before));}
+    if (lessonId==='HF-MAT-C-09-01'&&retryType?.startsWith('linear')) return item.values.kind===last.values.kind&&(retryType!=='linearBalance'||item.values.target===last.values.target&&item.values.conflict===last.values.conflict);
     if (lessonId==='HF-MAT-C-08-10'&&retryType?.startsWith('linear')) return (retryType!=='linearBalance'||item.values.target===last.values.target)&&(retryType!=='linearSolution'||interestAdvanced.crossing(item.values)===interestAdvanced.crossing(last.values));
     if (lessonId==='HF-MAT-C-08-09'&&retryType?.startsWith('linear')) return item.values.mode===last.values.mode&&item.values.years===last.values.years&&(retryType!=='linearBalance'||item.values.target===last.values.target);
     if (lessonId==='HF-MAT-C-08-08'&&retryType?.startsWith('linear')) return item.values.mode===last.values.mode&&(retryType!=='linearBalance'||item.values.target===last.values.target);
@@ -699,7 +705,8 @@ function instruction(lesson) {
     'HF-MAT-C-08-07':'Find antal rentetilskrivninger før et mål nås: n=log(K/K₀)/log(1+r). Kontroller derefter de hele terminer omkring tallet; vælg den første som opfylder målet.',
     'HF-MAT-C-08-08':'Omregn månedlig til effektiv årlig rente med (1+r)^12−1 og årlig til månedlig med 12.-rod. Begge retninger, afrund procent til to decimaler.',
     'HF-MAT-C-08-09':'Negativ rente: faktor mellem 0 og 1, kapital falder med rentes rente. Find også første hele termin hvor kapitalen er strengt under en grænse.',
-    'HF-MAT-C-08-10':'To opsparinger: A starter størst, B har større vækstfaktor. Find første hele termin hvor B er strengt større end A. Skeln fra kontinuerlig skæring.'
+    'HF-MAT-C-08-10':'To opsparinger: A starter størst, B har større vækstfaktor. Find første hele termin hvor B er strengt større end A. Skeln fra kontinuerlig skæring.',
+    'HF-MAT-C-09-01':'En funktion giver præcis ét output for hvert tilladt input. Maskinen kan være lineær eller kvadratisk; to forskellige input må give samme output. Skeln fra samme input med to output.'
   };
   const example=type=>{
     if(lesson.id==='HF-MAT-C-05-01'&&type==='linearParts') return {a:1,b:3,root:4,target:'left'};
@@ -713,6 +720,7 @@ function instruction(lesson) {
     if(lesson.id==='HF-MAT-C-06-05'&&type.startsWith('linear')) return {mode:'exact',radius:4,...(type==='linearBalance'?{target:'step'}:{}),...(type==='linearClaim'?{claim:4}:{})};
     if(lesson.id==='HF-MAT-C-06-06'&&type.startsWith('linear')) return {start:150,rate:10,time:4,...(type==='linearBalance'?{target:'formula'}:{}),...(type==='linearClaim'?{claim:110}:{})};
     if(lesson.id.startsWith('HF-MAT-C-07-')&&type.startsWith('linear')) {const index=Number(lesson.id.slice(-2));return index<=4?{percent:25,...(index===2?{whole:500}:{}),...(index===3?{whole:100}:{}),...(index===4?{whole:600}:{}),...(type==='linearBalance'?{target:index===1?'meaning':index===2?'decimal':index===3?'numerator':'remaining'}:{}),...(index===1&&type==='linearSolution'?{mode:'toDecimal'}:{}),...(type==='linearClaim'?{claim:index===1?25:index===2?125:index===3?25:600}:{})}:index<=7?{base:200,change:10,...(type==='linearBalance'?{target:index===5?'sign':index===6?'factorRule':'factor'}:{}),...(type==='linearClaim'?{claim:index===7?220:10}:{})}:index===8?{base:200,change:10,...(type==='linearBalance'?{target:'difference'}:{}),...(type==='linearClaim'?{claim:10}:{})}:index===9?{base:100,first:20,second:-20,...(type==='linearBalance'?{target:'firstFactor'}:{}),...(type==='linearClaim'?{claim:96}:{})}:{before:20,after:25,...(type==='linearBalance'?{target:'points'}:{}),...(type==='linearSolution'?{mode:'points'}:{}),...(type==='linearClaim'?{claim:5}:{})};}
+    if(lesson.id==='HF-MAT-C-09-01'&&type.startsWith('linear')) return {kind:'linear',a:2,b:3,x:4,...(type==='linearBalance'?{target:'input',conflict:false}:{}),...(type==='linearClaim'?{claim:11}:{})};
     if(lesson.id==='HF-MAT-C-08-10'&&type.startsWith('linear')) return {principal:1000,gap:100,rate:5,otherRate:10,...(type==='linearBalance'?{target:'models'}:{}),...(type==='linearClaim'?{claimYears:3}:{})};
     if(lesson.id==='HF-MAT-C-08-09'&&type.startsWith('linear')) return {principal:1000,rate:-5,years:2,mode:'capital',...(type==='linearBalance'?{target:'factor'}:{}),...(type==='linearClaim'?{claimCents:90250}:{})};
     if(lesson.id==='HF-MAT-C-08-08'&&type.startsWith('linear')) return {mode:'toAnnual',rate:1,...(type==='linearBalance'?{target:'factor'}:{}),...(type==='linearClaim'?{claimRate100:1268}:{})};
@@ -805,6 +813,7 @@ function plannedItems(lesson,raw,variants) {
     if(lesson.id.endsWith('06')&&new Set(items.slice(0,8).map(item=>Math.sign(item.values.rate))).size!==2) fail('Renteplanen skal have både positiv og negativ rente');
     if(lesson.id.endsWith('04')&&new Set(items.slice(0,8).map(item=>item.values.years)).size!==2) fail('Udledningen skal arbejde med både to og tre terminer');
   }
+  if(lesson.id==='HF-MAT-C-09-01'&&(new Set(items.slice(0,8).map(item=>item.values.kind)).size!==2||items[8].answer!=='Ja'||items[9].answer!=='Nej'||items[3].answer!=='Ja'||items[6].answer!=='Nej')) fail('Funktionsplanen skal vise begge regler, en gyldig og en ugyldig relation');
   if (new Set(items.map(item=>`${item.objective}:${JSON.stringify(item.values)}`)).size!==12) fail('Qwen gentog en opgave');
   const comparisons=items.filter(item=>item.objective==='compare');
   if (comparisons.length>=3&&new Set(comparisons.map(item=>item.answer)).size===1) {
@@ -914,7 +923,7 @@ async function ensureReasoning(lesson) {
   try { await task; } finally { pending.delete(key); }
 }
 async function generatePlanned(lesson,variants) {
-  if(['HF-MAT-C-05-06','HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-09','HF-MAT-C-05-10','HF-MAT-C-05-11','HF-MAT-C-05-12','HF-MAT-C-05-13','HF-MAT-C-06-01','HF-MAT-C-06-02','HF-MAT-C-06-03','HF-MAT-C-06-04','HF-MAT-C-06-05','HF-MAT-C-06-06'].includes(lesson.id)||lesson.id.startsWith('HF-MAT-C-07-')||lesson.id.startsWith('HF-MAT-C-08-')) return generateSmallBatches(lesson,variants);
+  if(['HF-MAT-C-05-06','HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-09','HF-MAT-C-05-10','HF-MAT-C-05-11','HF-MAT-C-05-12','HF-MAT-C-05-13','HF-MAT-C-06-01','HF-MAT-C-06-02','HF-MAT-C-06-03','HF-MAT-C-06-04','HF-MAT-C-06-05','HF-MAT-C-06-06'].includes(lesson.id)||lesson.id.startsWith('HF-MAT-C-07-')||lesson.id.startsWith('HF-MAT-C-08-')||lesson.id==='HF-MAT-C-09-01') return generateSmallBatches(lesson,variants);
   const prompt=instruction(lesson);
   let issue;
   for(let attempt=0;attempt<2;attempt++) {
@@ -932,8 +941,13 @@ async function generatePlanned(lesson,variants) {
 }
 const twoStepSequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
 const checkSequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearClaim','linearClaim'];
-const equationKey=values=>Number.isInteger(values.otherRate)?`compare:${values.principal}:${values.gap}:${values.rate}:${values.otherRate}`:values.mode==='capital'&&values.rate<0||values.mode==='threshold'?`decline:${values.principal}:${values.rate}:${values.years}:${values.mode}`:values.mode==='toAnnual'||values.mode==='toMonthly'?`monthly:${values.mode}:${values.rate}`:Number.isInteger(values.principal)?`interest:${values.principal}:${values.rate}:${values.years}`:Number.isInteger(values.first)?`successive:${values.base}:${values.first}:${values.second}`:Number.isInteger(values.before)?`points:${values.before}:${values.after}`:Number.isInteger(values.change)?`change:${values.change}:${values.base}`:Number.isInteger(values.percent)?`percent:${values.percent}:${values.whole??''}`:values.shape?`${values.shape}:${values.width}:${values.height}`:values.mode==='exact'||values.mode==='numeric'?`circle:${values.mode}:${values.radius??values.area}`:Number.isInteger(values.start)&&Number.isInteger(values.rate)?`work:${values.start}:${values.rate}:${values.time}`:values.form==='sum'||values.form==='constants'?`${values.form}:${values.p}:${values.q}:${values.k??''}:${values.root}`:['standard','both','parentheses','linear','square'].includes(values.form)?`${values.form}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`:`${values.context??''}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`;
+const equationKey=values=>['linear','square'].includes(values.kind)?`function:${values.kind}:${values.a}:${values.b}:${values.x}:${values.target??''}:${values.conflict??''}`:Number.isInteger(values.otherRate)?`compare:${values.principal}:${values.gap}:${values.rate}:${values.otherRate}`:values.mode==='capital'&&values.rate<0||values.mode==='threshold'?`decline:${values.principal}:${values.rate}:${values.years}:${values.mode}`:values.mode==='toAnnual'||values.mode==='toMonthly'?`monthly:${values.mode}:${values.rate}`:Number.isInteger(values.principal)?`interest:${values.principal}:${values.rate}:${values.years}`:Number.isInteger(values.first)?`successive:${values.base}:${values.first}:${values.second}`:Number.isInteger(values.before)?`points:${values.before}:${values.after}`:Number.isInteger(values.change)?`change:${values.change}:${values.base}`:Number.isInteger(values.percent)?`percent:${values.percent}:${values.whole??''}`:values.shape?`${values.shape}:${values.width}:${values.height}`:values.mode==='exact'||values.mode==='numeric'?`circle:${values.mode}:${values.radius??values.area}`:Number.isInteger(values.start)&&Number.isInteger(values.rate)?`work:${values.start}:${values.rate}:${values.time}`:values.form==='sum'||values.form==='constants'?`${values.form}:${values.p}:${values.q}:${values.k??''}:${values.root}`:['standard','both','parentheses','linear','square'].includes(values.form)?`${values.form}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`:`${values.context??''}:${values.a}:${values.b??values.inside}:${values.d??''}:${values.root}`;
 function variedValues(lessonId,base,shift,objective,truth) {
+  if(lessonId==='HF-MAT-C-09-01') {
+    const values={...base,x:-3+((base.x+3+shift+90)%9)};
+    if(objective==='linearClaim') {const actual=functionIntro.value(values);values.claim=truth==='Ja'?actual:actual+1;}
+    return values;
+  }
   if(lessonId==='HF-MAT-C-08-10') {
     const principal=1000+100*((base.principal/100-10+shift+210)%21),gap=Math.min(base.gap,Math.floor(principal/500)*100);
     const values={...base,principal,gap};
@@ -1019,7 +1033,7 @@ function variedValues(lessonId,base,shift,objective,truth) {
   return values;
 }
 async function generateSmallBatches(lesson,variants,requestBatch=request) {
-  if(!['HF-MAT-C-05-06','HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-09','HF-MAT-C-05-10','HF-MAT-C-05-11','HF-MAT-C-05-12','HF-MAT-C-05-13','HF-MAT-C-06-01','HF-MAT-C-06-02','HF-MAT-C-06-03','HF-MAT-C-06-04','HF-MAT-C-06-05','HF-MAT-C-06-06'].includes(lesson.id)&&!lesson.id.startsWith('HF-MAT-C-07-')&&!lesson.id.startsWith('HF-MAT-C-08-')) fail('Small-batch generation is not configured for this lesson');
+  if(!['HF-MAT-C-05-06','HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-09','HF-MAT-C-05-10','HF-MAT-C-05-11','HF-MAT-C-05-12','HF-MAT-C-05-13','HF-MAT-C-06-01','HF-MAT-C-06-02','HF-MAT-C-06-03','HF-MAT-C-06-04','HF-MAT-C-06-05','HF-MAT-C-06-06'].includes(lesson.id)&&!lesson.id.startsWith('HF-MAT-C-07-')&&!lesson.id.startsWith('HF-MAT-C-08-')&&lesson.id!=='HF-MAT-C-09-01') fail('Small-batch generation is not configured for this lesson');
   const plan=[],tasks=[],seen=new Set(),adjustedSlots=new Set(),adjustedTypes=new Set(),derivedSlots=new Set();
   for(const start of ['HF-MAT-C-05-07','HF-MAT-C-05-11'].includes(lesson.id)?[0,4,10]:[0,4,8]) {
     if(start===10) for(const [slot,sourceSlot,mode] of [[8,2,'identity'],[9,5,'contradiction']]) {
@@ -1049,6 +1063,7 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
       ,'HF-MAT-C-07-09':'Gentagne procentændringer: base=100,200,...,1000 kr; first og second er hver -30,-20,-10,10,20 eller 30 procent. Appen beregner slutpris med to faktorer. linearBalance target=firstFactor,secondFactor eller order. linearClaim claim er foreslået slutpris i kroner. Brug både stigninger og fald.'
       ,'HF-MAT-C-07-10':'Procentpoint: before er 20,25,40 eller 50 procent; after er en anden andel 5..90 procent i trin på 5, højst 20 procentpoint væk. Appen beregner forskel i procentpoint og relativ ændring i procent. linearBalance target=points,reference eller relative. linearSolution mode=points eller relative. linearClaim claim er foreslået forskel i procentpoint.'
     }[lesson.id];
+    if(lesson.id==='HF-MAT-C-09-01') valuesContract='Funktionsmaskine: kind=linear med f(x)=a*x+b ELLER kind=square med f(x)=x²+b; a er heltal 1..4, b heltal -5..5, x heltal -3..5. Appen beregner output. linearBalance target=input,output eller unique; ved unique betyder conflict=true at samme input har to forskellige output og derfor IKKE er en funktion. linearClaim claim er foreslået output, heltal -100..100. Brug begge former og varier input.';
     if(lesson.id.startsWith('HF-MAT-C-08-')) valuesContract={
       'HF-MAT-C-08-01':'En termin med rente: principal er startkapital 500..5000 kr i trin på 100; rate er 2,5,10 eller 15 procent; years er altid 1. linearBalance target=start,term eller interest. linearSolution mode=interest eller capital. linearClaim mode=interest eller capital og claimCents foreslået beløb i øre. Appen beregner facit.',
       'HF-MAT-C-08-02':'Rentes rente: principal 500..5000 kr i trin på 100; rate=2,5,10 eller 15 procent; years=2 eller 3. linearBalance target=nextBase,factor eller reason. linearClaim claimCents foreslået slutkapital i øre. Appen beregner facit.',
@@ -1107,6 +1122,13 @@ async function generateSmallBatches(lesson,variants,requestBatch=request) {
             const b=Number.isInteger(supplied.b)&&supplied.b%5===0&&supplied.b>=(context==='rental'?10:5)&&supplied.b<=(context==='rental'?80:50)?supplied.b:(context==='rental'?20+5*(slot%9):5+5*(slot%8));
             const correct=slot===8?true:slot===9?false:Number.isInteger(supplied.claim)?supplied.claim===root:false;
             task={...task,values:{context,a,b,root,...(task.type==='linearClaim'?{claim:correct?root:root+(context==='rental'?(root===9?-1:1):(root===125?-5:5))}:{})}};
+          }
+          if(lesson.id==='HF-MAT-C-09-01') {
+            const supplied=task.values||{},kind=[2,3,4].includes(slot)?'square':'linear',a=kind==='square'?1:Number.isInteger(supplied.a)&&supplied.a>=1&&supplied.a<=4?supplied.a:1+slot%4;
+            const b=Number.isInteger(supplied.b)&&supplied.b>=-5&&supplied.b<=5?supplied.b:-5+slot%11;
+            const x=slot===3?2:Number.isInteger(supplied.x)&&supplied.x>=-3&&supplied.x<=5?supplied.x:-3+slot%9;
+            const values={kind,a,b,x},actual=functionIntro.value(values),correct=slot===8?true:slot===9?false:supplied.claim===actual;
+            task={...task,values:{...values,...(task.type==='linearBalance'?{target:slot===0?'input':slot===3||slot===6?'unique':'output',conflict:slot===6}:{}),...(task.type==='linearClaim'?{claim:correct?actual:actual+1}:{})}};
           }
           if(lesson.id==='HF-MAT-C-08-10') {
             const supplied=task.values||{},principal=Number.isInteger(supplied.principal)&&supplied.principal>=1000&&supplied.principal<=3000&&supplied.principal%100===0?supplied.principal:1000+100*(slot%21);
@@ -1374,6 +1396,7 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
       (!lesson.id.startsWith('HF-MAT-C-07-')||(wanted!=='linearBalance'||proposed.values.target===skillValues?.target)&&(wanted!=='linearSolution'||proposed.values.mode===skillValues?.mode)&&([5,6,7,8].includes(Number(lesson.id.slice(-2)))?Math.sign(proposed.values.change)===Math.sign(skillValues?.change):true)&&(lesson.id.endsWith('09')?Math.sign(proposed.values.first)===Math.sign(skillValues?.first)&&Math.sign(proposed.values.second)===Math.sign(skillValues?.second):true)&&(lesson.id.endsWith('10')?Math.sign(proposed.values.after-proposed.values.before)===Math.sign(skillValues?.after-skillValues?.before):true))&&
       (!['HF-MAT-C-08-08','HF-MAT-C-08-09'].includes(lesson.id)||proposed.values.mode===skillValues?.mode&&(wanted!=='linearBalance'||proposed.values.target===skillValues?.target))&&
       (lesson.id!=='HF-MAT-C-08-10'||(wanted!=='linearBalance'||proposed.values.target===skillValues?.target)&&(wanted!=='linearSolution'||interestAdvanced.crossing(proposed.values)===interestAdvanced.crossing(skillValues)))&&
+      (lesson.id!=='HF-MAT-C-09-01'||proposed.values.kind===skillValues?.kind&&(wanted!=='linearBalance'||proposed.values.target===skillValues?.target&&proposed.values.conflict===skillValues?.conflict))&&
       (!lesson.id.startsWith('HF-MAT-C-08-')||['HF-MAT-C-08-08','HF-MAT-C-08-09','HF-MAT-C-08-10'].includes(lesson.id)||(lesson.id!=='HF-MAT-C-08-06'||Math.sign(proposed.values.rate)===Math.sign(skillValues?.rate))&&proposed.values.years===skillValues?.years&&(wanted!=='linearBalance'||proposed.values.target===skillValues?.target)&&(wanted!=='linearSolution'||proposed.values.mode===skillValues?.mode))&&
       (lesson.id!=='HF-MAT-C-05-08'||(proposed.values.d===0)===(skillValues?.d===0))&&
       (wanted!=='linearClaim'||proposed.values.mode===skillValues?.mode)&&
@@ -1595,7 +1618,7 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
         } catch { /* Try another checked rectangle or triangle. */ }
       }
     }
-    if (!item && (lesson.id.startsWith('HF-MAT-C-07-')||lesson.id.startsWith('HF-MAT-C-08-'))&&wanted.startsWith('linear')) {
+    if (!item && (lesson.id.startsWith('HF-MAT-C-07-')||lesson.id.startsWith('HF-MAT-C-08-')||lesson.id==='HF-MAT-C-09-01')&&wanted.startsWith('linear')) {
       const base=skillValues||first.values;
       for(let shift=1;shift<=60;shift++) {
         const values=variedValues(lesson.id,base,shift,wanted,linearTruth);
