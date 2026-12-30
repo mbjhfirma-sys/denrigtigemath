@@ -245,6 +245,7 @@ Object.assign(extraLessons, {
   ,'HF-MAT-C-09-01': {title:'Hvad er en funktion?',example:'f(x) = 2x + 3 → input 4 giver output f(4) = 11',practice:'Undersøg input, output og funktionsregler',reason:'Afgør om hvert input har præcis ét output',goals:['Kend input og output','Beregn en funktionsværdi','Skeln mellem én og flere værdier for samme input'],visual:{kind:'functionMachine',form:'linear',a:2,b:3,x:4,conflict:false},explanation:'En funktion er en regel, som giver præcis ét output for hvert tilladt input. Forskellige input må gerne give samme output. Hvis samme input derimod peger på to forskellige output, er sammenhængen ikke en funktion.'}
   ,'HF-MAT-C-09-02': {title:'Uafhængig og afhængig variabel',example:'3 sandwiches à 30 kr → x = 3 er antal, y = 30x = 90 kr er pris',practice:'Vælg input og beregn output',reason:'Forklar hvorfor prisen afhænger af antallet',goals:['Udpeg den uafhængige variabel','Udpeg den afhængige variabel','Beregn sammenhængens output'],visual:{kind:'functionContext',context:'sandwich',rate:30,x:3},explanation:'Vi vælger antallet x først. Den samlede pris bestemmes af dette valg og er derfor den afhængige variabel y = f(x). Ved 30 kr pr. sandwich er f(x) = 30x.'}
   ,'HF-MAT-C-09-03': {title:'Funktionsnotation og forskrifter',example:'f(x) = 2x + 3 → f(3) = 2 · 3 + 3 = 9',practice:'Læs og beregn f(x) og g(x)',reason:'Skeln mellem forskrift og funktionsværdi',goals:['Forstå funktionsnavn og input','Beregn f(a) fra forskriften','Skeln mellem f(x) og f · x'],visual:{kind:'functionMachine',form:'linear',name:'f',a:2,b:3,x:3,conflict:false},explanation:'f er funktionens navn, og tallet i parentesen er input. f(3) betyder resultatet af funktionen ved input 3. Det betyder ikke f ganget med 3.'}
+  ,'HF-MAT-C-09-04': {title:'Koordinatsystemet',example:'A(3; 5) → 3 enheder mod højre og 5 enheder op fra origo',practice:'Aflæs punkters koordinater',reason:'Forklar hvorfor rækkefølgen betyder noget',goals:['Find x- og y-akse','Aflæs negative og positive koordinater','Skeln mellem (x; y) og (y; x)'],visual:{kind:'coordinateGrid',x:3,y:5},explanation:'Koordinater skrives som (x; y). x aflæses vandret, og y aflæses lodret. Origo er (0; 0). Et negativt x ligger til venstre for origo; et negativt y ligger nedenfor.'}
 });
 function sectionPage() {
   const l = activeLesson();
@@ -298,6 +299,15 @@ function iconGrid(parts,filled,icon) {
   return `<svg class="mh-context-svg" viewBox="0 0 320 ${height}" role="img" aria-label="${filled} af ${parts} planlagte aktiviteter er gennemført"><rect x="4" y="4" width="312" height="${height-8}" rx="18" fill="#e8f6f7"/><text class="mh-context-title" x="18" y="28">${context[1]}</text>${Array.from({length:parts},(_,i)=>{const col=i%4,row=Math.floor(i/4),x=16+col*76,y=42+row*82,done=i<filled;return `<g><rect x="${x}" y="${y}" width="66" height="69" rx="11" fill="${done?'#d5f3e9':'#fff'}" stroke="${done?'#20a99a':'#b4d2dd'}" stroke-width="2"/><text class="mh-context-icon" x="${x+33}" y="${y+45}" text-anchor="middle" fill="${done?'#178b83':'#a3c4d0'}">${context[0]}</text><circle cx="${x+54}" cy="${y+11}" r="3" fill="${done?'#1bae9b':'#d7e8ee'}"/></g>`;}).join('')}</svg>`;
 }
 function svg(v) {
+  if(v?.kind==='coordinateGrid') {
+    const {x,y}=v;
+    if(!Number.isInteger(x)||!Number.isInteger(y)||x< -5||x>5||y< -5||y>5) return '';
+    const grid=Array.from({length:11},(_,i)=>{const p=55+i*20;return `<path d="M${p} 20 V220 M55 ${20+i*20} H255" stroke="#d0e4e9" stroke-width="1"/>`;}).join('');
+    const xLabels=Array.from({length:11},(_,i)=>{const n=i-5;return `<text x="${55+i*20}" y="132" text-anchor="middle" fill="#477084" font-size="11">${n}</text>`;}).join('');
+    const yLabels=Array.from({length:11},(_,i)=>{const n=5-i;return `<text x="46" y="${24+i*20}" text-anchor="end" fill="#477084" font-size="11">${n}</text>`;}).join('');
+    const px=155+x*20,py=120-y*20;
+    return `<svg viewBox="0 0 310 240" role="img" aria-label="Koordinatsystem med punkt A ved x ${x} og y ${y}"><rect x="5" y="5" width="300" height="230" rx="18" fill="#e6f4f6"/>${grid}<path d="M155 20 V220 M55 120 H255" stroke="#477084" stroke-width="2"/>${xLabels}${yLabels}<path d="M${px} ${py} V120 M${px} ${py} H155" stroke="#20a99a" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${px}" cy="${py}" r="5" fill="#145c83"/><text x="${px+8}" y="${py-7}" fill="#145c83" font-size="13">A</text><text x="262" y="124" fill="#145c83" font-size="13">x</text><text x="154" y="16" fill="#145c83" font-size="13">y</text></svg>`;
+  }
   if(v?.kind==='functionContext') {
     const {context,rate,x}=v;
     if(!['sandwich','water'].includes(context)||!Number.isInteger(rate)||!(context==='sandwich'?[25,30,35,40]:[5,10,15]).includes(rate)||!Number.isInteger(x)||x<1||x>8) return '';
