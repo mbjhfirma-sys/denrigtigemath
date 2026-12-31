@@ -198,6 +198,7 @@ async function hint(id, selectedLessonId = lessonId) {
 }
 function grade(e, answer) {
   if (e.input === 'choice') return String(answer).trim() === e.answer;
+  if (e.input === 'graphPoint') { const match=String(answer).trim().match(/^(-?\d+)\s*;\s*(-?\d+)$/); return Boolean(match&&`${Number(match[1])};${Number(match[2])}`===e.answer); }
   if (e.answerRule === 'linearFunction') {
     try { return require('./linear-expression').equivalent(answer,e.answer); }
     catch { return false; }
@@ -239,6 +240,7 @@ async function check(id, body) {
     try { MathhubMath.evaluate(body.answer); }
     catch (error) { fail(error.message); }
   }
+  if (e.input === 'graphPoint') {const match=body.answer.trim().match(/^(-?\d+)\s*;\s*(-?\d+)$/);if(!match||Number(match[1])!==e.visual.x||Math.abs(Number(match[2]))>6) fail('Vælg et punkt på grafen.');}
   if (e.answerRule === 'linearFunction') {
     try { require('./linear-expression').parse(body.answer); }
     catch (error) { fail(error.message); }
