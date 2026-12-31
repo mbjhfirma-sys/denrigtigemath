@@ -45,14 +45,16 @@ function audit(variants = () => []) {
 
 if (require.main === module) {
   let variants = () => [];
-  const fileArg = process.argv.slice(2).find(arg => !arg.startsWith('--'));
-  if (fileArg) {
-    const file = path.resolve(fileArg);
-    if (!fs.existsSync(file)) { console.error(`Database not found: ${file}`); process.exit(1); }
-    process.env.MATHHUB_STORAGE = 'sqlite';
-    process.env.MATHHUB_DB_PATH = file;
-    const storage = require('../storage');
-    variants = (id, slot) => storage.slotVariants(id, slot);
+  const fileArgs = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
+  if (fileArgs.length) {
+    const { DatabaseSync } = require('node:sqlite');
+    const queries = fileArgs.map(arg => {
+      const file = path.resolve(arg);
+      if (!fs.existsSync(file)) { console.error(`Database not found: ${file}`); process.exit(1); }
+      const db = new DatabaseSync(file, { readOnly: true });
+      return db.prepare("SELECT data FROM exercises WHERE lesson_id=? AND slot=? AND status='validated'");
+    });
+    variants = (id, slot) => queries.flatMap(query => query.all(id, slot).map(row => JSON.parse(row.data)));
   }
   const report = audit(variants);
   process.stdout.write(`${JSON.stringify(process.argv.includes('--summary') ? report.summary : report, null, 2)}\n`);
