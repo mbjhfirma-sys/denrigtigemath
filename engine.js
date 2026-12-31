@@ -198,6 +198,10 @@ async function hint(id, selectedLessonId = lessonId) {
 }
 function grade(e, answer) {
   if (e.input === 'choice') return String(answer).trim() === e.answer;
+  if (e.answerRule === 'linearFunction') {
+    try { return require('./linear-expression').equivalent(answer,e.answer); }
+    catch { return false; }
+  }
   if (e.answerRule === 'polynomial') {
     try { return require('./polynomial').equivalent(answer,e.answer); }
     catch { return false; }
@@ -235,7 +239,10 @@ async function check(id, body) {
     try { MathhubMath.evaluate(body.answer); }
     catch (error) { fail(error.message); }
   }
-  if (e.answerRule === 'polynomial') {
+  if (e.answerRule === 'linearFunction') {
+    try { require('./linear-expression').parse(body.answer); }
+    catch (error) { fail(error.message); }
+  } else if (e.answerRule === 'polynomial') {
     try { require('./polynomial').parse(body.answer); }
     catch (error) { fail(error.message); }
   } else if (e.input === 'expression' && !/^(\d*)\s*\*?\s*x\s*(?:\/\s*\d+)?$/i.test(body.answer.trim())) fail('Skriv udtrykket som en brøk med x, fx 2x/3.');
