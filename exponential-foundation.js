@@ -1,10 +1,12 @@
-const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04'];
+const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05'];
 const rates=[-50,-25,-20,-10,-5,5,10,20,25,50];
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const shown=n=>String(n).replace('-', '−').replace('.', ',');
 function exact(num,den) {
   const sign=num<0n?'-':'',value=num<0n?-num:num,whole=value/den,rest=value%den;
-  return rest===0n?`${sign}${whole}`:`${sign}${whole}.${String(rest*1000000n/den).padStart(6,'0').replace(/0+$/,'')}`;
+  if(rest===0n) return `${sign}${whole}`;
+  if(!/^10*$/.test(String(den))) throw new Error('Eksakt decimal kræver en tierpotens som nævner');
+  return `${sign}${whole}.${String(rest).padStart(String(den).length-1,'0').replace(/0+$/,'')}`;
 }
 function factor(rate) {return exact(BigInt(100+rate),100n);}
 function exponential(b,rate,x) {return exact(BigInt(b)*BigInt(100+rate)**BigInt(x),100n**BigInt(x));}
@@ -12,6 +14,7 @@ function linear(b,rate,x) {return String(b+(b*rate/100)*x);}
 function difference(b,rate,x) {return exact(BigInt(b)*BigInt(100+rate)**BigInt(x)-BigInt(b+(b*rate/100)*x)*100n**BigInt(x),100n**BigInt(x));}
 
 function compose(lessonId,type,v) {
+  if(lessonId==='HF-MAT-C-11-05') return composeRateConnection(type,v);
   if(!lessons.includes(lessonId)||!integer(v.b,100,1000)||v.b%100||!(rates.includes(v.rate)||lessonId.endsWith('04')&&v.rate===0)||!integer(v.x,2,3)||lessonId.endsWith('01')&&Number(linear(v.b,v.rate,v.x))<0) throw new Error('Ugyldige eksponentielle værdier');
   if(lessonId.endsWith('04')) return composeDirection(type,v);
   const startLesson=lessonId.endsWith('03');
@@ -67,6 +70,33 @@ function compose(lessonId,type,v) {
       if(!integer(v.claimFactor100,50,150)) throw new Error('Ugyldig påstået faktor');
       answer=v.claimFactor100===100+v.rate?'Ja':'Nej';prompt=`${intro} En elev siger, at fremskrivningsfaktoren er ${shown(exact(BigInt(v.claimFactor100),100n))}. Har eleven ret?`;
     }
+  } else throw new Error('Ugyldig eksponentiel opgave');
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+function composeRateConnection(type,v) {
+  const allowed=[-25,-20,-10,-5,-4.2,-3.5,-0.5,0.5,3.5,4.2,5,10,20,25];
+  if(!integer(v.b,100,1000)||v.b%100||!allowed.includes(v.rate)||!integer(v.x,2,3)) throw new Error('Ugyldige vækstrateværdier');
+  const tenths=Math.round(v.rate*10),factorValue=exact(BigInt(1000+tenths),1000n),rateValue=exact(BigInt(tenths),1000n);
+  const finalValue=exact(BigInt(v.b)*BigInt(1000+tenths)**BigInt(v.x),1000n**BigInt(v.x));
+  const intro=`En værdi ændres med ${shown(v.rate)} % pr. trin. Begyndelsesværdien er ${v.b}.`;
+  const visual={kind:'exponentialGrowth',b:v.b,rate:v.rate,x:v.x,compareLinear:false};
+  const solution=`Vækstraten som decimaltal er r = ${shown(rateValue)}. Derfor er a = 1 + r = ${shown(factorValue)}. Omvendt er r = a − 1, og ændringen i procent er 100 · r = ${shown(v.rate)} %. Efter ${v.x} trin er værdien ${v.b} · ${shown(factorValue)}^${v.x} = ${shown(finalValue)}.`;
+  const hint='Skriv procenten som decimaltal. Læg 1 til for at få a, eller træk 1 fra a og gang med 100 for at få procenten.';
+  let prompt,answer,input='number',options;
+  if(type==='linearBalance') {
+    input='choice';
+    if(v.target==='rule') {answer='a = 1 + r';options=[answer,'a = r','a = 100 + r'];prompt=`${intro} Hvilken formel forbinder fremskrivningsfaktoren a og vækstraten r som decimaltal?`;}
+    else if(v.target==='direction') {answer=v.rate>0?'Stigning':'Fald';options=['Stigning','Fald','Ingen ændring'];prompt=`a er ${shown(factorValue)}. Hvad betyder det for værdien ved hvert trin?`;}
+    else throw new Error('Ugyldigt vækstratemål');
+  } else if(type==='linearSolution') {
+    if(v.mode==='factor') {answer=factorValue;prompt=`${intro} Beregn fremskrivningsfaktoren a. Skriv decimaltallet.`;}
+    else if(v.mode==='rate') {answer=rateValue;prompt=`Fremskrivningsfaktoren er a = ${shown(factorValue)}. Beregn vækstraten r som decimaltal med fortegn.`;}
+    else if(v.mode==='percent') {answer=String(v.rate);prompt=`Fremskrivningsfaktoren er a = ${shown(factorValue)}. Hvad er den procentvise ændring pr. trin? Skriv procenttallet med fortegn.`;}
+    else if(v.mode==='value') {answer=finalValue;prompt=`${intro} Beregn værdien efter ${v.x} trin ved hjælp af a. Skriv tallet.`;}
+    else throw new Error('Ugyldigt vækstrateregnestykke');
+  } else if(type==='linearClaim') {
+    if(!integer(v.claimTenths,-250,250)) throw new Error('Ugyldig påstået vækstrate');
+    input='choice';options=['Ja','Nej'];answer=v.claimTenths===tenths?'Ja':'Nej';prompt=`Fremskrivningsfaktoren er a = ${shown(factorValue)}. En elev siger, at ændringen er ${shown(exact(BigInt(v.claimTenths),10n))} % pr. trin. Har eleven ret?`;
   } else throw new Error('Ugyldig eksponentiel opgave');
   return {prompt,answer,input,options,visual,hint,solution};
 }
