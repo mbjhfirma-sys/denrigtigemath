@@ -9,6 +9,7 @@ test('one model gives expression, price and inverse count',()=>{
   assert.equal(model.compose('linearSolution',{...values,mode:'expression'}).answer,'10x + 45');
   assert.equal(model.compose('linearSolution',{...values,mode:'value'}).answer,'75');
   assert.equal(model.compose('linearSolution',{...values,mode:'reverse'}).answer,'3');
+  assert.equal(chapter.studentVisual(chapter.compose('HF-MAT-C-10-17',{type:'linearSolution',title:'Find antal',values:{...values,mode:'reverse'}},0,0)).hideCount,true);
   assert.equal(model.compose('linearClaim',{...values,claim:75}).answer,'Ja');
   assert.equal(model.compose('linearClaim',{...values,claim:80}).answer,'Nej');
   assert.throws(()=>model.compose('linearSolution',{...values,a:45,mode:'value'}),/Ugyldige/);
