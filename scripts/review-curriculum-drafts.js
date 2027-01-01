@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const curriculum=require('../data/curriculum.json');
 const {validate}=require('./draft-curriculum');
-const destination=process.env.MATHHUB_DRAFT_DIR||path.join(__dirname,'..','scratch','curriculum-drafts');
+const destination=process.env.MATHHUB_DRAFT_DIR||path.join(__dirname,'..','docs','curriculum-drafts');
 
 function review() {
   const chapters=[],issues=[],inputKinds={},visualKinds={},checkKinds={};

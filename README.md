@@ -1,5 +1,7 @@
 # Mathhub V2 · fraction learning path
 
+The chapter-by-chapter development workflow and its status definitions are recorded in [docs/curriculum-batch-workflow.md](docs/curriculum-batch-workflow.md). Run `node scripts/prepare-curriculum-batch.js --summary` for the current manuscript, draft, contract and checked-bank coverage. Drafts are not completed student lessons.
+
 Mathhub V2 is for mathematics students, including those who may be under 18. The preview uses a browser-local demo identity. A student-facing AI provider must have terms that permit an application accessible to these students. Generating only mathematical text and SVG does not change an API provider's audience restriction.
 
 Run `npm start` in `/workspace` with a server-side Neon `DATABASE_URL`, then open `http://localhost:3000`. If port 3000 is occupied, use `PORT=3003 npm start`. The start command requires Neon storage; do not put the database URL in browser code.

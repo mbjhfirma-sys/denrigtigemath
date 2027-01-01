@@ -3,9 +3,8 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const curriculum=require('../data/curriculum.json');
-const {callModel,outputText}=require('../ai_author');
 
-const destination=process.env.MATHHUB_DRAFT_DIR||path.join(__dirname,'..','scratch','curriculum-drafts');
+const destination=process.env.MATHHUB_DRAFT_DIR||path.join(__dirname,'..','docs','curriculum-drafts');
 const allowedInputs=new Set(['number','fraction','expression','choice','graph','text']);
 const allowedChecks=new Set(['deterministic','rubric-review']);
 const allowedVisuals=new Set(['none','number-line','fraction-model','coordinate-grid','function-graph','geometry','data-chart','context-svg']);
@@ -30,6 +29,7 @@ async function generate(chapter) {
   const rejected=path.join(destination,'rejected',`${chapter.id}.txt`);
   const key=process.env.qwen_apikey||process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY;
   if(!key) throw Error('Qwen key unavailable');
+  const {callModel,outputText}=require('../ai_author');
   if(fs.existsSync(rejected)) {
     const raw=JSON.parse(fs.readFileSync(rejected,'utf8'));
     try {const draft=validate(chapter,raw);fs.writeFileSync(file,JSON.stringify(draft,null,2)+'\n');return {id:chapter.id,status:'recovered',lessons:draft.lessons.length};}

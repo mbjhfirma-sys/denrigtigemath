@@ -931,7 +931,11 @@ function instruction(lesson) {
     if (lesson.id==='HF-MAT-C-03-05'&&type==='rootClaim') return {degree:4,radicand:81,claim:3};
     return typeExamples[type].values;
   };
-  const sequence=types[lesson.id].length===3&&lesson.id.startsWith('HF-MAT-C-05-')?[...Array.from({length:8},(_,i)=>types[lesson.id][i%3]),types[lesson.id][2],types[lesson.id][2],independentType[lesson.id],independentType[lesson.id]]:null;
+  const sequence=types[lesson.id].length===2&&lesson.id.startsWith('HF-MAT-C-01-')
+    ? [...Array.from({length:8},(_,i)=>types[lesson.id][i%2]),types[lesson.id][1],types[lesson.id][1],independentType[lesson.id],independentType[lesson.id]]
+    : types[lesson.id].length===3&&lesson.id.startsWith('HF-MAT-C-05-')
+      ? [...Array.from({length:8},(_,i)=>types[lesson.id][i%3]),types[lesson.id][2],types[lesson.id][2],independentType[lesson.id],independentType[lesson.id]]
+      : null;
   return `Du er en dansk matematikunderviser. Brug kun lektionens manuskript og læringsmål. Lektion: ${lesson.title}. Manuskript: ${lesson.manuscript.slice(0,1600)}. Læringsmål: ${lesson.objectives}. Returnér KUN JSON som {"plan":[12 objekter med type og focus],"tasks":[12 objekter med type,title,values]}. Arrays følger samme rækkefølge og type. Focus er en konkret matematisk delfærdighed på dansk, 5-90 tegn; mindst fem forskellige focus. Tilladte typer: ${types[lesson.id].join(', ')}. ${sequence?`Brug PRÆCIS denne type i position 0 til 11 i både plan og tasks: ${JSON.stringify(sequence)}.`:''} Værdiformater: ${types[lesson.id].map(type=>`${type}: ${contracts[type]}; eksempel ${JSON.stringify(example(type))}`).join('; ')}. ${special[lesson.id]||''}. Position 0-7: hver type mindst ${types[lesson.id].length===2?3:2} gange, højst to ens typer i træk, og varier tal, fortegn og metode. Position 8-9: type ${types[lesson.id].at(-1)}, to forskellige værdier og én sand og én falsk påstand, når typen er en påstand. Position 10-11: nye selvstændige opgaver med type ${independentType[lesson.id]}. Skriv ikke facit, spørgsmål, SVG eller kode: appen beregner facit og tegner figurer. Kun JSON.`;
 }
 function plannedItems(lesson,raw,variants) {
