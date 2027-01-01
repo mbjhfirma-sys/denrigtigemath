@@ -1,0 +1,58 @@
+const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02'];
+const rates=[-50,-25,-20,-10,-5,5,10,20,25,50];
+const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+const shown=n=>String(n).replace('-', '−').replace('.', ',');
+function exact(num,den) {
+  const sign=num<0n?'-':'',value=num<0n?-num:num,whole=value/den,rest=value%den;
+  return rest===0n?`${sign}${whole}`:`${sign}${whole}.${String(rest*1000000n/den).padStart(6,'0').replace(/0+$/,'')}`;
+}
+function factor(rate) {return exact(BigInt(100+rate),100n);}
+function exponential(b,rate,x) {return exact(BigInt(b)*BigInt(100+rate)**BigInt(x),100n**BigInt(x));}
+function linear(b,rate,x) {return String(b+(b*rate/100)*x);}
+function difference(b,rate,x) {return exact(BigInt(b)*BigInt(100+rate)**BigInt(x)-BigInt(b+(b*rate/100)*x)*100n**BigInt(x),100n**BigInt(x));}
+
+function compose(lessonId,type,v) {
+  if(!lessons.includes(lessonId)||!integer(v.b,100,1000)||v.b%100||!rates.includes(v.rate)||!integer(v.x,2,3)||lessonId.endsWith('01')&&Number(linear(v.b,v.rate,v.x))<0) throw new Error('Ugyldige eksponentielle værdier');
+  const intro=`Startværdien er ${v.b}. Ændringen pr. trin er ${shown(v.rate)} %. Vi ser på trin x = ${v.x}.`;
+  const visual={kind:'exponentialGrowth',b:v.b,rate:v.rate,x:v.x,compareLinear:lessonId.endsWith('01')};
+  const exp=exponential(v.b,v.rate,v.x),lin=linear(v.b,v.rate,v.x),a=factor(v.rate);
+  const solution=lessonId.endsWith('01')?`Lineær ændring bruger det samme beløb: ${v.b} · (${shown(v.rate)}/100) = ${shown(v.b*v.rate/100)} pr. trin. Ved x = ${v.x} er værdien ${shown(lin)}. Eksponentiel ændring ganger hver gang med ${shown(a)}: ${v.b} · ${shown(a)}^${v.x} = ${shown(exp)}. Procenten er konstant, men beløbet der lægges til eller trækkes fra ændrer sig.`:`Fremskrivningsfaktoren er a = 1 + r = 1 + (${shown(v.rate)}/100) = ${shown(a)}. Hvert trin ganges den aktuelle værdi med ${shown(a)}. Ved x = ${v.x} er værdien ${v.b} · ${shown(a)}^${v.x} = ${shown(exp)}.`;
+  const hint=lessonId.endsWith('01')?'Ved lineær ændring lægger du samme beløb til hver gang. Ved eksponentiel ændring ganger du den aktuelle værdi med samme faktor.':'Skriv procenten som decimaltal r, og beregn a = 1 + r. Gang med a for hvert trin.';
+  let prompt,answer,input='number',options;
+  if(type==='linearBalance') {
+    input='choice';
+    if(lessonId.endsWith('01')) {
+      if(v.target==='linear') {answer='Samme beløb pr. trin';options=[answer,'Samme procent af den aktuelle værdi pr. trin','Samme slutværdi ved alle trin'];prompt=`${intro} Hvad kendetegner lineær udvikling?`;}
+      else if(v.target==='exponential') {answer='Samme procent af den aktuelle værdi pr. trin';options=[answer,'Samme beløb pr. trin','Samme startværdi er nok'];prompt=`${intro} Hvad kendetegner eksponentiel udvikling?`;}
+      else if(v.target==='formula') {answer='f(x) = b · a^x';options=[answer,'f(x) = ax + b','f(x) = b + a^x'];prompt=`${intro} Hvilken forskrift beskriver eksponentiel udvikling?`;}
+      else throw new Error('Ugyldigt vækstmål');
+    } else {
+      if(v.target==='meaning') {answer='Værdien ganges med samme faktor for hvert trin';options=[answer,'Det samme tal lægges til hvert trin','Faktoren er altid startværdien'];prompt=`${intro} Hvad betyder fremskrivningsfaktoren a?`;}
+      else if(v.target==='comparison') {answer=v.rate>0?'Større end 1':'Mellem 0 og 1';options=['Større end 1','Mellem 0 og 1','Lig 0'];prompt=`${intro} Hvor ligger fremskrivningsfaktoren a?`;}
+      else if(v.target==='rule') {answer='a = 1 + r, når r er skrevet som decimaltal';options=[answer,'a = r, når r er skrevet som procenttal','a = b + r'];prompt=`${intro} Hvordan beregner du a ud fra vækstraten r?`;}
+      else throw new Error('Ugyldigt faktormål');
+    }
+  } else if(type==='linearSolution') {
+    if(lessonId.endsWith('01')) {
+      if(v.mode==='linear') {answer=lin;prompt=`${intro} Start ved ${v.b} og læg ${shown(v.rate)} % af STARTVÆRDIEN til ved hvert trin. Hvad bliver værdien ved x = ${v.x}?`;}
+      else if(v.mode==='exponential') {answer=exp;prompt=`${intro} Brug ${shown(v.rate)} % af den AKTUELLE værdi ved hvert trin. Hvad bliver værdien ved x = ${v.x}?`;}
+      else if(v.mode==='difference') {answer=difference(v.b,v.rate,v.x);prompt=`${intro} Beregn eksponentiel værdi minus lineær værdi ved x = ${v.x}. Skriv et tal med fortegn.`;}
+      else throw new Error('Ugyldigt vækstregnestykke');
+    } else {
+      if(v.mode==='factor') {answer=a;prompt=`${intro} Hvad er fremskrivningsfaktoren a? Skriv tallet som decimaltal.`;}
+      else if(v.mode==='value') {answer=exp;prompt=`${intro} Beregn værdien efter ${v.x} trin med fremskrivningsfaktoren. Skriv kun tallet.`;}
+      else throw new Error('Ugyldigt faktorregnestykke');
+    }
+  } else if(type==='linearClaim') {
+    input='choice';options=['Ja','Nej'];
+    if(lessonId.endsWith('01')) {
+      if(typeof v.claimValue!=='string'||!/^-?\d+(?:\.\d{1,6})?$/.test(v.claimValue)) throw new Error('Ugyldig påstået værdi');
+      answer=v.claimValue===exp?'Ja':'Nej';prompt=`${intro} En elev siger, at den eksponentielle værdi ved x = ${v.x} er ${shown(v.claimValue)}. Har eleven ret?`;
+    } else {
+      if(!integer(v.claimFactor100,50,150)) throw new Error('Ugyldig påstået faktor');
+      answer=v.claimFactor100===100+v.rate?'Ja':'Nej';prompt=`${intro} En elev siger, at fremskrivningsfaktoren er ${shown(exact(BigInt(v.claimFactor100),100n))}. Har eleven ret?`;
+    }
+  } else throw new Error('Ugyldig eksponentiel opgave');
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+module.exports={compose,lessons,rates,factor,exponential,linear,difference};
