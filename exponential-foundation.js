@@ -1,4 +1,4 @@
-const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05'];
+const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05','HF-MAT-C-11-06'];
 const rates=[-50,-25,-20,-10,-5,5,10,20,25,50];
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const shown=n=>String(n).replace('-', '−').replace('.', ',');
@@ -15,6 +15,7 @@ function difference(b,rate,x) {return exact(BigInt(b)*BigInt(100+rate)**BigInt(x
 
 function compose(lessonId,type,v) {
   if(lessonId==='HF-MAT-C-11-05') return composeRateConnection(type,v);
+  if(lessonId==='HF-MAT-C-11-06') return composeFunctionValue(type,v);
   if(!lessons.includes(lessonId)||!integer(v.b,100,1000)||v.b%100||!(rates.includes(v.rate)||lessonId.endsWith('04')&&v.rate===0)||!integer(v.x,2,3)||lessonId.endsWith('01')&&Number(linear(v.b,v.rate,v.x))<0) throw new Error('Ugyldige eksponentielle værdier');
   if(lessonId.endsWith('04')) return composeDirection(type,v);
   const startLesson=lessonId.endsWith('03');
@@ -70,6 +71,33 @@ function compose(lessonId,type,v) {
       if(!integer(v.claimFactor100,50,150)) throw new Error('Ugyldig påstået faktor');
       answer=v.claimFactor100===100+v.rate?'Ja':'Nej';prompt=`${intro} En elev siger, at fremskrivningsfaktoren er ${shown(exact(BigInt(v.claimFactor100),100n))}. Har eleven ret?`;
     }
+  } else throw new Error('Ugyldig eksponentiel opgave');
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+function composeFunctionValue(type,v) {
+  if(!integer(v.b,100,1000)||v.b%100||!rates.includes(v.rate)||!integer(v.x,2,3)) throw new Error('Ugyldige funktionsværdier');
+  const a=factor(v.rate), f1=exponential(v.b,v.rate,1), fx=exponential(v.b,v.rate,v.x);
+  const power=exact(BigInt(100+v.rate)**BigInt(v.x),100n**BigInt(v.x));
+  const change=exact(BigInt(v.b)*BigInt(100+v.rate)**BigInt(v.x)-BigInt(v.b)*100n**BigInt(v.x),100n**BigInt(v.x));
+  const intro=`f(x) = ${v.b} · ${shown(a)}^x. x er antal trin, og f(x) er værdien efter x trin.`;
+  const visual={kind:'exponentialGrowth',b:v.b,rate:v.rate,x:v.x,compareLinear:false};
+  const solution=`Sæt x = ${v.x} i forskriften. Potensen er ${shown(a)}^${v.x} = ${shown(power)}. Gang med begyndelsesværdien: f(${v.x}) = ${v.b} · ${shown(power)} = ${shown(fx)}. Ændringen fra start er ${shown(fx)} − ${v.b} = ${shown(change)}.`;
+  const hint='Indsæt x i forskriften, beregn potensen først, og gang derefter med begyndelsesværdien b.';
+  let prompt,answer,input='number',options;
+  if(type==='linearBalance') {
+    input='choice';
+    if(v.target==='exponent') {answer=`Faktoren ${shown(a)} ganges ${v.x} gange`;options=[answer,`Begyndelsesværdien ${v.b} lægges til ${v.x} gange`,'Eksponenten ganges direkte med begyndelsesværdien'];prompt=`${intro} Hvad betyder eksponenten ${v.x} i ${shown(a)}^${v.x}?`;}
+    else if(v.target==='order') {answer='Beregn potensen, og gang derefter med b';options=[answer,'Læg b til eksponenten','Gang først b med x, og læg a til'];prompt=`${intro} Hvilken regnerækkefølge giver f(${v.x})?`;}
+    else throw new Error('Ugyldigt funktionsværdimål');
+  } else if(type==='linearSolution') {
+    if(v.mode==='power') {answer=power;prompt=`${intro} Beregn kun potensen ${shown(a)}^${v.x}. Skriv tallet.`;}
+    else if(v.mode==='value') {answer=fx;prompt=`${intro} Beregn f(${v.x}). Skriv tallet.`;}
+    else if(v.mode==='first') {answer=f1;prompt=`${intro} Beregn f(1) som første trin. Skriv tallet.`;}
+    else if(v.mode==='change') {answer=change;prompt=`${intro} Beregn f(${v.x}) − f(0). Skriv ændringen med fortegn.`;}
+    else throw new Error('Ugyldigt funktionsværdiregnestykke');
+  } else if(type==='linearClaim') {
+    if(typeof v.claimValue!=='string'||!/^-?\d+(?:\.\d{1,6})?$/.test(v.claimValue)) throw new Error('Ugyldig påstået funktionsværdi');
+    input='choice';options=['Ja','Nej'];answer=v.claimValue===fx?'Ja':'Nej';prompt=`${intro} En elev siger, at f(${v.x}) = ${shown(v.claimValue)}. Har eleven ret?`;
   } else throw new Error('Ugyldig eksponentiel opgave');
   return {prompt,answer,input,options,visual,hint,solution};
 }

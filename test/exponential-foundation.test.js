@@ -31,6 +31,11 @@ test('exact arithmetic distinguishes fixed amount and fixed percent',()=>{
   const discount=chapter.compose('HF-MAT-C-11-05',{type:'linearSolution',title:'Vækstrate',values:{b:500,rate:-3.5,x:2,mode:'factor'}},0,0);
   assert.match(chapter.studentPrompt(discount),/falder med 3,5 %/);
   assert.match(chapter.wrongFeedback(discount,'-0,035'),/Læg 1 til/);
+  assert.equal(exponential.compose('HF-MAT-C-11-06','linearSolution',{b:500,rate:20,x:3,mode:'power'}).answer,'1.728');
+  assert.equal(exponential.compose('HF-MAT-C-11-06','linearSolution',{b:500,rate:20,x:3,mode:'value'}).answer,'864');
+  assert.equal(exponential.compose('HF-MAT-C-11-06','linearSolution',{b:500,rate:-20,x:2,mode:'change'}).answer,'-180');
+  const functionValue=chapter.compose('HF-MAT-C-11-06',{type:'linearSolution',title:'Værdi',values:{b:500,rate:20,x:3,mode:'value'}},0,0);
+  assert.match(chapter.wrongFeedback(functionValue,'1,728'),/Gang også med begyndelsesværdien/);
 });
 
 test('Qwen batches for exponential introductions cover positive and negative growth',async()=>{
