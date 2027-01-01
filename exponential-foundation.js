@@ -1,4 +1,4 @@
-const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03'];
+const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04'];
 const rates=[-50,-25,-20,-10,-5,5,10,20,25,50];
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const shown=n=>String(n).replace('-', '−').replace('.', ',');
@@ -12,7 +12,8 @@ function linear(b,rate,x) {return String(b+(b*rate/100)*x);}
 function difference(b,rate,x) {return exact(BigInt(b)*BigInt(100+rate)**BigInt(x)-BigInt(b+(b*rate/100)*x)*100n**BigInt(x),100n**BigInt(x));}
 
 function compose(lessonId,type,v) {
-  if(!lessons.includes(lessonId)||!integer(v.b,100,1000)||v.b%100||!rates.includes(v.rate)||!integer(v.x,2,3)||lessonId.endsWith('01')&&Number(linear(v.b,v.rate,v.x))<0) throw new Error('Ugyldige eksponentielle værdier');
+  if(!lessons.includes(lessonId)||!integer(v.b,100,1000)||v.b%100||!(rates.includes(v.rate)||lessonId.endsWith('04')&&v.rate===0)||!integer(v.x,2,3)||lessonId.endsWith('01')&&Number(linear(v.b,v.rate,v.x))<0) throw new Error('Ugyldige eksponentielle værdier');
+  if(lessonId.endsWith('04')) return composeDirection(type,v);
   const startLesson=lessonId.endsWith('03');
   const intro=startLesson?`En eksponentiel funktion har fremskrivningsfaktoren a = ${shown(factor(v.rate))}. Efter ét trin er f(1) = ${shown(exponential(v.b,v.rate,1))}.`:`Startværdien er ${v.b}. Ændringen pr. trin er ${shown(v.rate)} %. Vi ser på trin x = ${v.x}.`;
   const visual={kind:'exponentialGrowth',b:v.b,rate:v.rate,x:v.x,compareLinear:lessonId.endsWith('01')};
@@ -66,6 +67,30 @@ function compose(lessonId,type,v) {
       if(!integer(v.claimFactor100,50,150)) throw new Error('Ugyldig påstået faktor');
       answer=v.claimFactor100===100+v.rate?'Ja':'Nej';prompt=`${intro} En elev siger, at fremskrivningsfaktoren er ${shown(exact(BigInt(v.claimFactor100),100n))}. Har eleven ret?`;
     }
+  } else throw new Error('Ugyldig eksponentiel opgave');
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+function composeDirection(type,v) {
+  const a=factor(v.rate), f1=exponential(v.b,v.rate,1), fx=exponential(v.b,v.rate,v.x);
+  const direction=v.rate>0?'voksende':v.rate<0?'aftagende':'konstant';
+  const intro=`f(x) = ${v.b} · ${shown(a)}^x. Begyndelsesværdien er positiv, og a = ${shown(a)}.`;
+  const visual={kind:'exponentialGrowth',b:v.b,rate:v.rate,x:v.x,compareLinear:false};
+  const solution=`Når x øges med 1, ganges den aktuelle værdi med a = ${shown(a)}. ${shown(a)} er ${v.rate>0?'større end 1':v.rate<0?'mellem 0 og 1':'lig 1'}, så grafen er ${direction}. f(0) = ${v.b}, f(1) = ${shown(f1)}, og f(${v.x}) = ${shown(fx)}.`;
+  const hint='Sammenlign a med 1. Beregn derefter værdier ved at gange med a for hvert trin.';
+  let prompt,answer,input='number',options;
+  if(type==='linearBalance') {
+    input='choice';
+    if(v.target==='direction') {answer=direction;options=['voksende','aftagende','konstant'];prompt=`${intro} Hvordan udvikler grafen sig, når x vokser?`;}
+    else if(v.target==='reason') {answer=v.rate>0?'a > 1':v.rate<0?'0 < a < 1':'a = 1';options=['a > 1','0 < a < 1','a = 1'];prompt=`${intro} Hvilken sammenligning med 1 forklarer grafens retning?`;}
+    else throw new Error('Ugyldigt retningsmål');
+  } else if(type==='linearSolution') {
+    if(v.mode==='first') {answer=f1;prompt=`${intro} Beregn f(1). Skriv tallet.`;}
+    else if(v.mode==='later') {answer=fx;prompt=`${intro} Beregn f(${v.x}) ved gentagen multiplikation. Skriv tallet.`;}
+    else if(v.mode==='change') {answer=exact(BigInt(v.b)*BigInt(100+v.rate)**BigInt(v.x)-BigInt(v.b)*100n**BigInt(v.x),100n**BigInt(v.x));prompt=`${intro} Beregn ændringen f(${v.x}) − f(0). Skriv et tal med fortegn.`;}
+    else throw new Error('Ugyldigt retningsregnestykke');
+  } else if(type==='linearClaim') {
+    if(!['voksende','aftagende','konstant'].includes(v.claimDirection)) throw new Error('Ugyldig påstået retning');
+    input='choice';options=['Ja','Nej'];answer=v.claimDirection===direction?'Ja':'Nej';prompt=`${intro} En elev påstår, at grafen er ${v.claimDirection}. Har eleven ret?`;
   } else throw new Error('Ugyldig eksponentiel opgave');
   return {prompt,answer,input,options,visual,hint,solution};
 }

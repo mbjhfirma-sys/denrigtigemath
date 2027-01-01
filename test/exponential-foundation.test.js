@@ -19,6 +19,11 @@ test('exact arithmetic distinguishes fixed amount and fixed percent',()=>{
   assert.match(chapter.wrongFeedback(factor,'0,2'),/Læg 1 til/);
   const decline=chapter.compose('HF-MAT-C-11-01',{type:'linearSolution',title:'Beregn',values:{b:100,rate:-10,x:2,mode:'linear'}},0,0);
   assert.match(chapter.studentPrompt(decline),/træk 10 % af STARTVÆRDIEN fra/);
+  assert.equal(exponential.compose('HF-MAT-C-11-04','linearSolution',{b:100,rate:0,x:3,mode:'change'}).answer,'0');
+  assert.equal(exponential.compose('HF-MAT-C-11-04','linearBalance',{b:100,rate:-20,x:2,target:'direction'}).answer,'aftagende');
+  assert.equal(exponential.compose('HF-MAT-C-11-04','linearClaim',{b:100,rate:0,x:2,claimDirection:'voksende'}).answer,'Nej');
+  const changed=chapter.compose('HF-MAT-C-11-04',{type:'linearSolution',title:'Ændring',values:{b:100,rate:20,x:2,mode:'change'}},0,0);
+  assert.match(chapter.wrongFeedback(changed,'144'),/træk f\(0\) fra/);
 });
 
 test('Qwen batches for exponential introductions cover positive and negative growth',async()=>{
@@ -30,8 +35,9 @@ test('Qwen batches for exponential introductions cover positive and negative gro
       return {tasks:sequence.slice(start,start+4).map((type,i)=>({type,title:`Eksponentiel udvikling ${start+i+1}`,focus:`Undersøg væksten ved trin ${start+i+1}`,values:{b:100,rate:20,x:2}}))};
     });
     assert.equal(items.length,12);
-    assert.equal(new Set(items.slice(0,8).map(item=>Math.sign(item.values.rate))).size,2);
+    assert.equal(new Set(items.slice(0,8).map(item=>Math.sign(item.values.rate))).size,id.endsWith('04')?3:2);
     assert.equal(items.slice(0,8).filter(item=>item.input==='number').length,5);
+    if(id.endsWith('04')) {assert.equal(items[3].values.rate,0);assert.equal(items[6].values.rate,0);assert.equal(items[3].answer,'0');}
     assert.equal(items[4].answer,'Nej');
     assert.equal(items[8].answer,'Ja');
     assert.equal(items[9].answer,'Nej');
