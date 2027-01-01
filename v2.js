@@ -261,6 +261,7 @@ Object.assign(extraLessons, {
   ,'HF-MAT-C-10-10': {title:'Bestemmelse af forskrift ud fra hældning og ét punkt',example:'a = −1/2 og punktet (4; 7) → b = 7 − (−1/2) · 4 = 9, altså f(x) = −x/2 + 9',practice:'Brug hældningen og punktet til at finde b',reason:'Skeln punktets y-værdi fra begyndelsesværdien',goals:['Indsæt kendt a, x og y','Isolér b = y − ax','Skriv og kontrollér hele forskriften'],visual:{kind:'lineTwoPoint',run:2,rise:-1,b:9,x1:4,onePoint:true},explanation:'Punktet opfylder y = ax + b. Her er 7 = −1/2 · 4 + b = −2 + b, så b = 9. Derfor f(x) = −x/2 + 9. Kontrol: f(4) = 7.'}
   ,'HF-MAT-C-10-11': {title:'Tegning af lineære funktioner',example:'f(x) = −2x + 3 → start ved (0; 3), gå én til højre og to ned til (1; 1), og tegn linjen gennem punkterne',practice:'Placér punkter på den rette linje',reason:'Brug både b og hældningen til at tegne grafen',goals:['Find (0; b)','Beregn et andet punkt','Tegn den rette linje gennem punkterne'],visual:{kind:'lineTwoPoint',run:1,rise:-2,b:3,x1:0,onePoint:false},explanation:'Begyndelsesværdien b = 3 giver punktet (0; 3). Hældningen a = −2 betyder, at y falder med 2 for hver gang x stiger med 1. Derfor er (1; 1) også på grafen. To forskellige punkter bestemmer linjen.'}
   ,'HF-MAT-C-10-12': {title:'Lineær vækst og tilvækster',example:'V(t) = 3t + 10 liter → fra t = 0 til t = 2 er Δt = 2 og ΔV = 3 · 2 = 6 liter',practice:'Beregn ændringen over et interval',reason:'Forklar hvorfor b forsvinder i differensen',goals:['Find Δx','Beregn Δy = a · Δx','Fortolk positiv og negativ tilvækst'],visual:{kind:'lineTwoPoint',run:2,rise:6,b:10,x1:0,onePoint:false},explanation:'Ved t = 0 er vandmængden 10 liter, og ved t = 2 er den 16 liter. Tilvæksten er 16 − 10 = 6 liter. Det er også a · Δt = 3 · 2 = 6 liter. Startværdien 10 indgår i begge funktionsværdier og går ud ved subtraktion.'}
+  ,'HF-MAT-C-10-13': {title:'Nulpunkt for en lineær funktion',example:'f(x) = −3x + 12 → 0 = −3x + 12 → −12 = −3x → x = 4',practice:'Find x-værdien hvor grafen rammer x-aksen',reason:'Skeln mellem ét, ingen og alle nulpunkter',goals:['Sæt f(x) = 0','Isolér x = −b/a når a ≠ 0','Undersøg særtilfældet a = 0'],visual:{kind:'zeroLine',a:-3,b:12},explanation:'Et nulpunkt er en x-værdi, hvor f(x) = 0. For f(x) = −3x + 12 giver −3x + 12 = 0, altså x = 4. Kontrol: f(4) = 0. Ved a = 0 må vi undersøge den konstante funktion separat: b = 0 giver alle x som nulpunkter; ellers er der ingen.'}
 });
 function sectionPage() {
   const l = activeLesson();
@@ -314,6 +315,16 @@ function iconGrid(parts,filled,icon) {
   return `<svg class="mh-context-svg" viewBox="0 0 320 ${height}" role="img" aria-label="${filled} af ${parts} planlagte aktiviteter er gennemført"><rect x="4" y="4" width="312" height="${height-8}" rx="18" fill="#e8f6f7"/><text class="mh-context-title" x="18" y="28">${context[1]}</text>${Array.from({length:parts},(_,i)=>{const col=i%4,row=Math.floor(i/4),x=16+col*76,y=42+row*82,done=i<filled;return `<g><rect x="${x}" y="${y}" width="66" height="69" rx="11" fill="${done?'#d5f3e9':'#fff'}" stroke="${done?'#20a99a':'#b4d2dd'}" stroke-width="2"/><text class="mh-context-icon" x="${x+33}" y="${y+45}" text-anchor="middle" fill="${done?'#178b83':'#a3c4d0'}">${context[0]}</text><circle cx="${x+54}" cy="${y+11}" r="3" fill="${done?'#1bae9b':'#d7e8ee'}"/></g>`;}).join('')}</svg>`;
 }
 function svg(v) {
+  if(v?.kind==='zeroLine') {
+    const {a,b}=v;
+    if(!Number.isInteger(a)||a< -3||a>3||!Number.isInteger(b)||b< -12||b>12) return '';
+    const px=x=>155+x*28,py=y=>113-y*5.5;
+    const gx=Array.from({length:9},(_,i)=>i-4),gy=[-10,-5,0,5,10];
+    const grid=gx.map(x=>`M${px(x)} 39 V187`).join(' ')+gy.map(y=>` M43 ${py(y)} H267`).join('');
+    const xLabels=gx.map(x=>`<text x="${px(x)}" y="205" text-anchor="middle" fill="#477084" font-size="11">${String(x).replace('-', '−')}</text>`).join('');
+    const yLabels=gy.map(y=>`<text x="147" y="${py(y)+4}" text-anchor="end" fill="#477084" font-size="11">${String(y).replace('-', '−')}</text>`).join('');
+    return `<svg viewBox="0 0 310 225" role="img" aria-label="Graf for lineær funktion med hældning ${a} og begyndelsesværdi ${b}"><rect x="5" y="5" width="300" height="215" rx="18" fill="#e6f4f6"/><defs><clipPath id="mh-zero-clip"><rect x="43" y="39" width="224" height="148"/></clipPath></defs><path d="${grid}" stroke="#d0e4e9" fill="none"/><path d="M155 39 V187 M43 113 H267" stroke="#477084" stroke-width="2"/><g clip-path="url(#mh-zero-clip)"><path d="M${px(-4)} ${py(-4*a+b)} L${px(4)} ${py(4*a+b)}" stroke="#20a99a" stroke-width="3" fill="none"/></g>${xLabels}${yLabels}<text x="273" y="117" fill="#145c83">x</text><text x="153" y="30" fill="#145c83">y</text></svg>`;
+  }
   if(v?.kind==='linePointInput') {
     const {run,rise,b,x}=v;
     if(![1,2].includes(run)||!Number.isInteger(rise)||rise< -4||rise>4||!Number.isInteger(b)||b< -3||b>3||!Number.isInteger(x)||x< -2||x>2||rise%run!==0&&x%run!==0) return '';
