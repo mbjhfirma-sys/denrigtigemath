@@ -13,10 +13,16 @@ test('exact arithmetic distinguishes fixed amount and fixed percent',()=>{
   assert.equal(exponential.exponential(100,-25,3),'42.1875');
   assert.equal(exponential.compose('HF-MAT-C-11-01','linearClaim',{b:100,rate:20,x:2,claimValue:'144'}).answer,'Ja');
   assert.throws(()=>exponential.compose('HF-MAT-C-11-01','linearSolution',{b:100,rate:-50,x:3,mode:'linear'}),/Ugyldige/);
+  const task=chapter.compose('HF-MAT-C-11-01',{type:'linearSolution',title:'Beregn',values:{b:100,rate:20,x:2,mode:'exponential'}},0,0);
+  assert.match(chapter.wrongFeedback(task,'140'),/samme beløb/);
+  const factor=chapter.compose('HF-MAT-C-11-02',{type:'linearSolution',title:'Find faktor',values:{b:100,rate:20,x:2,mode:'factor'}},0,0);
+  assert.match(chapter.wrongFeedback(factor,'0,2'),/Læg 1 til/);
+  const decline=chapter.compose('HF-MAT-C-11-01',{type:'linearSolution',title:'Beregn',values:{b:100,rate:-10,x:2,mode:'linear'}},0,0);
+  assert.match(chapter.studentPrompt(decline),/træk 10 % af STARTVÆRDIEN fra/);
 });
 
 test('Qwen batches for exponential introductions cover positive and negative growth',async()=>{
-  const sequence=['linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  const sequence=['linearSolution','linearSolution','linearBalance','linearSolution','linearClaim','linearSolution','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
   for(const id of exponential.lessons) {
     let call=0;
     const items=await chapter.generateSmallBatches(engine.lessonDetail(id),Array(12).fill(0),async()=>{
@@ -25,8 +31,8 @@ test('Qwen batches for exponential introductions cover positive and negative gro
     });
     assert.equal(items.length,12);
     assert.equal(new Set(items.slice(0,8).map(item=>Math.sign(item.values.rate))).size,2);
-    assert.equal(items[2].answer,'Ja');
-    assert.equal(items[5].answer,'Nej');
+    assert.equal(items.slice(0,8).filter(item=>item.input==='number').length,5);
+    assert.equal(items[4].answer,'Nej');
     assert.equal(items[8].answer,'Ja');
     assert.equal(items[9].answer,'Nej');
     assert(items.every(item=>chapter.validate(item)));

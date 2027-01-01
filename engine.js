@@ -111,7 +111,7 @@ async function student(id, selectedLessonId = lessonId) {
 function publicExercise(e) {
   if (!e) return null;
   const { id, title, prompt, input, options, visual, objective, difficulty, source, answerRule } = e;
-  return { id, title:chapter1.ids.includes(e.lessonId)?chapter1.studentTitle(e):title, prompt, input, options, visual:chapter1.ids.includes(e.lessonId)?chapter1.studentVisual(e):visual, objective, difficulty, source, answerRule };
+  return { id, title:chapter1.ids.includes(e.lessonId)?chapter1.studentTitle(e):title, prompt:chapter1.ids.includes(e.lessonId)?chapter1.studentPrompt(e):prompt, input, options, visual:chapter1.ids.includes(e.lessonId)?chapter1.studentVisual(e):visual, objective, difficulty, source, answerRule };
 }
 async function assign(s, selectedLessonId, studentId) {
   if (!phaseSlots[s.phase] || s.assignedId) return false;
