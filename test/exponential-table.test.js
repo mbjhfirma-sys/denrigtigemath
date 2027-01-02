@@ -137,6 +137,8 @@ test('two-point Qwen plan varies ratios and checks each task',async()=>{
 test('full exponential rule accepts equivalent Danish notation',()=>{
   const notation=require('../exponential-expression');
   assert(notation.equivalent('f(x) = 800 · 1,2^x','800*1.2^x'));
+  assert(notation.equivalent('800(1,2)^x','800*1.2^x'));
+  assert(notation.equivalent('(1,2)^x · 800','800*1.2^x'));
   assert(!notation.equivalent('800*1.44^x','800*1.2^x'));
   assert.throws(()=>notation.parse('800*process.exit()^x'));
   const lessonId='HF-MAT-C-11-11',values={b:800,rate:20,x:3,mode:'function'};
