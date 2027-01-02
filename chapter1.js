@@ -1135,20 +1135,41 @@ async function ensureReasoning(lesson) {
   pending.set(key,task);
   try { await task; } finally { pending.delete(key); }
 }
-async function generatePlanned(lesson,variants) {
+async function generatePlanned(lesson,variants,ask=request) {
   if(['HF-MAT-C-05-06','HF-MAT-C-05-07','HF-MAT-C-05-08','HF-MAT-C-05-09','HF-MAT-C-05-10','HF-MAT-C-05-11','HF-MAT-C-05-12','HF-MAT-C-05-13','HF-MAT-C-06-01','HF-MAT-C-06-02','HF-MAT-C-06-03','HF-MAT-C-06-04','HF-MAT-C-06-05','HF-MAT-C-06-06'].includes(lesson.id)||lesson.id.startsWith('HF-MAT-C-07-')||lesson.id.startsWith('HF-MAT-C-08-')||(['HF-MAT-C-09-01','HF-MAT-C-09-02','HF-MAT-C-09-03','HF-MAT-C-09-04','HF-MAT-C-09-05','HF-MAT-C-09-06','HF-MAT-C-09-07','HF-MAT-C-10-01'].includes(lesson.id)||propertyIds.includes(lesson.id)||twoPointIds.includes(lesson.id)||plotIds.includes(lesson.id)||growthIds.includes(lesson.id)||zeroIds.includes(lesson.id)||pairIds.includes(lesson.id)||pointIds.includes(lesson.id)||intersectionIds.includes(lesson.id)||contextIds.includes(lesson.id)||comparisonIds.includes(lesson.id)||exponentialIds.includes(lesson.id))) return generateSmallBatches(lesson,variants);
   const prompt=instruction(lesson);
+  const accept=(items,raw)=>{
+    if (process.env.MATHHUB_CAPTURE_CANDIDATE==='1') require('node:fs').writeFileSync(`scratch/${lesson.id}-planned-response.json`,JSON.stringify(raw,null,2));
+    return items;
+  };
   let issue;
   for(let attempt=0;attempt<2;attempt++) {
     let raw;
     try {
-      raw=await request(attempt?`${prompt}\nDit forrige svar blev afvist: ${issue}. Ret planen og alle 12 opgaver. Returnér kun komplet JSON.`:prompt,7500);
-      const items=plannedItems(lesson,raw,variants);
-      if (process.env.MATHHUB_CAPTURE_CANDIDATE==='1') require('node:fs').writeFileSync(`scratch/${lesson.id}-planned-response.json`,JSON.stringify(raw,null,2));
-      return items;
+      raw=await ask(attempt?`${prompt}\nDit forrige svar blev afvist: ${issue}. Ret planen og alle 12 opgaver. Returnér kun komplet JSON.`:prompt,7500);
+      return accept(plannedItems(lesson,raw,variants),raw);
     } catch(error) {
+      if(raw) {
+        issue=String(error.message).slice(0,240);
+        let attemptedRepair=false;
+        for(let repair=0;repair<2;repair++) {
+          const match=/^Opgave (\d+):/.exec(issue);
+          if(!match) break;
+          const slot=Number(match[1])-1,original=raw.tasks?.[slot];
+          if(!original||slot<0||slot>=12) break;
+          attemptedRepair=true;
+          const arithmeticRule=lesson.id.startsWith('HF-MAT-C-01-')&&['calculate','claim'].includes(original.type)
+            ? 'values.expression skal være et rent regneudtryk som "(5+2)*3", uden lighedstegn og uden division med nul. Ved claim skal values.claim være en numerisk streng som "21". Skriv aldrig "undefined".' : '';
+          const patch=await ask(`Ret KUN én ugyldig matematikopgave til lektionen ${lesson.title}. Behold type ${original.type} og samme delfærdighed: ${raw.plan?.[slot]?.focus||''}. Appen beregner selv facit og tegner SVG. ${arithmeticRule} Fejl: ${issue}. Oprindelig opgave: ${JSON.stringify(original).slice(0,500)}. Returnér KUN JSON som {"task":{"type":"${original.type}","title":"kort dansk titel","values":{...}}}. Værdierne skal være matematisk definerede og forskellige fra de øvrige opgaver.`,1200);
+          if(patch?.task?.type!==original.type||typeof patch.task.title!=='string'||!patch.task.values||typeof patch.task.values!=='object') {issue='Den rettede opgave havde ugyldig struktur';break;}
+          raw.tasks[slot]=patch.task;
+          try {return accept(plannedItems(lesson,raw,variants),raw);}
+          catch(repairedError) {issue=String(repairedError.message).slice(0,240);}
+        }
+        if(attemptedRepair) throw new Error(issue);
+      }
       if((!raw&&!(error instanceof SyntaxError))||attempt) throw error;
-      issue=String(error.message).slice(0,240);
+      issue ||= String(error.message).slice(0,240);
     }
   }
 }
@@ -2213,4 +2234,4 @@ async function ensureReplacement(lesson,slot,objective,assignedId) {
   pending.set(key,task);
   try { await task; } finally { pending.delete(key); }
 }
-module.exports={ids,types,compose,validate,studentTitle,studentVisual,studentPrompt,explanation,wrongFeedback,ensureLesson,improveLesson,plannedItems,generateSmallBatches,ensureReplacement,pick,classify,rounded};
+module.exports={ids,types,compose,validate,studentTitle,studentVisual,studentPrompt,explanation,wrongFeedback,ensureLesson,improveLesson,plannedItems,generatePlanned,generateSmallBatches,ensureReplacement,pick,classify,rounded};

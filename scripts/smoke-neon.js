@@ -25,7 +25,6 @@ async function main() {
     let page = await request('/api/bootstrap');
     assert.equal(page.progress.phase,'video');
     page = await request('/api/advance',{});
-    page = await request('/api/advance',{});
     assert.equal(page.progress.phase,'practice');
     const original = page.exercise.id;
     const duplicateChecks=await Promise.all([0,1].map(()=>fetch(`${base}/api/check`,{

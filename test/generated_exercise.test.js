@@ -73,7 +73,6 @@ test('AI bank supports a whole lesson, wrong answer replacement and saved progre
   let page=await engine.view(id,lessonId);
   assert.equal(page.progress.phase,'video');
   page=await engine.advance(id,lessonId);
-  page=await engine.advance(id,lessonId);
   const first=page.exercise.id;
   const firstValues=(await storage.exercise(first)).values;
   page=await engine.check(id,{lessonId,exerciseId:first,answer:`${firstValues.n1+firstValues.n2}/${firstValues.d1+firstValues.d2}`});
@@ -98,7 +97,6 @@ test('AI bank supports a whole lesson, wrong answer replacement and saved progre
 
 test('exhaustion keeps feedback and position until a validated replacement arrives',async()=>{
   const id='stock-student-01',lessonId=generated.lessonId;
-  await engine.advance(id,lessonId);
   let page=await engine.advance(id,lessonId);
   for(let attempt=0;attempt<3;attempt++){
     page=await engine.check(id,{lessonId,exerciseId:page.exercise.id,answer:'99/100'});
@@ -160,7 +158,6 @@ test('HTTP next keeps feedback on outage and resumes after safe replenishment',a
   const before=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
   const send=()=>originalFetch(`${base}/api/next`,{method:'POST',headers:{'x-demo-id':id,'Content-Type':'application/json'},body:JSON.stringify({lessonId})});
   try{
-    await engine.advance(id,lessonId);
     let page=await engine.advance(id,lessonId);
     for(let slot=0;slot<2;slot++){
       const answer=(await storage.exercise(page.exercise.id)).answer;

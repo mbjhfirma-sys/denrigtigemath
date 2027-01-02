@@ -17,7 +17,6 @@ test('all remaining fraction lessons complete with checked local variants and sa
         let page=await engine.view(student,id);
         assert.equal(page.curriculum.chapters.find(c=>c.id==='HF-MAT-C-02').lessons.find(l=>l.id===id).ready,true);
         page=await engine.advance(student,id);
-        page=await engine.advance(student,id);
         const original=page.exercise.id;
         const wrong=id.endsWith('07')?'4x/6':page.exercise.input==='number'?'99':'99/1';
         page=await engine.check(student,{lessonId:id,exerciseId:original,answer:wrong});

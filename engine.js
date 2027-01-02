@@ -105,7 +105,14 @@ async function student(id, selectedLessonId = lessonId) {
   await readyLesson(selectedLessonId);
   const key = progressKey(id, selectedLessonId);
   const saved = await storage.progress(key);
-  if (saved) return saved;
+  if (saved) {
+    if (saved.phase === 'example') {
+      saved.phase = 'practice';
+      saved.index = 0;
+      await storage.saveProgress(key, saved);
+    }
+    return saved;
+  }
   const fresh = newStudent(); await storage.saveProgress(key, fresh); return fresh;
 }
 function publicExercise(e) {
@@ -180,8 +187,7 @@ function lessonDetail(id) {
 async function advance(id, selectedLessonId = lessonId) {
   const s = await student(id, selectedLessonId);
   if (s.feedback) fail('Finish the current feedback first');
-  if (s.phase === 'video') s.phase = 'example';
-  else if (s.phase === 'example') { s.phase = 'practice'; s.index = 0; }
+  if (s.phase === 'video') { s.phase = 'practice'; s.index = 0; }
   else fail('Use answer progression');
   await storage.saveProgress(progressKey(id, selectedLessonId), s);
   return view(id, selectedLessonId, s);
@@ -252,7 +258,7 @@ async function check(id, body) {
   const priorWrong = await storage.wrongOnSlot(id, s.index, selectedLessonId);
   const independent = s.phase === 'independent' && priorWrong === 0;
   const attempt = { exerciseId: e.id, slot: s.index, answer: body.answer, correct, independent, at: new Date().toISOString() };
-  const support = !correct && priorWrong >= 1 ? ` Tag det trin for trin: ${e.hint} Se derefter på det løste eksempel, hvis du er i tvivl.` : '';
+  const support = !correct && priorWrong >= 1 ? ` Tag det trin for trin: ${e.hint} Brug hintet og prøv den nye opgave i dit eget tempo.` : '';
   const correctText = independent ? 'Du løste den selvstændigt i første forsøg.'
     : s.phase === 'independent' ? 'Du fandt løsningen efter et nyt forsøg.'
     : 'Dit svar passer til opgaven.';

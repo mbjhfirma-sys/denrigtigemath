@@ -845,7 +845,6 @@ test('a Qwen lesson is generated on entry, saved, and replaces a wrong answer',a
     const planned=await Promise.all(Array.from({length:12},async(_,i)=>(await storage.slotVariants(lessonId,i))[0]));
     assert(new Set(planned.filter(item=>item.objective==='compare').map(item=>item.answer)).size>=2);
     assert(planned.every(item=>item.planVersion>=3));
-    await engine.advance(student,lessonId);
     const practice=await engine.advance(student,lessonId);
     assert.equal(practice.exercise.title,'Sammenlign tallene');
     const wrong=await engine.check(student,{lessonId,exerciseId:practice.exercise.id,answer:'>'});
@@ -896,6 +895,24 @@ test('planned error-checking tasks include both true and false claims',()=>{
   assert.deepEqual(new Set(items.filter(item=>item.objective==='claim').map(item=>item.answer)),new Set(['Nej','Ja']));
   assert.notEqual(items[8].answer,items[9].answer);
 });
+test('one invalid Qwen task is repaired without regenerating the whole lesson',async()=>{
+  const lesson=engine.lessonDetail('HF-MAT-C-01-03');
+  const kinds=['calculate','claim','calculate','claim','calculate','claim','calculate','claim','claim','claim','calculate','calculate'];
+  const plan=kinds.map((type,i)=>({type,focus:`Undersøg regnestykke og metode ${i+1}`}));
+  const tasks=kinds.map((type,i)=>({type,title:`Kontrollér opgave ${i+1}`,values:type==='claim'?{expression:`${i}+2`,claim:String(i+3)}:{expression:`${i}+2`}}));
+  tasks[9].values={expression:'5/0',claim:'0'};
+  let calls=0;
+  const items=await chapter.generatePlanned(lesson,Array(12).fill(0),async instruction=>{
+    calls++;
+    if(calls===1) return {plan,tasks};
+    assert.match(instruction,/Ret KUN én ugyldig matematikopgave/);
+    return {task:{type:'claim',title:'Kontrollér et nyt regnestykke',values:{expression:'19+2',claim:'21'}}};
+  });
+  assert.equal(calls,2);
+  assert.equal(items.length,12);
+  assert.equal(items[9].values.expression,'19+2');
+  assert(items.every(item=>chapter.validate(item)));
+});
 test('a wrong answer continues from stored Qwen material when the provider is unavailable',async()=>{
   const lessonId='HF-MAT-C-01-01',student='chapter-one-test-student';
   const original=global.fetch, key=process.env.qwen_apikey;
@@ -919,7 +936,6 @@ test('a wrong answer continues from stored Qwen material when the provider is un
 test('a wrong explanation stays in understanding and gets a new explanation',async()=>{
   const lessonId='HF-MAT-C-01-01',student='chapter-reasoning-student';
   let state=await engine.view(student,lessonId);
-  state=await engine.advance(student,lessonId);
   state=await engine.advance(student,lessonId);
   for(let i=0;i<8;i++) {
     const item=await storage.exercise(state.exercise.id);
