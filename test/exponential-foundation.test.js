@@ -48,7 +48,8 @@ test('Qwen batches for exponential introductions cover positive and negative gro
     });
     assert.equal(items.length,12);
     assert.equal(new Set(items.slice(0,8).map(item=>Math.sign(item.values.rate))).size,id.endsWith('04')?3:2);
-    assert.equal(items.slice(0,8).filter(item=>item.input==='number').length,5);
+    assert.equal(items.slice(0,8).filter(item=>item.input==='number').length,id.endsWith('11')?3:5);
+    if(id.endsWith('11')) assert.equal(items.slice(0,8).filter(item=>item.answerRule==='exponentialFunction').length,2);
     if(id.endsWith('04')) {assert.equal(items[3].values.rate,0);assert.equal(items[6].values.rate,0);assert.equal(items[3].answer,'0');}
     if(id.endsWith('05')) {assert.equal(items[3].values.rate,-0.5);assert.equal(items[3].answer,'-0.5');}
     assert.equal(items[4].answer,'Nej');

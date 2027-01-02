@@ -133,3 +133,34 @@ test('two-point Qwen plan varies ratios and checks each task',async()=>{
   assert.equal(items[9].answer,'Nej');
   items.forEach(chapter.validate);
 });
+
+test('full exponential rule accepts equivalent Danish notation',()=>{
+  const notation=require('../exponential-expression');
+  assert(notation.equivalent('f(x) = 800 · 1,2^x','800*1.2^x'));
+  assert(!notation.equivalent('800*1.44^x','800*1.2^x'));
+  assert.throws(()=>notation.parse('800*process.exit()^x'));
+  const lessonId='HF-MAT-C-11-11',values={b:800,rate:20,x:3,mode:'function'};
+  const item=chapter.compose(lessonId,{type:'linearSolution',title:'Skriv forskriften',values},3,0);
+  assert.equal(item.answerRule,'exponentialFunction');
+  assert.equal(item.input,'expression');
+  assert.equal(item.answer,'800*1.2^x');
+  chapter.validate(item);
+  const engine=require('../engine');
+  assert(engine.grade(item,'f(x) = 800 · 1,2^x'));
+  assert(!engine.grade(item,'f(x) = 800 · 1,44^x'));
+});
+
+test('full-rule Qwen plan includes independent written expressions',async()=>{
+  const lesson11=curriculum.chapters.find(c=>c.id==='HF-MAT-C-11').lessons.find(l=>l.id==='HF-MAT-C-11-11');
+  const sequence=['linearSolution','linearSolution','linearBalance','linearSolution','linearClaim','linearSolution','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  let calls=0;
+  const model=async prompt=>{calls++;const start=Number(prompt.match(/position (\d+)-/)[1])-1;return {tasks:Array.from({length:4},(_,index)=>{const slot=start+index;return {type:sequence[slot],title:`Fuld forskrift ${slot+1}`,focus:`Undersøg forskrift ${slot+1}`,values:{b:100+slot*100,rate:slot%2?20:-20,x:slot%2?3:2}};})};};
+  const items=await chapter.generateSmallBatches(lesson11,Array(12).fill(0),model);
+  assert.equal(calls,3);
+  assert.equal(items.length,12);
+  assert.equal(items[10].answerRule,'exponentialFunction');
+  assert.equal(items[11].answerRule,'exponentialFunction');
+  assert.equal(items[8].answer,'Ja');
+  assert.equal(items[9].answer,'Nej');
+  items.forEach(chapter.validate);
+});

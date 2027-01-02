@@ -209,6 +209,10 @@ function grade(e, answer) {
     try { return require('./linear-expression').equivalent(answer,e.answer); }
     catch { return false; }
   }
+  if (e.answerRule === 'exponentialFunction') {
+    try { return require('./exponential-expression').equivalent(answer,e.answer); }
+    catch { return false; }
+  }
   if (e.answerRule === 'polynomial') {
     try { return require('./polynomial').equivalent(answer,e.answer); }
     catch { return false; }
@@ -249,6 +253,9 @@ async function check(id, body) {
   if (e.input === 'graphPoint') {const match=body.answer.trim().match(/^(-?\d+)\s*;\s*(-?\d+)$/);if(!match||Number(match[1])!==e.visual.x||Math.abs(Number(match[2]))>6) fail('Vælg et punkt på grafen.');}
   if (e.answerRule === 'linearFunction') {
     try { require('./linear-expression').parse(body.answer); }
+    catch (error) { fail(error.message); }
+  } else if (e.answerRule === 'exponentialFunction') {
+    try { require('./exponential-expression').parse(body.answer); }
     catch (error) { fail(error.message); }
   } else if (e.answerRule === 'polynomial') {
     try { require('./polynomial').parse(body.answer); }

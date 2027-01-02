@@ -1,4 +1,4 @@
-const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05','HF-MAT-C-11-06','HF-MAT-C-11-07','HF-MAT-C-11-10','HF-MAT-C-11-12','HF-MAT-C-11-09'];
+const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05','HF-MAT-C-11-06','HF-MAT-C-11-07','HF-MAT-C-11-10','HF-MAT-C-11-12','HF-MAT-C-11-09','HF-MAT-C-11-11'];
 const rates=[-50,-25,-20,-10,-5,5,10,20,25,50];
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const shown=n=>String(n).replace('-', '−').replace('.', ',');
@@ -20,6 +20,7 @@ function compose(lessonId,type,v) {
   if(lessonId==='HF-MAT-C-11-10') return composeBeginning(type,v);
   if(lessonId==='HF-MAT-C-11-12') return composeInterval(type,v);
   if(lessonId==='HF-MAT-C-11-09') return composeTwoPoints(type,v);
+  if(lessonId==='HF-MAT-C-11-11') return composeFullRule(type,v);
   if(!lessons.includes(lessonId)||!integer(v.b,100,1000)||v.b%100||!(rates.includes(v.rate)||lessonId.endsWith('04')&&v.rate===0)||!integer(v.x,2,3)||lessonId.endsWith('01')&&Number(linear(v.b,v.rate,v.x))<0) throw new Error('Ugyldige eksponentielle værdier');
   if(lessonId.endsWith('04')) return composeDirection(type,v);
   const startLesson=lessonId.endsWith('03');
@@ -137,6 +138,33 @@ function composeRateConnection(type,v) {
 
 function intervalPercent(rate,x) {
   return exact((BigInt(100+rate)**BigInt(x)-100n**BigInt(x))*100n,100n**BigInt(x));
+}
+
+
+function composeFullRule(type,v) {
+  if(!integer(v.b,100,1000)||v.b%100||![-25,-20,-10,10,20,25].includes(v.rate)||!integer(v.x,2,3)) throw new Error('Ugyldige forskriftsværdier');
+  const a=factor(v.rate),first=exponential(v.b,v.rate,1),last=exponential(v.b,v.rate,v.x),rule=`${v.b}*${a}^x`;
+  const visual={kind:'exponentialGrowth',b:v.b,rate:v.rate,x:v.x,compareLinear:false};
+  const intro=`En eksponentiel graf går gennem (1; ${shown(first)}) og (${v.x}; ${shown(last)}).`;
+  const hint='Find først a fra y-forholdet og x-afstanden. Brug derefter et af punkterne i b = y/a^x. Skriv hele forskriften.';
+  let prompt,answer,input='number',options,answerRule;
+  if(type==='linearBalance') {
+    input='choice';
+    if(v.target==='order') {answer='Find a, find derefter b, og kontrollér begge punkter';options=[answer,'Find b ved at trække y-værdierne fra hinanden','Brug y₂/y₁ som a uden at se på x-afstanden'];prompt=`${intro} Hvilken rækkefølge finder den fulde forskrift?`;}
+    else if(v.target==='check') {answer='Indsæt begge x-værdier og sammenlign med deres y-værdier';options=[answer,'Kontrollér kun at a er positiv','Kontrollér kun det første punkt'];prompt=`${intro} Hvordan kontrollerer du den færdige forskrift?`;}
+    else throw new Error('Ugyldigt forskriftsmål');
+  } else if(type==='linearSolution') {
+    if(v.mode==='factor') {answer=a;prompt=`${intro} Beregn fremskrivningsfaktoren a pr. x-enhed.`;}
+    else if(v.mode==='beginning') {answer=String(v.b);prompt=`${intro} Du har fundet a = ${shown(a)}. Beregn begyndelsesværdien b.`;}
+    else if(v.mode==='function') {answer=rule;answerRule='exponentialFunction';input='expression';prompt=`${intro} Bestem hele forskriften f(x) = b · a^x. Skriv den med tal og x.`;}
+    else throw new Error('Ugyldigt forskriftsregnestykke');
+  } else if(type==='linearClaim') {
+    if(!integer(v.claimB,0,1200)) throw new Error('Ugyldig påstået forskrift');
+    input='choice';options=['Ja','Nej'];answer=v.claimB===v.b?'Ja':'Nej';
+    prompt=`${intro} En elev foreslår f(x) = ${v.claimB} · ${shown(a)}^x. Passer forskriften med begge punkter?`;
+  } else throw new Error('Ugyldig forskriftsopgave');
+  const solution=`Mellem punkterne er x-afstanden ${v.x-1}. Forholdet mellem y-værdierne giver a = ${shown(a)} pr. enhed. Brug (1; ${shown(first)}): b = ${shown(first)} / ${shown(a)} = ${v.b}. Derfor er f(x) = ${v.b} · ${shown(a)}^x. Kontrol: f(1) = ${shown(first)} og f(${v.x}) = ${shown(last)}.`;
+  return {prompt,answer,input,answerRule,options,visual,hint,solution};
 }
 
 function composeTwoPoints(type,v) {
