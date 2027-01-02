@@ -1,4 +1,4 @@
-const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05','HF-MAT-C-11-06','HF-MAT-C-11-07','HF-MAT-C-11-10','HF-MAT-C-11-12'];
+const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05','HF-MAT-C-11-06','HF-MAT-C-11-07','HF-MAT-C-11-10','HF-MAT-C-11-12','HF-MAT-C-11-09'];
 const rates=[-50,-25,-20,-10,-5,5,10,20,25,50];
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const shown=n=>String(n).replace('-', '−').replace('.', ',');
@@ -19,6 +19,7 @@ function compose(lessonId,type,v) {
   if(lessonId==='HF-MAT-C-11-07') return composeTable(type,v);
   if(lessonId==='HF-MAT-C-11-10') return composeBeginning(type,v);
   if(lessonId==='HF-MAT-C-11-12') return composeInterval(type,v);
+  if(lessonId==='HF-MAT-C-11-09') return composeTwoPoints(type,v);
   if(!lessons.includes(lessonId)||!integer(v.b,100,1000)||v.b%100||!(rates.includes(v.rate)||lessonId.endsWith('04')&&v.rate===0)||!integer(v.x,2,3)||lessonId.endsWith('01')&&Number(linear(v.b,v.rate,v.x))<0) throw new Error('Ugyldige eksponentielle værdier');
   if(lessonId.endsWith('04')) return composeDirection(type,v);
   const startLesson=lessonId.endsWith('03');
@@ -137,6 +138,34 @@ function composeRateConnection(type,v) {
 function intervalPercent(rate,x) {
   return exact((BigInt(100+rate)**BigInt(x)-100n**BigInt(x))*100n,100n**BigInt(x));
 }
+
+function composeTwoPoints(type,v) {
+  if(!integer(v.b,100,1000)||v.b%100||![-25,-20,-10,10,20,25].includes(v.rate)||!integer(v.x,2,3)) throw new Error('Ugyldige topunktsværdier');
+  const a=factor(v.rate),first=exponential(v.b,v.rate,1),last=exponential(v.b,v.rate,v.x),gap=v.x-1;
+  const ratio=exact(BigInt(100+v.rate)**BigInt(gap),100n**BigInt(gap));
+  const visual={kind:'exponentialGrowth',b:v.b,rate:v.rate,x:v.x,compareLinear:false};
+  const intro=`To punkter på en eksponentiel graf er (1; ${shown(first)}) og (${v.x}; ${shown(last)}).`;
+  const hint='Find først afstanden Δx mellem x-værdierne. Divider de tilhørende positive y-værdier. Forholdet er a opløftet i Δx.';
+  let prompt,answer,input='number',options;
+  if(type==='linearBalance') {
+    input='choice';
+    if(v.target==='rule') {answer='a = (y₂/y₁)^(1/(x₂−x₁))';options=[answer,'a = (y₂−y₁)/(x₂−x₁)','a = y₂/y₁ uanset afstanden'];prompt=`${intro} Hvilken formel finder fremskrivningsfaktoren pr. x-enhed?`;}
+    else if(v.target==='interval') {answer=`a^${gap}`;options=[answer,`${gap}a`,'a + 1'];prompt=`${intro} Hvad er forholdet mellem de to y-værdier udtrykt ved a?`;}
+    else throw new Error('Ugyldigt topunktsmål');
+  } else if(type==='linearSolution') {
+    if(v.mode==='ratio') {answer=ratio;prompt=`${intro} Beregn y₂/y₁. Skriv forholdet som decimaltal.`;}
+    else if(v.mode==='factor') {answer=a;prompt=`${intro} Beregn fremskrivningsfaktoren a pr. x-enhed. Skriv decimaltallet.`;}
+    else if(v.mode==='percent') {answer=String(v.rate);prompt=`${intro} Beregn den procentvise ændring pr. x-enhed. Skriv procenttallet med fortegn uden %-tegn.`;}
+    else throw new Error('Ugyldigt topunktsregnestykke');
+  } else if(type==='linearClaim') {
+    if(!integer(v.claimFactor100,50,150)) throw new Error('Ugyldig påstået topunktsfaktor');
+    input='choice';options=['Ja','Nej'];answer=v.claimFactor100===100+v.rate?'Ja':'Nej';
+    prompt=`${intro} En elev siger, at fremskrivningsfaktoren pr. x-enhed er ${shown(exact(BigInt(v.claimFactor100),100n))}. Passer det?`;
+  } else throw new Error('Ugyldig topunktsopgave');
+  const solution=`Afstanden er Δx = ${v.x} − 1 = ${gap}. Forholdet mellem funktionsværdierne er ${shown(last)} / ${shown(first)} = ${shown(ratio)} = a^${gap}. Derfor er a = ${shown(a)}, og ændringen er ${shown(v.rate)} % pr. x-enhed. Kontrol: ${shown(first)} · ${shown(a)}^${gap} = ${shown(last)}.`;
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+
 function composeInterval(type,v) {
   if(!integer(v.b,100,1000)||v.b%100||![-25,-20,-10,5,10,20,25].includes(v.rate)||!integer(v.x,2,3)) throw new Error('Ugyldige intervalværdier');
   const a=factor(v.rate),power=exact(BigInt(100+v.rate)**BigInt(v.x),100n**BigInt(v.x)),percent=intervalPercent(v.rate,v.x),final=exponential(v.b,v.rate,v.x);

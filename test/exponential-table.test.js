@@ -108,3 +108,28 @@ test('multi-step lesson has checked factor, percent, value and reasoning positio
   assert(items.some(item=>item.values.mode==='percent'));
   items.forEach(chapter.validate);
 });
+
+test('two-point contract uses the root matching x distance',()=>{
+  const lessonId='HF-MAT-C-11-09',values={b:200,rate:20,x:3};
+  for(const [mode,answer] of [['ratio','1.44'],['factor','1.2'],['percent','20']]){
+    const item=chapter.compose(lessonId,{type:'linearSolution',title:'Find faktor',values:{...values,mode}},mode==='factor'?0:1,0);
+    assert.equal(item.answer,answer);
+    chapter.validate(item);
+  }
+  assert.equal(chapter.compose(lessonId,{type:'linearClaim',title:'Kontrollér faktor',values:{...values,claimFactor100:120}},8,0).answer,'Ja');
+  assert.equal(chapter.compose(lessonId,{type:'linearClaim',title:'Kontrollér faktor',values:{...values,claimFactor100:144}},9,0).answer,'Nej');
+});
+
+test('two-point Qwen plan varies ratios and checks each task',async()=>{
+  const lesson9=curriculum.chapters.find(c=>c.id==='HF-MAT-C-11').lessons.find(l=>l.id==='HF-MAT-C-11-09');
+  const sequence=['linearSolution','linearSolution','linearBalance','linearSolution','linearClaim','linearSolution','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  let calls=0;
+  const model=async prompt=>{calls++;const start=Number(prompt.match(/position (\d+)-/)[1])-1;return {tasks:Array.from({length:4},(_,index)=>{const slot=start+index;return {type:sequence[slot],title:`To punkter ${slot+1}`,focus:`Undersøg punkter ${slot+1}`,values:{b:100+slot*100,rate:slot%2?20:-20,x:slot%2?3:2}};})};};
+  const items=await chapter.generateSmallBatches(lesson9,Array(12).fill(0),model);
+  assert.equal(calls,3);
+  assert.equal(items.length,12);
+  assert.equal(items[0].values.x,3);
+  assert.equal(items[8].answer,'Ja');
+  assert.equal(items[9].answer,'Nej');
+  items.forEach(chapter.validate);
+});
