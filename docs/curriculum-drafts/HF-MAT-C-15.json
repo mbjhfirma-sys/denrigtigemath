@@ -1,0 +1,86 @@
+{
+  "chapterId": "HF-MAT-C-15",
+  "chapterTitle": "Ensvinklede trekanter",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-15-01",
+      "skill": "Genkende ensvinklede trekanter ved at sammenligne vinkler uafhængigt af størrelse og orientering",
+      "activities": [
+        "Sammenlign to givne trekanter (3-4-5 cm og 6-8-10 cm) og identificer de parvise lige store vinkler.",
+        "Drej eller spejl en given trekant digitalt og afgør, om den stadig er ensvinklet med originalen.",
+        "Identificér hvilke vinkler i to forskellige trekanter der svarer til hinanden baseret på form, ikke placering."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at trekanter kun er ensvinklede hvis de har samme størrelse eller ligger i samme orientering."
+    },
+    {
+      "id": "HF-MAT-C-15-02",
+      "skill": "Identificere tilsvarende sider i ensvinklede trekanter ud fra tilsvarende vinkler",
+      "activities": [
+        "Markér vinkler A, B og C i en lille trekant og find de tilsvarende vinkler A1, B1 og C1 i en drejet stor trekant.",
+        "Bestem hvilken side der ligger 'over for' vinkel A i begge trekanter for at finde det korrekte sidelængdepar.",
+        "Par de resterende sider sammen ved at bruge reglen om at sider over for lige store vinkler er tilsvarende."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "geometry",
+      "misconception": "At sammenligne sider baseret på deres visuelle længde eller position i figuren frem for deres relation til vinklerne."
+    },
+    {
+      "id": "HF-MAT-C-15-03",
+      "skill": "Beregne skalafaktoren k som forholdet mellem tilsvarende sidelængder",
+      "activities": [
+        "Beregn k ved at dividere siden a1 (10 cm) med siden a (4 cm) i et givent eksempel.",
+        "Fortolk resultatet af beregningen: Er det en forstørrelse eller en formindskelse?",
+        "Anvend formlen k = ny_længde / gammel_længde på et nyt sæt af tilsvarende sider."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At bytte om på tæller og nævner i brøken, så man beregner den inverse faktor."
+    },
+    {
+      "id": "HF-MAT-C-15-04",
+      "skill": "Bestemme ukendte sidelængder ved hjælp af skalafaktoren",
+      "activities": [
+        "Find skalafaktoren k ud fra to kendte tilsvarende sider (a=4, a1=10).",
+        "Brug fundet k til at beregne den ukendte side b1, hvor b=7.",
+        "Verificér resultatet ved at tjekke om forholdet mellem alle tilsvarende sider er ens."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At lægge til eller trække fra i stedet for at gange eller dividere med skalafaktoren."
+    },
+    {
+      "id": "HF-MAT-C-15-05",
+      "skill": "Opstille og løse ligninger for ukendte højder/afstande ved hjælp af ensvinklede trekanter",
+      "activities": [
+        "Tegn skitser af personens og bygningens skygger som to retvinklede trekanter.",
+        "Opskriv forholdsligningen mellem personens højde/skygge og bygningens højde/skygge.",
+        "Løs ligningen for bygningens ukendte højde givet personens mål og skyggelængder."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At blande enheder eller ignorere antagelsen om parallelle solstråler, hvilket ødelægger grundlaget for ensvinkelhed."
+    },
+    {
+      "id": "HF-MAT-C-15-06",
+      "skill": "Undersøge sammenhængen mellem skalafaktor, omkreds og areal",
+      "activities": [
+        "Beregn omkredsen af en trekant med siderne 3, 4 og 5 samt dens forstørrede kopi med k=2.",
+        "Beregn arealet af den samme trekant og dens forstørrede kopi.",
+        "Konkluder generelt hvordan omkreds og areal ændres når sidelængderne ganges med k."
+      ],
+      "input": "expression",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At tro at arealet også multipliceres med k, i stedet for med k^2."
+    }
+  ]
+}

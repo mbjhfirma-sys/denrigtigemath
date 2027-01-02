@@ -1,0 +1,100 @@
+{
+  "chapterId": "HF-MAT-C-02",
+  "chapterTitle": "Brøkregning",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-02-01",
+      "skill": "Identificere tæller, nævner og brøkstreg samt visualisere en brøk som del af en helhed",
+      "activities": [
+        "Farv 3 ud af 8 lige store sektorer i et cirkeldiagram for at repræsentere 3/8.",
+        "Angiv hvor mange ottendedele der er tilbage i pizzaen, hvis 3 stykker er fjernet fra en hel på 8 stykker.",
+        "Forklar kort med egne ord, hvad nævneren angiver i brøken 3/8."
+      ],
+      "input": "fraction|text",
+      "check": "deterministic|rubric-review",
+      "visual": "fraction-model",
+      "misconception": "Forveksling af tæller og nævner eller opfattelse af at nævneren kan være nul",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-02-02",
+      "skill": "Forkorte og forlænge brøker ved at dividere eller multiplicere tæller og nævner med samme faktor",
+      "activities": [
+        "Forkort brøken 2/4 til sin mest simple form ved at dividere både tæller og nævner med deres største fælles divisor.",
+        "Forlæng brøken 1/2 så nævneren bliver 6, og skriv den nye brøk.",
+        "Vurder om udsagnet '2/4 er det samme tal som 1/2' er sandt eller falsk baseret på arealmodellen."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At forkorte kun tælleren eller kun nævneren, hvilket ændrer brøkens værdi"
+    },
+    {
+      "id": "HF-MAT-C-02-03",
+      "skill": "Addition af brøker med ens og forskellige nævnere ved brug af fællesnævner",
+      "activities": [
+        "Beregn summen af 1/6 og 3/6 uden at ændre nævneren.",
+        "Omskriv 1/2 og 1/3 til brøker med fællesnævneren 6, og beregn derefter summen.",
+        "Tegn to rektangler opdelt i henholdsvis 2 og 3 dele, farv 1 del i hver, og vis hvordan de svarer til 3/6 og 2/6."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "fraction-model",
+      "misconception": "At lægge tællerne sammen men beholde den ene oprindelige nævner (f.eks. 1/2 + 1/3 = 2/5)"
+    },
+    {
+      "id": "HF-MAT-C-02-04",
+      "skill": "Subtraktion af brøker med ens og forskellige nævnere samt efterfølgende forkortelse",
+      "activities": [
+        "Træk 2/8 fra 6/8 og angiv resultatet som en brøk.",
+        "Find differencen mellem 3/4 og 1/3 ved først at bestemme fællesnævneren 12.",
+        "Forkort resultatet af 4/8 til sin mest simple form."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At trække nævnerne fra hinanden i stedet for at finde en fællesnævner først"
+    },
+    {
+      "id": "HF-MAT-C-02-05",
+      "skill": "Multiplikation af brøker ved hjælp af arealmodeller og reglen ac/bd",
+      "activities": [
+        "Beregn produktet af 1/2 og 2/3 ved at gange tællerne og nævnerne.",
+        "Vis grafisk hvordan halvdelen af to tredjedele fylder 2 ud af 6 felter i et rektangel.",
+        "Forkort resultatet af 1/2 * 2/3 til 1/3."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at multiplikation altid gør tallene større, eller at fejlagtigt bruge additionsregler"
+    },
+    {
+      "id": "HF-MAT-C-02-06",
+      "skill": "Division af brøker ved at gange med den omvendte brøk",
+      "activities": [
+        "Bestem hvor mange gange 1/4 går op i 1 ved at skrive divisionen som 1 * 4/1.",
+        "Beregn 3/4 divideret med 1/4 ved at omskrive til multiplikation med 4/1.",
+        "Løs opgaven 2/3 divideret med 1/4 ved at vende den anden brøk om og gange."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "number-line",
+      "misconception": "At dividere tæller med tæller og nævner med nævner direkte uden at invertere divisor"
+    },
+    {
+      "id": "HF-MAT-C-02-07",
+      "skill": "Reduktion af algebraiske brøker ved at identificere fælles faktorer",
+      "activities": [
+        "Forkort brøken 6x / 9 ved at dividere tæller og nævner med 3.",
+        "Reducer udtrykket 6x / 3x til 2, under antagelse af at x ikke er 0.",
+        "Forklar hvorfor man ikke kan forkorte x bort i udtrykket (x+2)/x."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At forkorte led (additioner) frem for faktorer (multiplikationer), f.eks. sige at (x+2)/x = 2"
+    }
+  ]
+}

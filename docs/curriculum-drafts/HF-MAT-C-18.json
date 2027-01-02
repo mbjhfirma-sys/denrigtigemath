@@ -1,0 +1,151 @@
+{
+  "chapterId": "HF-MAT-C-18",
+  "chapterTitle": "Konstruktion af vilkårlige trekanter",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-18-01",
+      "skill": "Tegning af overskuelig skitse med korrekte navngivninger og placering af givne mål",
+      "activities": [
+        "Placer punktet A til venstre og B til højre, og tegn linjestykket AB med angivelse af længden 6 cm.",
+        "Tegn en stråle fra A opad mod højre for at repræsentere siden AC, og marker punktet C på denne stråle.",
+        "Skriv sidelængden 4 cm ved siden af AC og vinkelstørrelsen 50 grader ved hjørnet A."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "geometry",
+      "misconception": "At tegne trekanten i præcis målestoksforhold som en konstruktion, eller at placere vinklen forkert i forhold til de kendte sider."
+    },
+    {
+      "id": "HF-MAT-C-18-02",
+      "skill": "Konstruktion af trekant med faste mål i dynamisk geometriprogram (SSV)",
+      "activities": [
+        "Opret et punkt A og konstruer et linjestykke AB med en fast længde på 6 enheder.",
+        "Konstruer en vinkel på 60 grader ved punkt A ud fra retningen AB.",
+        "Afsæt punktet C på vinkelens ben således at afstanden AC er præcis 4 enheder, og forbind C med B."
+      ],
+      "input": "graph",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At trække figuren efter øjemål uden at bruge værktøjer til faste længder/vinkler, hvilket gør figuren ikke-målfast ved flytning."
+    },
+    {
+      "id": "HF-MAT-C-18-03",
+      "skill": "Konstruktion af trekant ud fra tre kendte sider (SSS) ved hjælp af cirkelskæringer",
+      "activities": [
+        "Konstruer grundlinjen AB med længden 6 cm.",
+        "Tegn en cirkel med centrum A og radius 5 cm, samt en cirkel med centrum B og radius 4 cm.",
+        "Identificer skæringspunktet mellem de to cirkler som punkt C og forbind det med A og B."
+      ],
+      "input": "graph",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At ignorere trekantsuligheden, hvis cirklerne ikke skærer hinanden, eller at vælge det forkerte skæringspunkt uden overvejelse om symmetri."
+    },
+    {
+      "id": "HF-MAT-C-18-04",
+      "skill": "Konstruktion af trekant ud fra to sider og mellemliggende vinkel (SVS)",
+      "activities": [
+        "Konstruer linjestykket AB med længden 8 cm.",
+        "Konstruer en stråle fra A, der danner en vinkel på 60 grader med AB.",
+        "Afsæt punktet C på strålen således at afstanden AC er 5 cm, og tegn linjestykket BC."
+      ],
+      "input": "graph",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At måle vinklen fra den forkerte side eller at afsætte den anden sidelængde på den forkerte stråle."
+    },
+    {
+      "id": "HF-MAT-C-18-05",
+      "skill": "Konstruktion af trekant ud fra en side og to hosliggende vinkler (VSV)",
+      "activities": [
+        "Konstruer linjestykket AB med længden 10 cm.",
+        "Konstruer en stråle fra A, der danner 45 grader med AB, og en stråle fra B, der danner 45 grader med BA.",
+        "Markér skæringspunktet mellem de to stråler som punkt C og fuldend trekanten."
+      ],
+      "input": "graph",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At konstruere vinklerne fra samme retning (f.eks. begge opad mod højre) i stedet for indad mod hinanden, så de ikke mødes."
+    },
+    {
+      "id": "HF-MAT-C-18-06",
+      "skill": "Konstruktion af trekant ud fra to vinkler og en ikke-mellemliggende side (VVS) via beregning af tredje vinkel",
+      "activities": [
+        "Beregn vinkel B ved at trække vinkel A (30 grader) og vinkel C (90 grader) fra 180 grader.",
+        "Konstruer linjestykket AB med længden 10 cm.",
+        "Konstruer vinklerne ved A og B (nu kendt som 60 grader) og find skæringspunktet C."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At forsøge at konstruere direkte fra de to givne vinkler uden først at beregne den manglende vinkel ved sidens andet endepunkt."
+    },
+    {
+      "id": "HF-MAT-C-18-07",
+      "skill": "Analyse af antal løsninger ved konstruktion af trekant ud fra to sider og ikke-mellemliggende vinkel (SSV)",
+      "activities": [
+        "Konstruer linjestykket AB (8 cm) og en stråle fra A med vinkel 30 grader.",
+        "Tegn en cirkel med centrum B og radius 5 cm.",
+        "Undersøg antallet af skæringspunkter mellem cirklen og strålen for at bestemme hvor mange gyldige trekanter der findes."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At antage at der altid kun er én løsning, eller at glemme at tjekke om cirklen skærer strålen bagud (hvis tilladt) eller slet ikke."
+    },
+    {
+      "id": "HF-MAT-C-18-08",
+      "skill": "Måling af ukendte sider og vinkler i en konstrueret retvinklet trekant",
+      "activities": [
+        "Brug afstandsværktøjet til at måle længden af hypotenusen BC i trekanten med kateterne 6 og 8.",
+        "Brug vinkelværktøjet til at måle vinkel B og vinkel C.",
+        "Sammenlign de målte værdier med beregninger baseret på Pythagoras' læresætning og sinus/cosinus."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At forveksle målinger fra programmet med teoretiske eksakte værdier uden at tage højde for programmets visningspræcision."
+    },
+    {
+      "id": "HF-MAT-C-18-09",
+      "skill": "Konstruktion og måling af højde, median og areal i koordinatsystem",
+      "activities": [
+        "Konstruer en vinkelret linje gennem C(3,4) ned mod x-aksen for at finde fodpunktet H.",
+        "Mål længden af linjestykket CH for at bestemme trekantens højde.",
+        "Brug arealværktøjet til at bestemme trekantens areal og verificer med formelen 0.5 * grundlinje * højde."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At måle afstanden fra C til origo O i stedet for den vinkelrette afstand til siden AB."
+    },
+    {
+      "id": "HF-MAT-C-18-10",
+      "skill": "Konstruktion af sammensat figur ved opdeling i trekanter (SSS)",
+      "activities": [
+        "Konstruer diagonalen AC med længden 10 meter.",
+        "Konstruer trekant ABC ved hjælp af cirkler med radier 6 og 8 omkring A og C.",
+        "Konstruer trekant ACD ved hjælp af cirkler med radier 24 og 26 omkring A og C, og beregn samlet areal."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At forsøge at konstruere hele firkanten på én gang uden at bruge diagonalen som bro til at opdele problemet i SSS-konstruktioner."
+    },
+    {
+      "id": "HF-MAT-C-18-11",
+      "skill": "Skriftlig dokumentation af konstruktionsmetode og argumentation for gyldighed",
+      "activities": [
+        "Beskriv trin 1: Konstruktion af linjestykke AB = 7 cm.",
+        "Beskriv trin 2: Konstruktion af vinkel A = 50 grader og cirkel med radius 6 cm.",
+        "Forklar hvorfor skæringspunktet C opfylder alle betingelser, og angiv metoden til bestemmelse af BC."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At beskrive resultatet (figuren) i stedet for processen (hvordan man når frem til den), eller at udelade begrundelsen for valg af værktøj."
+    }
+  ]
+}

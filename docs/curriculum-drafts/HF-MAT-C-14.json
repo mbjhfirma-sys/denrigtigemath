@@ -1,0 +1,205 @@
+{
+  "chapterId": "HF-MAT-C-14",
+  "chapterTitle": "Grundlæggende geometri",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-14-01",
+      "skill": "Anvende geometrisk notation for punkter, linjestykker og parallelle/vinkelrette linjer",
+      "activities": [
+        "Tegn et koordinatsystem med punkterne A(1,2) og B(4,6). Tegn linjestykket AB og skriv notationen for dets længde.",
+        "Beskriv forskellen mellem en linje gennem to punkter og et linjestykke mellem de samme punkter ved hjælp af pil-symboler i notationen.",
+        "Identificer hvilke par af linjer i en given tegning der er parallelle eller vinkelrette baseret på deres hældningskoefficienter."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "Forveksling af linjestykke (begrænset) og linje (uendelig), samt manglende forståelse af at punkter ikke har udstrækning."
+    },
+    {
+      "id": "HF-MAT-C-14-02",
+      "skill": "Klassificere vinkler som spids, ret eller stump og måle dem i grader",
+      "activities": [
+        "Mål vinklen mellem to stråler fra origo i et koordinatsystem og klassificér den.",
+        "Angiv om en vinkel på 95° er spids, ret eller stump, og begrund svaret ud fra definitionen af en ret vinkel.",
+        "Konstruer en vinkel på 45° ved at halvere en ret vinkel i en dynamisk geometri-app."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at alle vinkler over 90° er stumpe uden at tjekke om de er under 180°, eller at forveksle vinklens størrelse med benenes længde."
+    },
+    {
+      "id": "HF-MAT-C-14-03",
+      "skill": "Identificere sider og vinkler i en trekant ud fra standardnotation (a mod A, b mod B, c mod C)",
+      "activities": [
+        "Givet en trekant med hjørner A, B og C, angiv hvilken side der betegnes med 'c'.",
+        "Tegn en skitse af en trekant hvor siden a = 5 cm, og marker vinkel A korrekt som den modstående vinkel.",
+        "Omskriv en beskrivelse af 'siden mellem hjørne B og C' til den korrekte bogstavbetegnelse."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "geometry",
+      "misconception": "At tildele sidebetegnelsen til den side, der rører hjørnet, frem for den modstående side."
+    },
+    {
+      "id": "HF-MAT-C-14-04",
+      "skill": "Genkende trekantstyper ud fra vinkelstørrelser og sidelængder",
+      "activities": [
+        "Bestem typen af en trekant med vinklerne 30°, 60° og 90°.",
+        "Vurder om en trekant med sidelængderne 5, 5 og 8 kan være ligesidet, og begrund hvorfor.",
+        "Klassificér en trekant med vinklerne 100°, 40° og 40° som både stumpvinklet og ligebenet."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At antage at en ligebenet trekant altid er retvinklet, eller at glemme at tjekke vinkelsummen før klassificering."
+    },
+    {
+      "id": "HF-MAT-C-14-05",
+      "skill": "Beregne ukendt vinkel i en trekant ved hjælp af vinkelsumreglen (180°)",
+      "activities": [
+        "Beregn den tredje vinkel i en trekant hvor de to andre er 50° og 70°.",
+        "Find x hvis vinklerne i en trekant er x, 2x og 3x.",
+        "Verificér om trekanter med vinklerne 80°, 50° og 50° er mulige ved at summere dem."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At bruge 360° som summen for indvendige vinkler i stedet for 180°."
+    },
+    {
+      "id": "HF-MAT-C-14-06",
+      "skill": "Følge logikken i det geometriske bevis for trekantens vinkelsum ved hjælp af parallelle linjer",
+      "activities": [
+        "Identificér hvilke vinkler der er alternierende indenliggende vinkler når en parallel linje tegnes gennem trekantens toppunkt.",
+        "Forklar kort hvordan de tre vinkler ved toppunktet tilsammen danner en lige vinkel (180°) i beviset.",
+        "Marker de ens vinkler i bevis-skitsen for at vise sammenhængen mellem trekantens hjørnevinkler og vinklerne langs den parallelle linje."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "geometry",
+      "misconception": "At misforstå begrebet 'alternierende vinkler' eller at tro at beviset kun gælder for ligebenede trekanter."
+    },
+    {
+      "id": "HF-MAT-C-14-07",
+      "skill": "Beregne trekants omkreds ved addition af sidelængder",
+      "activities": [
+        "Beregn omkredsen af en trekant med siderne 3 cm, 4 cm og 5 cm.",
+        "Hvis omkredsen er 20 cm og to sider er 6 cm og 7 cm, find længden af den tredje side.",
+        "Sammenlign omkredsen af to forskellige trekanter med samme areal for at illustrere at omkreds og areal er uafhængige."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At gange sidelængderne sammen i stedet for at lægge dem sammen."
+    },
+    {
+      "id": "HF-MAT-C-14-08",
+      "skill": "Anvende arealformlen T = 1/2 * g * h for trekanter",
+      "activities": [
+        "Beregn arealet af en trekant med grundlinje 10 cm og højde 4 cm.",
+        "Identificér den korrekte højde i en stumpvinklet trekant hvor højden falder uden for selve trekanten.",
+        "Forklar hvorfor faktoren 1/2 indgår i formlen ved henvisning til parallelogrammet."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "geometry",
+      "misconception": "At bruge en skrå side som højde i stedet for den vinkelrette afstand til grundlinjen.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-14-09",
+      "skill": "Konstruere og identificere trekantens højder (herunder uden for trekanten)",
+      "activities": [
+        "Tegn højden fra hjørne A til siden BC i en spidsvinklet trekant.",
+        "Tegn højden fra hjørne B til siden AC i en stumpvinklet trekant, hvor højdefoden ligger på forlængelsen af siden.",
+        "Angiv koordinaterne for højdefoden H hvis A=(0,4), B=(-3,0) og C=(3,0)."
+      ],
+      "input": "graph",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At tro at højden altid skal ligge inde i trekanten."
+    },
+    {
+      "id": "HF-MAT-C-14-10",
+      "skill": "Identificere medianen som linjestykket fra hjørne til modstående sides midtpunkt",
+      "activities": [
+        "Find koordinaterne for midtpunktet M af siden BC, hvor B=(2,2) og C=(6,6).",
+        "Tegn medianen fra A til M i en given trekant.",
+        "Beregn længden af medianen hvis A=(0,0), B=(4,0) og C=(0,3)."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At forveksle medianen med højden (at tro at den altid står vinkelret på siden)."
+    },
+    {
+      "id": "HF-MAT-C-14-11",
+      "skill": "Konstruere vinkelhalveringslinjen og beregne delvinkler",
+      "activities": [
+        "Hvis vinkel A er 70°, hvad er størrelsen af hver af de to vinkler skabt af vinkelhalveringslinjen?",
+        "Konstruér vinkelhalveringslinjen for vinkel B i en trekant ved hjælp af passer og lineal-beskrivelse.",
+        "Identificér hvilket punkt på siden BC der er endepunktet for vinkelhalveringslinjen fra A."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At tro at vinkelhalveringslinjen altid rammer midtpunktet af den modstående side (det gør kun medianen i ligebenede trekanter)."
+    },
+    {
+      "id": "HF-MAT-C-14-12",
+      "skill": "Forstå egenskaben ved midtnormalen: Punkter på midtnormalen er ækvidistante fra endepunkterne",
+      "activities": [
+        "Beregn afstanden fra et punkt P(4,3) til A(0,0) og B(8,0) for at verificere om P ligger på midtnormalen til AB.",
+        "Tegn midtnormalen til linjestykket CD hvor C=(1,1) og D=(5,1).",
+        "Forklar hvorfor ethvert punkt på midtnormalen til AB danner en ligebenet trekant med A og B."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At forveksle midtnormalen med medianen eller vinkelhalveringslinjen.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-14-13",
+      "skill": "Anvende formlerne for cirklens omkreds (2πr) og areal (πr²)",
+      "activities": [
+        "Beregn omkredsen af en cirkel med radius 5 cm.",
+        "Beregn arealet af en cirkel med diameter 10 cm.",
+        "Sammenlign ændringen i areal hvis radius fordobles."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At bruge diameteren i stedet for radius i formlerne, eller at forveksle πr² med 2πr."
+    },
+    {
+      "id": "HF-MAT-C-14-14",
+      "skill": "Beregne areal af parallelogram og trapez samt opdele sammensatte figurer",
+      "activities": [
+        "Beregn arealet af et parallelogram med grundlinje 8 cm og højde 5 cm.",
+        "Beregn arealet af et trapez med parallelle sider 6 cm og 10 cm og højde 4 cm.",
+        "Opdel en L-formet figur i to rektangler og beregn det samlede areal."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "At bruge den skrå side som højde i et parallelogram/trapez i stedet for den vinkelrette afstand."
+    },
+    {
+      "id": "HF-MAT-C-14-15",
+      "skill": "Anvende formler for rumfang og overfladeareal af cylinder, kegle og kugle",
+      "activities": [
+        "Beregn rumfanget af en cylinder med radius 3 cm og højde 10 cm.",
+        "Beregn overfladearealet af en kugle med radius 5 cm.",
+        "Omregn enheder: Hvis rumfanget er i cm³, hvad er det så i liter?"
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At forveksle formler for differente legemer (f.eks. bruge πr²h for en kegle uden faktor 1/3)."
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "chapterId": "HF-MAT-C-09",
+  "chapterTitle": "Funktionsforståelse",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-09-01",
+      "skill": "Forståelse af funktionen som en maskine med entydig output",
+      "activities": [
+        "Indsæt tallet 5 i 'maskinen' (gange med 2, læg 3 til) og skriv resultatet.",
+        "Vurder om reglen 'kvadreret' er en funktion ved at tjekke om input 2 giver ét eller flere outputs.",
+        "Beskriv i egne ordne hvorfor samme input altid skal give samme output."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "context-svg",
+      "misconception": "At tro at en funktion kan give forskellige resultater for det samme input afhængigt af tidspunktet."
+    },
+    {
+      "id": "HF-MAT-C-09-02",
+      "skill": "Identifikation af uafhængig og afhængig variabel i kontekst",
+      "activities": [
+        "Angiv hvilken variabel der er uafhængig i situationen: 'Prisen på taxi afhænger af kørt distance'.",
+        "Skriv sammenhængen y = 30x for sandwich-boden, hvor x er antal sandwiches.",
+        "Forklar kort hvorfor prisen kaldes den afhængige variabel."
+      ],
+      "input": "choice|expression|text",
+      "check": "deterministic|rubric-review",
+      "visual": "none",
+      "misconception": "At bytte om på hvilke størrelser der er uafhængige og afhængige i en tekstopgave."
+    },
+    {
+      "id": "HF-MAT-C-09-03",
+      "skill": "Læsning af funktionsnotation f(x) vs. multiplikation",
+      "activities": [
+        "Omskriv sætningen 'f af 3' til matematisk notation.",
+        "Beregn værdien af f(3) hvis f(x) = 2x + 3.",
+        "Forklar forskellen mellem f(x) og f * x."
+      ],
+      "input": "expression|number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "none",
+      "misconception": "At opfatte f(x) som produktet af variablen f og variablen x."
+    },
+    {
+      "id": "HF-MAT-C-09-04",
+      "skill": "Placering og aflæsning af punkter i koordinatsystemet",
+      "activities": [
+        "Tegn et punkt med koordinaterne (3, 5) i et givet koordinatsystem.",
+        "Aflæs koordinaterne for et markeret punkt A(-2, 4).",
+        "Forklar betydningen af rækkefølgen i koordinatparret (x, y)."
+      ],
+      "input": "graph|text",
+      "check": "deterministic|rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At bytte om på x- og y-koordinaten ved placering af punkter.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-09-05",
+      "skill": "Algebraisk beregning af funktionsværdier",
+      "activities": [
+        "Indsæt x = 4 i forskriften f(x) = 2x + 3 og beregn f(4).",
+        "Vis mellemregninger for indsættelsen.",
+        "Konkluder hvad resultatet repræsenterer grafisk."
+      ],
+      "input": "number|expression",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At begå fejl i prioriteringen af regnearter (gang før plus) ved indsættelse."
+    },
+    {
+      "id": "HF-MAT-C-09-06",
+      "skill": "Udfyldelse af værditabel ud fra forskrift",
+      "activities": [
+        "Beregn f(x) for x-værdierne -2, -1, 0, 1, 2 når f(x) = 2x + 3.",
+        "Indsæt de beregnede værdier i den nederste række af tabellen.",
+        "Sammenlign ændringen i y når x stiger med 1."
+      ],
+      "input": "number|number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At beregne forkerte værdier pga. fortegnsfejl ved negative x-værdier."
+    },
+    {
+      "id": "HF-MAT-C-09-07",
+      "skill": "Konstruktion af graf fra værditabel",
+      "activities": [
+        "Placer punkterne (-2,0), (0,2) og (2,4) i koordinatsystemet.",
+        "Tegn linjen gennem punkterne.",
+        "Forklar sammenhængen mellem tabellens talpar og grafens punkter."
+      ],
+      "input": "graph|text",
+      "check": "deterministic|rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At tegne kurven uden at forbinde punkterne korrekt eller ignorere lineær sammenhæng.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-09-08",
+      "skill": "Grafisk aflæsning af funktionsværdi",
+      "activities": [
+        "Find f(4) ved at gå lodret op fra x=4 til grafen og vandret hen til y-aksen.",
+        "Skriv den aflæste y-værdi ned.",
+        "Diskuter usikkerheden ved aflæsning fra en graf."
+      ],
+      "input": "graph|number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "function-graph",
+      "misconception": "At aflæse x-værdien i stedet for y-værdien ved skæring med grafen."
+    },
+    {
+      "id": "HF-MAT-C-09-09",
+      "skill": "Bestemmelse af input ud fra given output (løsning af f(x)=k)",
+      "activities": [
+        "Løs ligningen 2x + 3 = 11 algebraisk.",
+        "Find x-værdien grafisk ved at skære linjen y=11 med grafen for f(x).",
+        "Sammenlign de to metoder."
+      ],
+      "input": "expression|graph|number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At forveksle opgaven med at finde f(k) i stedet for at løse f(x)=k."
+    },
+    {
+      "id": "HF-MAT-C-09-10",
+      "skill": "Skift mellem repræsentationsformer (tekst, formel, tabel, graf)",
+      "activities": [
+        "Oversæt teksten '20 kr startpris, 15 kr/time' til forskriften f(x) = 15x + 20.",
+        "Lav en værditabel for x = 0, 1, 2.",
+        "Tegn grafen baseret på tabellen."
+      ],
+      "input": "text|expression|number|graph",
+      "check": "deterministic|rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At glemme konstantleddet (startprisen) ved oversættelse fra tekst til formel."
+    },
+    {
+      "id": "HF-MAT-C-09-11",
+      "skill": "Valg af relevant interval og definitionsmængde",
+      "activities": [
+        "Bestem hvornår vandtanken er tom (V(t)=0) for V(t) = 120 - 5t.",
+        "Angiv det relevante tidsinterval for modellen.",
+        "Tegn kun grafen inden for dette interval."
+      ],
+      "input": "expression|number|graph",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At tegne grafen videre efter tanken er tom (negativ volumen/tid)."
+    },
+    {
+      "id": "HF-MAT-C-09-12",
+      "skill": "Bestemmelse af nulpunkter og skæringer med akser",
+      "activities": [
+        "Find nulpunktet for f(x) = 2x - 6 ved at løse 2x - 6 = 0.",
+        "Find skæring med y-aksen ved at beregne f(0).",
+        "Marker disse punkter på grafen."
+      ],
+      "input": "expression|number|graph",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At forveksle nulpunktet (x-værdi) med skæringspunktets koordinater (x,y)."
+    },
+    {
+      "id": "HF-MAT-C-09-13",
+      "skill": "Bestemmelse af skæringspunkter mellem to funktioner",
+      "activities": [
+        "Løs ligningen 10x + 40 = 5x + 70 for at finde skæringspunktets x-koordinat.",
+        "Beregn den fælles y-værdi.",
+        "Fortolk hvad skæringspunktet betyder i abonnement-konteksten."
+      ],
+      "input": "expression|number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "function-graph",
+      "misconception": "At angive kun x-værdien som svar, selvom opgaven beder om skæringspunktet (koordinater)."
+    }
+  ]
+}

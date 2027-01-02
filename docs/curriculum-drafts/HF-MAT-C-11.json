@@ -1,0 +1,281 @@
+{
+  "chapterId": "HF-MAT-C-11",
+  "chapterTitle": "Eksponentielle funktioner",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-11-01",
+      "skill": "Identificere forskellen mellem lineær og eksponentiel vækst ved at beregne næste led i en række.",
+      "activities": [
+        "Beregn beløbet efter 3 år for en startværdi på 100 med +20 kr/år (lineær).",
+        "Beregn beløbet efter 3 år for en startværdi på 100 med +20%/år (eksponentiel).",
+        "Sammenlign de to resultater og angiv hvilken type vækst der er hurtigst."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "data-chart",
+      "misconception": "At tro at 20% af 100 er det samme som 20 kroner, uanset hvad startbeløbet er."
+    },
+    {
+      "id": "HF-MAT-C-11-02",
+      "skill": "Bestemme fremskrivningsfaktoren a ud fra en procentvis ændring.",
+      "activities": [
+        "Angiv fremskrivningsfaktoren for en stigning på 8%.",
+        "Angiv fremskrivningsfaktoren for et fald på 8%.",
+        "Forkort udtrykket 'beholder 100% og lægger 5% til' til ét decimaltal."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At bruge 0,08 som fremskrivningsfaktor for en 8% stigning i stedet for 1,08."
+    },
+    {
+      "id": "HF-MAT-C-11-03",
+      "skill": "Aflæse begyndelsesværdien b fra en graf eller tekstbeskrivelse.",
+      "activities": [
+        "Find skæringspunktet med y-aksen for funktionen f(x) = 50 * 2^x.",
+        "Hvis en bil koster 10.000 kr ved x=0, hvad er b?",
+        "Tegn punktet (0,b) ind i et koordinatsystem givet b=4."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At forveksle begyndelsesværdien b med funktionsværdien ved x=1."
+    },
+    {
+      "id": "HF-MAT-C-11-04",
+      "skill": "Klassificere en eksponentiel funktion som voksende eller aftagende baseret på a.",
+      "activities": [
+        "Er f(x)=10*1,5^x voksende eller aftagende?",
+        "Er g(x)=10*0,9^x voksende eller aftagende?",
+        "Vælg den korrekte grafisk form for h(x)=10*1^x."
+      ],
+      "input": "choice",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At tro at en negativ fremskrivningsfaktor altid giver en aftagende graf (a skal være positiv)."
+    },
+    {
+      "id": "HF-MAT-C-11-05",
+      "skill": "Omregne mellem fremskrivningsfaktor a og vækstrate r.",
+      "activities": [
+        "Givet a=1,15, hvad er r i procent?",
+        "Givet r=-0,20, hvad er a?",
+        "Udfyld tabellen: a=1,02 -> r=?"
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At tro at a=1,15 betyder en vækst på 15% af den oprindelige værdi hver gang, uden at forstå relationen a=1+r."
+    },
+    {
+      "id": "HF-MAT-C-11-06",
+      "skill": "Indsætte x-værdier i en eksponentiel forskrift for at finde f(x).",
+      "activities": [
+        "Beregn f(3) for f(x)=2000*1,05^x.",
+        "Beregn f(0) for f(x)=50*2^x.",
+        "Beregn f(2) for f(x)=100*0,5^x."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At gange b med x før potensberegningen (fejl i prioritering af regnearter)."
+    },
+    {
+      "id": "HF-MAT-C-11-07",
+      "skill": "Udfylde en værditabel ved gentagen multiplikation med a.",
+      "activities": [
+        "Start med f(0)=80 og a=1,5. Beregn f(1).",
+        "Brug resultatet fra f(1) til at beregne f(2).",
+        "Beregn forholdet f(2)/f(1) og verificer at det er lig med a."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At addere a til den foregående værdi i stedet for at multiplicere."
+    },
+    {
+      "id": "HF-MAT-C-11-08",
+      "skill": "Plotte punkter for en eksponentiel funktion i et koordinatsystem.",
+      "activities": [
+        "Markér punktet (0,2) for f(x)=2*2^x.",
+        "Markér punktet (1,4) for f(x)=2*2^x.",
+        "Beskriv grafens form (konveks/konkav) baseret på de plottede punkter."
+      ],
+      "input": "graph",
+      "check": "rubric-review",
+      "visual": "coordinate-grid",
+      "misconception": "At tegne en ret linje gennem punkterne i stedet for en kurve."
+    },
+    {
+      "id": "HF-MAT-C-11-09",
+      "skill": "Beregne fremskrivningsfaktoren a ud fra to punkter (x1,y1) og (x2,y2).",
+      "activities": [
+        "Givet punkterne (2,200) og (5,345,6), beregn Δx.",
+        "Beregn forholdet y2/y1.",
+        "Beregn a ved at tage roden af forholdet med grad Δx."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At dividere y-værdierne og derefter trække x-værdierne fra hinanden i stedet for at optrække i potens."
+    },
+    {
+      "id": "HF-MAT-C-11-10",
+      "skill": "Isolere begyndelsesværdien b når a og et punkt er kendt.",
+      "activities": [
+        "Givet f(3)=864 og a=1,2, beregn 1,2^3.",
+        "Opstil ligningen 864 = b * 1,728.",
+        "Løs for b."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At dividere y-værdien med a i stedet for a^x."
+    },
+    {
+      "id": "HF-MAT-C-11-11",
+      "skill": "Bestemme den fulde eksponentielle forskrift f(x)=b*a^x ud fra to punkter.",
+      "activities": [
+        "Beregn a ud fra punkterne (2,180) og (4,405).",
+        "Brug a og punktet (2,180) til at beregne b.",
+        "Skriv den endelige forskrift."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at indsætte den fundne a-værdi tilbage i ligningen for at finde b."
+    },
+    {
+      "id": "HF-MAT-C-11-12",
+      "skill": "Beregne samlet procentvis ændring over flere perioder.",
+      "activities": [
+        "Givet a=1,05, beregn a^10.",
+        "Træk 1 fra resultatet for at finde den samlede vækstrate R.",
+        "Sammenlign R med 10 * 0,05."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At tro at 5% årlig vækst i 10 år giver 50% total vækst."
+    },
+    {
+      "id": "HF-MAT-C-11-13",
+      "skill": "Forstå definitionen af fordoblingskonstanten T2.",
+      "activities": [
+        "Hvis mængden fordobles hver 2. time, hvad er T2?",
+        "Hvis mængden går fra 50 til 100 på 2 timer, er dette én fordobling?",
+        "Angiv om T2 afhænger af startværdien b."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "function-graph",
+      "misconception": "At tro at fordoblingstiden bliver længere, jo større mængden bliver."
+    },
+    {
+      "id": "HF-MAT-C-11-14",
+      "skill": "Aflæse fordoblingskonstanten grafisk.",
+      "activities": [
+        "Find x-værdien hvor y=100.",
+        "Find x-værdien hvor y=200.",
+        "Beregn differencen mellem de to x-værdier."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At måle afstanden på y-aksen i stedet for x-aksen."
+    },
+    {
+      "id": "HF-MAT-C-11-15",
+      "skill": "Beregne fordoblingskonstanten T2 ved hjælp af logaritmer.",
+      "activities": [
+        "Opstil ligningen a^T2 = 2 for a=1,1.",
+        "Anvend log på begge sider.",
+        "Isolér T2 og beregn værdien."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At beregne log(2)/log(a) som log(2/a)."
+    },
+    {
+      "id": "HF-MAT-C-11-16",
+      "skill": "Forstå definitionen af halveringskonstanten T1/2.",
+      "activities": [
+        "Hvis mængden halveres hver 4. time, hvad er T1/2?",
+        "Hvis startmængden er 160 mg, hvad er mængden efter én halveringstid?",
+        "Angiv om T1/2 afhænger af startværdien b."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "function-graph",
+      "misconception": "At forveksle halveringstid med tiden det tager for hele mængden at forsvinde."
+    },
+    {
+      "id": "HF-MAT-C-11-17",
+      "skill": "Aflæse halveringskonstanten grafisk.",
+      "activities": [
+        "Find x-værdien hvor y=160.",
+        "Find x-værdien hvor y=80.",
+        "Beregn differencen mellem de to x-værdier."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At vælge vilkårlige punkter på grafen uden at sikre at y-værdien faktisk halveres."
+    },
+    {
+      "id": "HF-MAT-C-11-18",
+      "skill": "Beregne halveringskonstanten T1/2 ved hjælp af logaritmer.",
+      "activities": [
+        "Opstil ligningen a^T1/2 = 0,5 for a=0,85.",
+        "Anvend log på begge sider.",
+        "Isolér T1/2 og beregn værdien."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At få et negativt svar fordi log(0,5) er negativt, uden at huske at log(a) også er negativt for a<1."
+    },
+    {
+      "id": "HF-MAT-C-11-19",
+      "skill": "Følge udledningen af formlerne for T2 og T1/2.",
+      "activities": [
+        "Vis hvordan b*a^(x+T2) = 2*b*a^x reduceres til a^T2 = 2.",
+        "Vis hvordan b*a^(x+T1/2) = 0,5*b*a^x reduceres til a^T1/2 = 0,5.",
+        "Forklar hvorfor b kan forkortes væk."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At tro at begyndelsesværdien b påvirker konstanten T."
+    },
+    {
+      "id": "HF-MAT-C-11-20",
+      "skill": "Opstille en eksponentiel model fra en tekstopgave.",
+      "activities": [
+        "Definér variablerne x og f(x) for befolkningsvækst.",
+        "Identificér b og a ud fra teksten (startantal og % vækst).",
+        "Skriv den komplette forskrift."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At definere x som året (f.eks. 2024) i stedet for antal år siden start."
+    },
+    {
+      "id": "HF-MAT-C-11-21",
+      "skill": "Sammenligne lineære og eksponentielle modeller numerisk.",
+      "activities": [
+        "Beregn f(10) for den lineære model f(x)=100x+1000.",
+        "Beregn g(10) for den eksponentielle model g(x)=1000*1,1^x.",
+        "Konkluder hvilken model der giver højest beløb efter 10 år."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "function-graph",
+      "misconception": "At tro at den eksponentielle model altid er større end den lineære fra starten."
+    }
+  ]
+}

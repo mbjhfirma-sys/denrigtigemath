@@ -1,0 +1,139 @@
+{
+  "chapterId": "HF-MAT-C-07",
+  "chapterTitle": "Procentregning",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-07-01",
+      "skill": "Omregning mellem procent, decimaltal og brøker samt visualisering af hundrededele",
+      "activities": [
+        "Farv 25 felter i et 10x10 gitter og skriv tallet som brøk, decimaltal og procent.",
+        "Identificér hvilken del af figuren der er farvet, når 4 ud af 100 felter er markeret, og forkort brøken.",
+        "Sammenlign størrelsen af 0,5 og 50% ved at tegne dem som områder i to identiske 10x10 gitre."
+      ],
+      "input": "fraction",
+      "check": "deterministic",
+      "visual": "geometry",
+      "misconception": "Forveksling af nævneren (f.eks. tror at 25% betyder 25 ud af 10 eller ignorerer at 'procent' altid refererer til 100)."
+    },
+    {
+      "id": "HF-MAT-C-07-02",
+      "skill": "Beregning af en bestemt procentdel af en kendt helhed",
+      "activities": [
+        "Beregn rabatten på en jakke til 500 kr ved at dele beløbet i 5 lige store dele (svarende til 20%).",
+        "Omskriv 20% til decimaltal og multiplicér med 500 for at verificere resultatet.",
+        "Find 10% af 800 kr ved at flytte kommaet én plads til venstre, og brug dette til at beregne 30%."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At dividere med procenten i stedet for at gange med decimaltallet (f.eks. 500 / 20 i stedet for 500 * 0,20)."
+    },
+    {
+      "id": "HF-MAT-C-07-03",
+      "skill": "Bestemmelse af hvor mange procent en del udgør af en helhed",
+      "activities": [
+        "Beregn andelen af elever der cykler, hvis 9 ud af 30 elever gør det, ved at opstille brøken 9/30.",
+        "Forkort brøken 9/30 til 3/10 og omskriv den til decimaltal.",
+        "Gang decimaltallet med 100 for at finde procentandelen."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At beregne procentdelen af den ukendte helhed i stedet for forholdet mellem del og helhed (f.eks. 30/9 i stedet for 9/30)."
+    },
+    {
+      "id": "HF-MAT-C-07-04",
+      "skill": "Beregning af den oprindelige værdi (helheden) ud fra en kendt del og dens procentandel",
+      "activities": [
+        "Tegn en bjælke der repræsenterer den oprindelige pris, og fjern 25% for at vise de resterende 75% svarende til 450 kr.",
+        "Del de 450 kr med 3 for at finde værdien af 25%, og gang med 4 for at finde hele prisen.",
+        "Opstil ligningen 0,75 * x = 450 og løs for x."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At beregne rabatten ud fra den nye pris (450 kr) i stedet for den oprindelige pris, eller at tro at 75% af 450 er den oprindelige pris."
+    },
+    {
+      "id": "HF-MAT-C-07-05",
+      "skill": "Forståelse af sammenhængen mellem procentvis ændring og vækstraten r",
+      "activities": [
+        "Omskriv en prisstigning på 10% til vækstraten r som decimaltal.",
+        "Beregn stigningen i kroner på en vare til 200 kr ved at gange med r.",
+        "Bestem vækstraten r for et prisfald på 10% og angiv den med korrekt fortegn."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At ignorere fortegnet ved fald (skrive r=0,10 i stedet for r=-0,10) eller at forveksle procentpoint med vækstrate."
+    },
+    {
+      "id": "HF-MAT-C-07-06",
+      "skill": "Anvendelse af fremskrivningsfaktoren F = 1 + r",
+      "activities": [
+        "Beregn fremskrivningsfaktoren for en stigning på 15% ved at lægge 1 til decimaltallet 0,15.",
+        "Beregn fremskrivningsfaktoren for et fald på 15% ved at trække 0,15 fra 1.",
+        "Forklar hvorfor faktoren 1,15 svarer til 115% af den oprindelige værdi."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "none",
+      "misconception": "At bruge selve procenten som faktor (f.eks. gange med 0,15 i stedet for 1,15) eller at glemme at trække fra 1 ved fald.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-07-07",
+      "skill": "Beregning af slutværdien efter procentvis stigning eller fald ved hjælp af S = B * F",
+      "activities": [
+        "Beregn den nye pris for en vare til 800 kr efter en stigning på 12% ved at gange med 1,12.",
+        "Beregn den nye pris for en vare til 800 kr efter et fald på 12% ved at gange med 0,88.",
+        "Sammenlign de to resultater for at se forskellen på absolutte ændringer ved samme procenttal."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At beregne ændringen separat og glemme at lægge den til/trække den fra begyndelsesværdien, eller at bruge forkert fremskrivningsfaktor."
+    },
+    {
+      "id": "HF-MAT-C-07-08",
+      "skill": "Beregning af den relative procentvise ændring mellem to værdier",
+      "activities": [
+        "Beregn den absolutte ændring når prisen går fra 250 kr til 300 kr.",
+        "Divider den absolutte ændring med begyndelsesværdien (250) for at finde decimalbrøken.",
+        "Omskriv resultatet til procent for at finde vækstprocenten."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At dividere ændringen med slutværdien (300) i stedet for begyndelsesværdien (250)."
+    },
+    {
+      "id": "HF-MAT-C-07-09",
+      "skill": "Beregning af gentagne procentvise ændringer ved multiplikation af faktorer",
+      "activities": [
+        "Beregn prisen efter en stigning på 20% på en vare til 100 kr.",
+        "Beregn prisen efter et efterfølgende fald på 20% på den nye pris.",
+        "Sammenlign slutprisen med startprisen for at demonstrere at 1,2 * 0,8 ikke er lig med 1."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At tro at en stigning på 20% efterfulgt af et fald på 20% bringer prisen tilbage til startniveauet (additiv tankegang i stedet for multiplikativ)."
+    },
+    {
+      "id": "HF-MAT-C-07-10",
+      "skill": "Forskellen mellem relativ procentvis ændring og ændring i procentpoint",
+      "activities": [
+        "Beregn forskellen i procentpoint når andelen stiger fra 20% til 25%.",
+        "Beregn den relative procentvise stigning ved at dividere ændringen (5) med startværdien (20).",
+        "Forklar hvorfor svaret på 'hvor meget er andelen steget?' afhænger af om man spørger til procentpoint eller relativ procent."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "data-chart",
+      "misconception": "At forveksle procentpoint med procent (f.eks. sige at andelen er steget med 5% i stedet for 5 procentpoint eller 25% relativt)."
+    }
+  ]
+}

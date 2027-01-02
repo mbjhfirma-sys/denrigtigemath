@@ -1,0 +1,179 @@
+{
+  "chapterId": "HF-MAT-C-05",
+  "chapterTitle": "Lineære ligninger",
+  "status": "draft-unreviewed",
+  "source": "qwen3.8-flash",
+  "lessons": [
+    {
+      "id": "HF-MAT-C-05-01",
+      "skill": "Identificere venstre- og højreside samt den ubekendte i en ligning",
+      "activities": [
+        "Markér på et billede af en balancevægt, hvilke dele der svarer til x+3 og 7.",
+        "Skriv ligningen ned fra en beskrivelse af vægten med æsker og lodder.",
+        "Vælg hvilket tal, der gør udsagnet 'x + 3 = 7' sandt ved at prøve forskellige værdier."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At tro, at lighedstegnet betyder 'svaret er', frem for at det viser ligevægt mellem to udtryk."
+    },
+    {
+      "id": "HF-MAT-C-05-02",
+      "skill": "Genkende førstegradsligninger ud fra den generelle form ax+b=c",
+      "activities": [
+        "Klassificér en liste af ligninger som enten førstegradsligninger eller ej.",
+        "Identificér værdierne for a, b og c i ligningen 3x+2=14.",
+        "Forklar kort, hvorfor x^2+1=5 ikke er en førstegradsligning."
+      ],
+      "input": "choice|text",
+      "check": "deterministic|rubric-review",
+      "visual": "none",
+      "misconception": "At tro, at alle ligninger med bogstavet x er førstegradsligninger, uanset potens.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-05-03",
+      "skill": "Anvende balanceprincippet ved addition/subtraktion på begge sider",
+      "activities": [
+        "Bestem, hvad der skal fjernes fra begge sider af 3x+2=14 for at isolere 3x.",
+        "Tegn eller beskriv ændringen på en balancevægt, når man trækker 2 fra begge sider.",
+        "Angiv resultatet af operationen: 14 - 2."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "context-svg",
+      "misconception": "At trække tallet fra kun på den ene side af lighedstegnet."
+    },
+    {
+      "id": "HF-MAT-C-05-04",
+      "skill": "Isolere x i simple ligninger ved brug af modsat regningsart (subtraktion)",
+      "activities": [
+        "Løs ligningen x + 5 = 12 ved at skrive trinene ned.",
+        "Angiv hvilken operation der skal bruges for at fjerne '+5'.",
+        "Indsæt løsningen i den oprindelige ligning for at verificere."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At lægge til i stedet for at trække fra for at fjerne et positivt led."
+    },
+    {
+      "id": "HF-MAT-C-05-05",
+      "skill": "Isolere x i ligninger med koefficient eller nævner ved division/multiplikation",
+      "activities": [
+        "Løs 4x = 20 ved at dividere begge sider med 4.",
+        "Løs x/3 = 8 ved at gange begge sider med 3.",
+        "Forklar hvorfor man dividerer med koefficienten i 4x=20."
+      ],
+      "input": "number|text",
+      "check": "deterministic|rubric-review",
+      "visual": "none",
+      "misconception": "At trække fra koefficienten i stedet for at dividere med den.",
+      "reviewNote": "Den frie forklaring kræver en vurderingsrubrik; de øvrige aktiviteter kan kontrolleres deterministisk."
+    },
+    {
+      "id": "HF-MAT-C-05-06",
+      "skill": "Løse flertrinsligninger ved systematisk omvendt rækkefølge af operationer",
+      "activities": [
+        "Opskriv de to trin nødvendige for at løse 3x + 7 = 22.",
+        "Udfør første trin: Træk 7 fra begge sider.",
+        "Udfør andet trin: Divider med 3."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At dividere med koefficienten før man har fjernet konstantleddet."
+    },
+    {
+      "id": "HF-MAT-C-05-07",
+      "skill": "Samle ubekendte led på én side af lighedstegnet",
+      "activities": [
+        "Træk 3x fra begge sider af 5x - 1 = 3x + 17.",
+        "Reducer venstre side til 2x - 1.",
+        "Løs den reducerede ligning 2x - 1 = 17."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at trække 3x fra *begge* sider, så balancen brydes."
+    },
+    {
+      "id": "HF-MAT-C-05-08",
+      "skill": "Ophæve parenteser via distributiv lov før ligningsløsning",
+      "activities": [
+        "Gang ind i parentesen i 3(x + 2) for at få 3x + 6.",
+        "Omskriv ligningen 3(x + 2) = 4x - 11 uden parenteser.",
+        "Løs den omskrevne ligning ved at samle x-led."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at gange tallet uden for parentesen med alle led inde i parentesen."
+    },
+    {
+      "id": "HF-MAT-C-05-09",
+      "skill": "Fjerne brøker ved multiplikation med fællesnævner",
+      "activities": [
+        "Find mindste fællesnævner for brøkerne i x/2 + x/3 = 10.",
+        "Gang hele ligningen med 6.",
+        "Løs den resulterende heltalsligning 3x + 2x = 60."
+      ],
+      "input": "number",
+      "check": "deterministic",
+      "visual": "fraction-model",
+      "misconception": "At gange kun leddene med brøk med fællesnævneren, men glemme højresiden."
+    },
+    {
+      "id": "HF-MAT-C-05-10",
+      "skill": "Verificere løsning ved indsættelse i oprindelig ligning",
+      "activities": [
+        "Indsæt x=5 i venstresiden af 4x - 3 = 17.",
+        "Beregn værdien af venstresiden separat.",
+        "Sammenlign med højresiden for at afgøre om løsningen er korrekt."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At kontrollere mod den løste ligning (f.eks. 3x=12) i stedet for den oprindelige."
+    },
+    {
+      "id": "HF-MAT-C-05-11",
+      "skill": "Finde ligningens løsning som skæringspunktets x-koordinat",
+      "activities": [
+        "Plot punkterne for funktionen f(x) = 2x + 1.",
+        "Plot punkterne for funktionen g(x) = x + 4.",
+        "Aflæs x-værdien hvor linjerne krydser hinanden."
+      ],
+      "input": "graph",
+      "check": "deterministic",
+      "visual": "coordinate-grid",
+      "misconception": "At aflæse y-koordinaten for skæringspunktet som løsningen på ligningen."
+    },
+    {
+      "id": "HF-MAT-C-05-12",
+      "skill": "Formulere kommando til CAS-værktøj for at løse en ligning",
+      "activities": [
+        "Skriv syntaksen for Solve-kommandoen for ligningen 3x + 7 = 22.",
+        "Angiv hvilken variabel der skal løses for.",
+        "Beskriv hvordan man dokumenterer svaret matematisk efter CAS-brug."
+      ],
+      "input": "text",
+      "check": "rubric-review",
+      "visual": "none",
+      "misconception": "At tro, at CAS automatisk forklarer metoden uden behov for manuel kontrol eller notation."
+    },
+    {
+      "id": "HF-MAT-C-05-13",
+      "skill": "Opstille ligning ud fra tekstbeskrivelse af fast pris og variabel pris",
+      "activities": [
+        "Definér variablen x som antallet af timer.",
+        "Skriv udtrykket for den variable del af prisen (25x).",
+        "Sæt op den fulde ligning: 25x + 40 = 140."
+      ],
+      "input": "expression",
+      "check": "deterministic",
+      "visual": "none",
+      "misconception": "At glemme at inkludere startprisen (konstantleddet) i ligningen."
+    }
+  ]
+}

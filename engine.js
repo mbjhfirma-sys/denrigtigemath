@@ -27,7 +27,7 @@ async function notes(id) {
 async function saveNote(id, body) {
   const all = await notes(id);
   const { exerciseId, lessonId: noteLessonId, text } = body || {};
-  if (typeof exerciseId !== 'string' || !/^HF-MAT-C-0[12]-0[1-7]-\d+-\d+$/.test(exerciseId) || typeof text !== 'string' || text.length > 10000 || noteLessonId !== exerciseId.slice(0, 14)) fail('Ugyldig note.');
+  if (typeof exerciseId !== 'string' || !/^HF-MAT-C-\d{2}-\d{2}-\d+-\d+$/.test(exerciseId) || typeof text !== 'string' || text.length > 10000 || noteLessonId !== exerciseId.slice(0, 14)) fail('Ugyldig note.');
   const exercise = await storage.exercise(exerciseId);
   if (!exercise || exercise.lessonId !== noteLessonId) fail('Opgaven findes ikke.',404);
   if (text.trim()) all[exerciseId] = { exerciseId, lessonId: noteLessonId, title: exercise.title, prompt: exercise.prompt, text, updatedAt: new Date().toISOString() };
@@ -105,13 +105,20 @@ async function student(id, selectedLessonId = lessonId) {
   await readyLesson(selectedLessonId);
   const key = progressKey(id, selectedLessonId);
   const saved = await storage.progress(key);
-  if (saved) return saved;
+  if (saved) {
+    if (saved.phase === 'example') {
+      saved.phase = 'practice';
+      saved.index = 0;
+      await storage.saveProgress(key, saved);
+    }
+    return saved;
+  }
   const fresh = newStudent(); await storage.saveProgress(key, fresh); return fresh;
 }
 function publicExercise(e) {
   if (!e) return null;
   const { id, title, prompt, input, options, visual, objective, difficulty, source, answerRule } = e;
-  return { id, title:chapter1.ids.includes(e.lessonId)?chapter1.studentTitle(e):title, prompt, input, options, visual:chapter1.ids.includes(e.lessonId)?chapter1.studentVisual(e):visual, objective, difficulty, source, answerRule };
+  return { id, title:chapter1.ids.includes(e.lessonId)?chapter1.studentTitle(e):title, prompt:chapter1.ids.includes(e.lessonId)?chapter1.studentPrompt(e):prompt, input, options, visual:chapter1.ids.includes(e.lessonId)?chapter1.studentVisual(e):visual, objective, difficulty, source, answerRule };
 }
 async function assign(s, selectedLessonId, studentId) {
   if (!phaseSlots[s.phase] || s.assignedId) return false;
@@ -180,8 +187,7 @@ function lessonDetail(id) {
 async function advance(id, selectedLessonId = lessonId) {
   const s = await student(id, selectedLessonId);
   if (s.feedback) fail('Finish the current feedback first');
-  if (s.phase === 'video') s.phase = 'example';
-  else if (s.phase === 'example') { s.phase = 'practice'; s.index = 0; }
+  if (s.phase === 'video') { s.phase = 'practice'; s.index = 0; }
   else fail('Use answer progression');
   await storage.saveProgress(progressKey(id, selectedLessonId), s);
   return view(id, selectedLessonId, s);
@@ -198,6 +204,19 @@ async function hint(id, selectedLessonId = lessonId) {
 }
 function grade(e, answer) {
   if (e.input === 'choice') return String(answer).trim() === e.answer;
+  if (e.input === 'graphPoint') { const match=String(answer).trim().match(/^(-?\d+)\s*;\s*(-?\d+)$/); return Boolean(match&&`${Number(match[1])};${Number(match[2])}`===e.answer); }
+  if (e.answerRule === 'linearFunction') {
+    try { return require('./linear-expression').equivalent(answer,e.answer); }
+    catch { return false; }
+  }
+  if (e.answerRule === 'exponentialFunction') {
+    try { return require('./exponential-expression').equivalent(answer,e.answer); }
+    catch { return false; }
+  }
+  if (e.answerRule === 'polynomial') {
+    try { return require('./polynomial').equivalent(answer,e.answer); }
+    catch { return false; }
+  }
   if (e.input === 'expression') {
     const written=String(answer).trim().toLowerCase().replace(/\s|\*/g,'');
     if (e.objective === 'simplify') return written === e.answer;
@@ -224,19 +243,29 @@ async function check(id, body) {
   await assign(s, selectedLessonId, id);
   if (s.feedback) fail('Answer already checked');
   if (body.exerciseId !== s.assignedId) fail('The active exercise has changed', 409);
-  if (typeof body.answer !== 'string' || body.answer.length > 120 || !body.answer.trim()) fail('Skriv et svar.');
   const e = await storage.exercise(s.assignedId);
+  if (typeof body.answer !== 'string' || body.answer.length > (e.input==='choice'?500:120) || !body.answer.trim()) fail('Skriv et svar.');
   if (e.input === 'number' || e.input === 'fraction') {
     if (e.input === 'fraction' && !/[\/÷]/.test(body.answer)) fail('Skriv svaret som en brøk eller et udtryk med brøker.');
     try { MathhubMath.evaluate(body.answer); }
     catch (error) { fail(error.message); }
   }
-  if (e.input === 'expression' && !/^(\d*)\s*\*?\s*x\s*(?:\/\s*\d+)?$/i.test(body.answer.trim())) fail('Skriv udtrykket som en brøk med x, fx 2x/3.');
+  if (e.input === 'graphPoint') {const match=body.answer.trim().match(/^(-?\d+)\s*;\s*(-?\d+)$/);if(!match||Number(match[1])!==e.visual.x||Math.abs(Number(match[2]))>6) fail('Vælg et punkt på grafen.');}
+  if (e.answerRule === 'linearFunction') {
+    try { require('./linear-expression').parse(body.answer); }
+    catch (error) { fail(error.message); }
+  } else if (e.answerRule === 'exponentialFunction') {
+    try { require('./exponential-expression').parse(body.answer); }
+    catch (error) { fail(error.message); }
+  } else if (e.answerRule === 'polynomial') {
+    try { require('./polynomial').parse(body.answer); }
+    catch (error) { fail(error.message); }
+  } else if (e.input === 'expression' && !/^(\d*)\s*\*?\s*x\s*(?:\/\s*\d+)?$/i.test(body.answer.trim())) fail('Skriv udtrykket som en brøk med x, fx 2x/3.');
   const correct = grade(e, body.answer);
   const priorWrong = await storage.wrongOnSlot(id, s.index, selectedLessonId);
   const independent = s.phase === 'independent' && priorWrong === 0;
   const attempt = { exerciseId: e.id, slot: s.index, answer: body.answer, correct, independent, at: new Date().toISOString() };
-  const support = !correct && priorWrong >= 1 ? ` Tag det trin for trin: ${e.hint} Se derefter på det løste eksempel, hvis du er i tvivl.` : '';
+  const support = !correct && priorWrong >= 1 ? ` Tag det trin for trin: ${e.hint} Brug hintet og prøv den nye opgave i dit eget tempo.` : '';
   const correctText = independent ? 'Du løste den selvstændigt i første forsøg.'
     : s.phase === 'independent' ? 'Du fandt løsningen efter et nyt forsøg.'
     : 'Dit svar passer til opgaven.';
