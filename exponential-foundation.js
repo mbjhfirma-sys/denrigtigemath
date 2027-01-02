@@ -1,4 +1,4 @@
-const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05','HF-MAT-C-11-06'];
+const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05','HF-MAT-C-11-06','HF-MAT-C-11-07','HF-MAT-C-11-10'];
 const rates=[-50,-25,-20,-10,-5,5,10,20,25,50];
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const shown=n=>String(n).replace('-', '−').replace('.', ',');
@@ -16,6 +16,8 @@ function difference(b,rate,x) {return exact(BigInt(b)*BigInt(100+rate)**BigInt(x
 function compose(lessonId,type,v) {
   if(lessonId==='HF-MAT-C-11-05') return composeRateConnection(type,v);
   if(lessonId==='HF-MAT-C-11-06') return composeFunctionValue(type,v);
+  if(lessonId==='HF-MAT-C-11-07') return composeTable(type,v);
+  if(lessonId==='HF-MAT-C-11-10') return composeBeginning(type,v);
   if(!lessons.includes(lessonId)||!integer(v.b,100,1000)||v.b%100||!(rates.includes(v.rate)||lessonId.endsWith('04')&&v.rate===0)||!integer(v.x,2,3)||lessonId.endsWith('01')&&Number(linear(v.b,v.rate,v.x))<0) throw new Error('Ugyldige eksponentielle værdier');
   if(lessonId.endsWith('04')) return composeDirection(type,v);
   const startLesson=lessonId.endsWith('03');
@@ -128,6 +130,59 @@ function composeRateConnection(type,v) {
   } else throw new Error('Ugyldig eksponentiel opgave');
   return {prompt,answer,input,options,visual,hint,solution};
 }
+
+
+function composeBeginning(type,v) {
+  if(!integer(v.b,100,1000)||v.b%100||![-25,-20,-10,10,20,25].includes(v.rate)||!integer(v.x,2,3)) throw new Error('Ugyldige begyndelsesværdier');
+  const a=factor(v.rate), f=n=>exponential(v.b,v.rate,n);
+  const power=exact(BigInt(100+v.rate)**BigInt(v.x),100n**BigInt(v.x));
+  const visual={kind:'exponentialTable',b:v.b,rate:v.rate,missing:0};
+  const hint='Brug f(x) = b · a^x. Divider den kendte funktionsværdi med a^x for at finde b.';
+  let prompt,answer,input='number',options;
+  if(type==='linearBalance') {
+    input='choice';
+    if(v.target==='formula') {answer='b = f(x) / a^x';options=[answer,'b = f(x) · a^x','b = f(x) − a^x'];prompt=`Du kender f(${v.x}) = ${shown(f(v.x))} og a = ${shown(a)}. Hvilken formel finder begyndelsesværdien b?`;}
+    else if(v.target==='zero') {answer='f(0) = b';options=[answer,'f(0) = a','f(0) = 0'];prompt='Hvad er funktionsværdien ved x = 0 i f(x) = b · a^x?';}
+    else throw new Error('Ugyldigt begyndelsesmål');
+  } else if(type==='linearSolution') {
+    if(v.mode==='fromPoint') {answer=String(v.b);prompt=`En eksponentiel funktion har a = ${shown(a)}, og f(${v.x}) = ${shown(f(v.x))}. Beregn begyndelsesværdien b. Skriv tallet.`;}
+    else if(v.mode==='power') {answer=power;prompt=`Fremskrivningsfaktoren er a = ${shown(a)}. Beregn a^${v.x}, som bruges, når b skal findes fra f(${v.x}). Skriv decimaltallet.`;}
+    else if(v.mode==='backward') {answer=f(v.x-1);prompt=`f(${v.x}) = ${shown(f(v.x))}, og a = ${shown(a)}. Gå ét trin tilbage i tabellen: beregn f(${v.x-1}).` ;}
+    else throw new Error('Ugyldigt begyndelsesregnestykke');
+  } else if(type==='linearClaim') {
+    if(!integer(v.claimB,0,1200)) throw new Error('Ugyldig påstået begyndelsesværdi');
+    input='choice';options=['Ja','Nej'];answer=v.claimB===v.b?'Ja':'Nej';
+    prompt=`En eksponentiel funktion har a = ${shown(a)} og f(${v.x}) = ${shown(f(v.x))}. En elev siger, at b = ${v.claimB}. Passer det?`;
+  } else throw new Error('Ugyldig begyndelsesopgave');
+  const solution=`Beregn først a^${v.x} = ${shown(power)}. Brug b = f(${v.x}) / a^${v.x} = ${shown(f(v.x))} / ${shown(power)} = ${v.b}. Kontrol: ${v.b} · ${shown(power)} = ${shown(f(v.x))}.`;
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+
+function composeTable(type,v) {
+  if(!integer(v.b,100,1000)||v.b%100||![-25,-20,-10,10,20,25].includes(v.rate)||!integer(v.x,2,3)) throw new Error('Ugyldige tabelværdier');
+  const a=factor(v.rate), f=n=>exponential(v.b,v.rate,n);
+  const visual={kind:'exponentialTable',b:v.b,rate:v.rate,missing:type==='linearSolution'?(v.mode==='backward'?v.x-1:v.mode==='factor'?1:v.x):1};
+  const hint='Ved ét skridt mod højre ganges med a. Går du til venstre, dividerer du med a. Ved flere skridt bruges en potens af a.';
+  let prompt,answer,input='number',options;
+  if(type==='linearBalance') {
+    input='choice';
+    if(v.target==='ratio') {answer='Divider de tilhørende funktionsværdier';options=[answer,'Træk funktionsværdierne fra hinanden','Læg x-værdierne sammen'];prompt=`En tabel viser f(0) = ${v.b} og f(1) = ${shown(f(1))}. Hvordan undersøger du, om forholdet er konstant ved lige store x-skridt?`;}
+    else if(v.target==='interval') {answer='a²';options=[answer,'2a','a + 2'];prompt=`I en eksponentiel tabel er fremskrivningsfaktoren pr. x-enhed a. Hvilken faktor bruges, når x stiger med 2?`;}
+    else throw new Error('Ugyldigt tabelmål');
+  } else if(type==='linearSolution') {
+    if(v.mode==='forward') {answer=f(v.x);prompt=`I den eksponentielle tabel er f(${v.x-1}) = ${shown(f(v.x-1))}, og a = ${shown(a)}. Beregn f(${v.x}) ved at gå ét felt mod højre.`;}
+    else if(v.mode==='backward') {answer=f(v.x-1);prompt=`I den eksponentielle tabel er f(${v.x}) = ${shown(f(v.x))}, og a = ${shown(a)}. Beregn f(${v.x-1}) ved at gå ét felt mod venstre.`;}
+    else if(v.mode==='factor') {answer=a;prompt=`I den eksponentielle tabel er f(0) = ${v.b} og f(2) = ${shown(f(2))}. Find fremskrivningsfaktoren a for ÉN x-enhed. Skriv decimaltallet.`;}
+    else throw new Error('Ugyldigt tabelregnestykke');
+  } else if(type==='linearClaim') {
+    if(!integer(v.claimFactor100,50,150)) throw new Error('Ugyldig påstået tabel-faktor');
+    input='choice';options=['Ja','Nej'];answer=v.claimFactor100===100+v.rate?'Ja':'Nej';
+    prompt=`I en eksponentiel tabel er f(0) = ${v.b} og f(2) = ${shown(f(2))}. En elev siger, at faktoren pr. x-enhed er ${shown(exact(BigInt(v.claimFactor100),100n))}. Passer det?`;
+  } else throw new Error('Ugyldig tabelopgave');
+  const solution=`Fra f(0) = ${v.b} til f(1) = ${shown(f(1))} og f(2) = ${shown(f(2))} ganges med a = ${shown(a)} for hvert skridt. Baglæns divideres med samme faktor. Over to x-enheder er den samlede faktor a² = ${shown(exact(BigInt(100+v.rate)**2n,10000n))}.`;
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+
 function composeDirection(type,v) {
   const a=factor(v.rate), f1=exponential(v.b,v.rate,1), fx=exponential(v.b,v.rate,v.x);
   const direction=v.rate>0?'voksende':v.rate<0?'aftagende':'konstant';
