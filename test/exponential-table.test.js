@@ -82,3 +82,29 @@ test('beginning value Qwen plan yields a complete checked lesson',async()=>{
   assert.equal(items[10].values.mode,'fromPoint');
   items.forEach(chapter.validate);
 });
+
+test('multi-step percent is compounded and accepts decrease',()=>{
+  const lessonId='HF-MAT-C-11-12',values={b:1000,rate:5,x:3};
+  for(const [mode,answer] of [['factor','1.157625'],['percent','15.7625'],['value','1157.625']]){
+    const item=chapter.compose(lessonId,{type:'linearSolution',title:'Beregn væksten',values:{...values,mode}},mode==='percent'?1:0,0);
+    assert.equal(item.answer,answer);
+    chapter.validate(item);
+  }
+  assert.equal(require('../exponential-foundation').intervalPercent(-20,3),'-48.8');
+  assert.equal(chapter.compose(lessonId,{type:'linearClaim',title:'Kontrollér væksten',values:{...values,claimPercent:'15.7625'}},8,0).answer,'Ja');
+  assert.equal(chapter.compose(lessonId,{type:'linearClaim',title:'Kontrollér væksten',values:{...values,claimPercent:'15'}},9,0).answer,'Nej');
+});
+
+test('multi-step lesson has checked factor, percent, value and reasoning positions',async()=>{
+  const lesson12=curriculum.chapters.find(c=>c.id==='HF-MAT-C-11').lessons.find(l=>l.id==='HF-MAT-C-11-12');
+  const sequence=['linearSolution','linearSolution','linearBalance','linearSolution','linearClaim','linearSolution','linearBalance','linearSolution','linearClaim','linearClaim','linearSolution','linearSolution'];
+  let calls=0;
+  const model=async prompt=>{calls++;const start=Number(prompt.match(/position (\d+)-/)[1])-1;return {tasks:Array.from({length:4},(_,index)=>{const slot=start+index;return {type:sequence[slot],title:`Vækst over tid ${slot+1}`,focus:`Undersøg samlet vækst ${slot+1}`,values:{b:100+slot*100,rate:slot%2?20:-20,x:slot%2?3:2}};})};};
+  const items=await chapter.generateSmallBatches(lesson12,Array(12).fill(0),model);
+  assert.equal(calls,3);
+  assert.equal(items.length,12);
+  assert.equal(items[8].answer,'Ja');
+  assert.equal(items[9].answer,'Nej');
+  assert(items.some(item=>item.values.mode==='percent'));
+  items.forEach(chapter.validate);
+});

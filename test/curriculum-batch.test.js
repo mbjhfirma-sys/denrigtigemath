@@ -13,7 +13,8 @@ test('batch report uses the 24 saved chapter drafts without claiming an unchecke
   assert.equal(chapter.lessons, 21);
   assert.equal(chapter.lessonStatus.find(row => row.id === 'HF-MAT-C-11-07').status, 'bank-not-checked');
   assert.equal(chapter.lessonStatus.find(row => row.id === 'HF-MAT-C-11-10').status, 'bank-not-checked');
-  assert(chapter.nextGroups.some(group => group.lessonIds.includes('HF-MAT-C-11-12')));
+  assert.equal(chapter.lessonStatus.find(row => row.id === 'HF-MAT-C-11-12').status, 'bank-not-checked');
+  assert(chapter.nextGroups.some(group => group.lessonIds.includes('HF-MAT-C-11-15')));
   assert.equal(chapter.lessonStatus.find(row => row.id === 'HF-MAT-C-11-06').status, 'bank-not-checked');
 });
 

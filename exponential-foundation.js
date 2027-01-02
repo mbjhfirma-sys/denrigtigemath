@@ -1,4 +1,4 @@
-const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05','HF-MAT-C-11-06','HF-MAT-C-11-07','HF-MAT-C-11-10'];
+const lessons=['HF-MAT-C-11-01','HF-MAT-C-11-02','HF-MAT-C-11-03','HF-MAT-C-11-04','HF-MAT-C-11-05','HF-MAT-C-11-06','HF-MAT-C-11-07','HF-MAT-C-11-10','HF-MAT-C-11-12'];
 const rates=[-50,-25,-20,-10,-5,5,10,20,25,50];
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const shown=n=>String(n).replace('-', '−').replace('.', ',');
@@ -18,6 +18,7 @@ function compose(lessonId,type,v) {
   if(lessonId==='HF-MAT-C-11-06') return composeFunctionValue(type,v);
   if(lessonId==='HF-MAT-C-11-07') return composeTable(type,v);
   if(lessonId==='HF-MAT-C-11-10') return composeBeginning(type,v);
+  if(lessonId==='HF-MAT-C-11-12') return composeInterval(type,v);
   if(!lessons.includes(lessonId)||!integer(v.b,100,1000)||v.b%100||!(rates.includes(v.rate)||lessonId.endsWith('04')&&v.rate===0)||!integer(v.x,2,3)||lessonId.endsWith('01')&&Number(linear(v.b,v.rate,v.x))<0) throw new Error('Ugyldige eksponentielle værdier');
   if(lessonId.endsWith('04')) return composeDirection(type,v);
   const startLesson=lessonId.endsWith('03');
@@ -132,6 +133,35 @@ function composeRateConnection(type,v) {
 }
 
 
+
+function intervalPercent(rate,x) {
+  return exact((BigInt(100+rate)**BigInt(x)-100n**BigInt(x))*100n,100n**BigInt(x));
+}
+function composeInterval(type,v) {
+  if(!integer(v.b,100,1000)||v.b%100||![-25,-20,-10,5,10,20,25].includes(v.rate)||!integer(v.x,2,3)) throw new Error('Ugyldige intervalværdier');
+  const a=factor(v.rate),power=exact(BigInt(100+v.rate)**BigInt(v.x),100n**BigInt(v.x)),percent=intervalPercent(v.rate,v.x),final=exponential(v.b,v.rate,v.x);
+  const visual={kind:'exponentialGrowth',b:v.b,rate:v.rate,x:v.x,compareLinear:false};
+  const hint='Find først a = 1 + r. Over flere x-enheder er den samlede faktor a opløftet i antal enheder. Træk 1 fra for at få den samlede vækstrate.';
+  let prompt,answer,input='number',options;
+  if(type==='linearBalance') {
+    input='choice';
+    if(v.target==='rule') {answer='R = a^Δx − 1';options=[answer,'R = a · Δx − 1','R = r + Δx'];prompt=`En værdi ændres med ${shown(v.rate)} % pr. trin. Hvilken formel giver den samlede vækstrate over Δx trin?`;}
+    else if(v.target==='meaning') {answer='Den samlede faktor indeholder også startværdien';options=[answer,'Faktoren er det samme som procenttallet','Antallet af trin lægges til startværdien'];prompt=`Efter ${v.x} trin er den samlede fremskrivningsfaktor a^${v.x}. Hvorfor trækkes 1 fra, når vi skal finde selve ændringen?`;}
+    else throw new Error('Ugyldigt intervalmål');
+  } else if(type==='linearSolution') {
+    if(v.mode==='factor') {answer=power;prompt=`Fremskrivningsfaktoren pr. trin er a = ${shown(a)}. Beregn den SAMLEDE faktor over ${v.x} trin. Skriv decimaltallet.`;}
+    else if(v.mode==='percent') {answer=percent;prompt=`En værdi ændres med ${shown(v.rate)} % pr. trin. Beregn den SAMLEDE procentændring over ${v.x} trin. Skriv procenttallet med fortegn uden %-tegn.`;}
+    else if(v.mode==='value') {answer=final;prompt=`Startværdien er ${v.b}, og ændringen er ${shown(v.rate)} % pr. trin. Beregn slutværdien efter ${v.x} trin.`;}
+    else throw new Error('Ugyldigt intervalregnestykke');
+  } else if(type==='linearClaim') {
+    if(typeof v.claimPercent!=='string'||!/^[-]?\d+(?:\.\d{1,6})?$/.test(v.claimPercent)||Math.abs(Number(v.claimPercent))>200) throw new Error('Ugyldig påstået intervalrate');
+    input='choice';options=['Ja','Nej'];answer=Number(v.claimPercent)===Number(percent)?'Ja':'Nej';
+    prompt=`En værdi ændres med ${shown(v.rate)} % pr. trin. En elev siger, at den samlede ændring efter ${v.x} trin er ${shown(v.claimPercent)} %. Har eleven ret?`;
+  } else throw new Error('Ugyldig intervalopgave');
+  const solution=`Pr. trin er a = ${shown(a)}. Over ${v.x} trin bliver den samlede faktor a^${v.x} = ${shown(power)}. Træk 1 fra og gang med 100: den samlede ændring er ${shown(percent)} %. Ved startværdien ${v.b} bliver slutværdien ${shown(final)}. Procenten regnes af den aktuelle værdi ved hvert trin.`;
+  return {prompt,answer,input,options,visual,hint,solution};
+}
+
 function composeBeginning(type,v) {
   if(!integer(v.b,100,1000)||v.b%100||![-25,-20,-10,10,20,25].includes(v.rate)||!integer(v.x,2,3)) throw new Error('Ugyldige begyndelsesværdier');
   const a=factor(v.rate), f=n=>exponential(v.b,v.rate,n);
@@ -207,4 +237,4 @@ function composeDirection(type,v) {
   } else throw new Error('Ugyldig eksponentiel opgave');
   return {prompt,answer,input,options,visual,hint,solution};
 }
-module.exports={compose,lessons,rates,factor,exponential,linear,difference};
+module.exports={compose,lessons,rates,factor,exponential,linear,difference,intervalPercent};
